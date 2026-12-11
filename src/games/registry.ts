@@ -2,6 +2,8 @@ import type { ComponentType } from "preact";
 import type { StartLevels } from "../core/adaptive";
 import type { Key } from "../core/i18n";
 import type { Profile } from "../core/types";
+import { Ladder } from "./ladder/Ladder";
+import * as ladder from "./ladder/logic";
 import { Line } from "./line/Line";
 import * as line from "./line/logic";
 import { Memory } from "./memory/Memory";
@@ -53,6 +55,16 @@ export const GAMES: GameDef[] = [
     maxLevel: line.MAX_LEVEL,
     start: line.START_LEVELS,
     Component: Line,
+  },
+  {
+    id: ladder.GAME_ID,
+    name: "ladder",
+    hint: "ladderHint",
+    icon: "🔢",
+    tint: "#f3e6fb",
+    maxLevel: ladder.MAX_LEVEL,
+    start: ladder.START_LEVELS,
+    Component: Ladder,
   },
 ];
 

@@ -13,6 +13,7 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Game | Levels | Adapts |
 |---|---|---|
 | Memory | 10 (2x2 up to 7x6, shorter previews, look-alike faces from level 8) | grid size, preview time, flip-back delay |
+| Number ladder | 10 (4 tokens up to 9, then up to 99; 2-3 colours, each its own ladder; from level 8 some colours count down, marked with a small arrow) | tokens, number range, colours, direction; stars from speed, wrong taps cost 2 s |
 | Line | 10 (116 everyday figures sorted by effort: a heart, a fish, a house, a snail, a butterfly, a train ...) | which figure; start hint and vertex dots fade out; stars from attempts (lifting the finger ends an attempt; ages 3-5 may lift and carry on); an outline can be started anywhere on its line |
 | Pairs | 10 (1 pair among 6 cards up to 7 pairs among 24, then turned symbols and look-alikes) | cards on the table, pairs to find; stars from speed, wrong taps cost 2 s |
 

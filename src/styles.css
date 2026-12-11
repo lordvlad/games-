@@ -233,3 +233,12 @@ input { user-select: text; -webkit-user-select: text; }
 .line-svg.shake .shape { animation: lineshake 0.45s ease-in-out; }
 @keyframes pulse { 50% { transform: scale(1.35); opacity: 0.45; } }
 @keyframes lineshake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+
+/* ---- number ladder ---- */
+.token.num { font-weight: 700; --tone: #4a6fd0; --fill: #e3ebff; color: var(--tone); background: var(--fill); box-shadow: 0 5px 14px rgb(84 98 160 / 0.18), inset 0 0 0 4px #ffffffb0; }
+.token.num.c0 { --tone: #3f6fd0; --fill: #dbe7ff; }
+.token.num.c1 { --tone: #c5603f; --fill: #ffe3da; }
+.token.num.c2 { --tone: #2f8f5f; --fill: #d9f2e2; }
+.token.num.c3 { --tone: #4a5fb0; --fill: #e6e9fb; }
+.token.num.down::after { content: "▾"; position: absolute; left: 0; right: 0; top: 7%; font-size: 0.42em; line-height: 1; text-align: center; opacity: 0.8; pointer-events: none; }
+.token.num.down .symbol { transform: translateY(8%); }
