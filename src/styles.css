@@ -134,6 +134,7 @@ input { user-select: text; -webkit-user-select: text; }
 
 /* ---- memory ---- */
 .game { gap: clamp(10px, 2vmin, 20px); }
+.round-area { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(10px, 2vmin, 20px); }
 .bottombar { display: flex; justify-content: center; }
 .peek { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); transition: opacity 0.3s; padding: 0 4px; }
 .peek-track { flex: 1; height: 10px; border-radius: 999px; background: #ffffff99; overflow: hidden; }
@@ -192,3 +193,24 @@ input { user-select: text; -webkit-user-select: text; }
 .gate.wrong input { border-color: var(--warn); animation: shake 0.35s; }
 .btn.kofi { background: #ff6b6b; color: #fff; font-weight: 700; font-size: 20px; padding: 0 28px; height: 56px; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* ---- pairs ---- */
+.clock { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; }
+.clock .time { min-width: 3.2ch; font-variant-numeric: tabular-nums; font-size: 20px; }
+.clock .penalty { color: var(--warn); font-weight: 700; }
+.clock .pill { gap: 10px; color: var(--ink-soft); }
+.table { position: relative; }
+.felt { position: relative; }
+.token {
+  position: absolute; display: flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 50%; background: #fff; line-height: 1; touch-action: manipulation;
+  box-shadow: 0 5px 14px rgb(84 98 160 / 0.18), inset 0 0 0 4px #f1f3fb;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.3s;
+}
+.token:active { transform: scale(0.96); }
+.token.picked { transform: scale(1.1); box-shadow: 0 8px 20px rgb(127 156 245 / 0.45), inset 0 0 0 4px var(--accent); z-index: 2; }
+.token.gone { transform: scale(0.2); opacity: 0; pointer-events: none; transition: transform 0.35s ease-in, opacity 0.35s; }
+.token.wobble { animation: tokwobble 0.45s ease-in-out; box-shadow: 0 5px 14px rgb(84 98 160 / 0.18), inset 0 0 0 4px #f6c3b6; }
+.token.rest { opacity: 0.4; transition: opacity 0.4s; }
+.symbol { display: block; pointer-events: none; }
+@keyframes tokwobble { 25% { transform: translateX(-6px) rotate(-6deg); } 75% { transform: translateX(6px) rotate(6deg); } }

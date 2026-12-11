@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { levelOf, type Stars as StarRating } from "../../core/adaptive";
+import type { Stars as StarRating } from "../../core/adaptive";
 import { t } from "../../core/i18n";
 import { buzz, sound } from "../../core/sound";
-import { store } from "../../core/store";
 import type { Band, Profile } from "../../core/types";
-import { LevelBadge, SoundButton, StarCount } from "../../ui/Chrome";
-import { goBack, useSize } from "../../ui/hooks";
+import { GameShell } from "../../ui/GameShell";
+import { useSize } from "../../ui/hooks";
 import { Icon } from "../../ui/Icon";
-import { Stars } from "../../ui/Stars";
 import { bestFit, buildDeck, flipBackMs, GAME_ID, LEVELS, MAX_LEVEL, previewFor, START_LEVELS, starsForRound, type MemoryLevel } from "./logic";
 
 interface Burst {
@@ -156,65 +154,10 @@ function Round({ cfg, band, onDone }: RoundProps) {
   );
 }
 
-interface Result {
-  stars: StarRating;
-  from: number;
-  to: number;
-}
-
 export function Memory({ profile }: { profile: Profile }) {
-  const stats = profile.games[GAME_ID];
-  const rating = stats?.rating ?? START_LEVELS[profile.band];
-  const current = levelOf(rating, MAX_LEVEL);
-
-  const [round, setRound] = useState({ id: 0, level: current });
-  const [result, setResult] = useState<Result | null>(null);
-
-  const finish = (stars: StarRating) => {
-    const to = store.recordResult(GAME_ID, { level: round.level, stars, maxLevel: MAX_LEVEL, startRating: START_LEVELS[profile.band] });
-    setResult({ stars, from: round.level, to });
-  };
-  const deal = (level: number) => {
-    setResult(null);
-    setRound(r => ({ id: r.id + 1, level }));
-  };
-
   return (
-    <section class="screen game">
-      <header class="topbar">
-        <button class="btn round" onClick={goBack} aria-label={t("back")} title={t("back")}>
-          <Icon name="back" />
-        </button>
-        <span class="spacer" />
-        <LevelBadge level={round.level} max={MAX_LEVEL} />
-        <StarCount stars={profile.stars} />
-        <SoundButton />
-      </header>
-
-      <Round key={round.id} cfg={LEVELS[round.level - 1]} band={profile.band} onDone={finish} />
-
-      <footer class="bottombar">
-        <button class="btn primary round big" onClick={() => deal(current)} aria-label={t("restart")} title={t("restart")}>
-          <Icon name="refresh" size={30} />
-        </button>
-      </footer>
-
-      {result && (
-        <div class="overlay" role="dialog" aria-modal="true">
-          <div class="dialog">
-            <Stars earned={result.stars} pop />
-            {result.to !== result.from && (
-              <span class={`delta ${result.to > result.from ? "up" : "down"}`} aria-label={`${t("level")} ${result.to}`}>
-                <Icon name={result.to > result.from ? "up" : "down"} size={22} />
-                <b>{result.to}</b>
-              </span>
-            )}
-            <button class="btn success round huge" autoFocus onClick={() => { sound.tap(); deal(result.to); }} aria-label={t("next")} title={t("next")}>
-              <Icon name="play" size={40} />
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
+    <GameShell profile={profile} game={{ id: GAME_ID, maxLevel: MAX_LEVEL, start: START_LEVELS }}>
+      {({ level, onDone }) => <Round cfg={LEVELS[level - 1]} band={profile.band} onDone={onDone} />}
+    </GameShell>
   );
 }

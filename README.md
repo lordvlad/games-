@@ -9,6 +9,7 @@ Built with [Preact](https://preactjs.com/) + TypeScript, bundled by Bun. Live at
 | Game | Levels | Adapts |
 |---|---|---|
 | Memory | 10 (2x2 up to 7x6, shorter previews, look-alike faces from level 8) | grid size, preview time, flip-back delay |
+| Pairs | 10 (1 pair among 6 cards up to 7 pairs among 24, then turned symbols and look-alikes) | cards on the table, pairs to find; stars from speed, wrong taps cost 2 s |
 
 ## How adaptation works
 
@@ -16,7 +17,7 @@ Each profile keeps a `rating` per game. A round scores 1-3 stars from its effici
 
 ## Adding a game
 
-1. Create `src/games/<id>/` with a component taking `{ profile }` (look at `memory/Memory.tsx`: it plays rounds, calls `store.recordResult(id, { level, stars, maxLevel, startRating })`).
+1. Create `src/games/<id>/` with a component taking `{ profile }` wrapped in `GameShell` (`src/ui/GameShell.tsx`: header, restart, win dialog and the adaptive level loop). Your round component renders one board at the given level and calls `onDone(stars)`; see `memory/Memory.tsx` or `pairs/Pairs.tsx`.
 2. Add an entry to `GAMES` in `src/games/registry.ts` (name/hint strings go in `src/core/i18n.ts`).
 3. Size boards with `useSize` + a fit function so they follow window resizes and orientation.
 

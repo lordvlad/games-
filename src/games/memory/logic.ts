@@ -1,4 +1,4 @@
-import { FREE_CARD, POOLS } from "./emoji";
+import { pickSymbols, shuffle } from "../symbols";
 import { starsFor } from "../../core/adaptive";
 import type { Band } from "../../core/types";
 
@@ -32,22 +32,13 @@ export interface Card {
   free: boolean;
 }
 
-export function shuffle<T>(list: readonly T[], rng: () => number = Math.random): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
+/** The free centre card on odd boards. Not a symbol of any pair. */
+export const FREE_CARD = "⭐";
 
 export function buildDeck(cfg: MemoryLevel, rng: () => number = Math.random): Card[] {
   const slots = cfg.cols * cfg.rows;
   const pairs = Math.floor(slots / 2);
-  const pool = cfg.lookAlike
-    ? shuffle(Object.values(POOLS), rng).find(p => p.length >= pairs)!
-    : Object.values(POOLS).flat();
-  const picked = shuffle(pool, rng).slice(0, pairs);
+  const picked = pickSymbols(pairs, cfg.lookAlike, rng);
   const faces = shuffle([...picked, ...picked], rng);
   if (slots % 2 === 1) faces.splice(Math.floor(slots / 2), 0, FREE_CARD);
   return faces.map((emoji, id) => ({ id, emoji, free: slots % 2 === 1 && id === Math.floor(slots / 2) }));
