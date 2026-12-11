@@ -14,7 +14,8 @@ let lastShape = "";
 
 /** What is drawn in ink right now: whole lines, one line part way, and where the pen tip is. */
 interface Ink {
-  full: number[];
+  /** Path data of the lines drawn completely. */
+  full: string[];
   part: { pts: Pt[]; s: number } | null;
   head: Pt | null;
 }
@@ -125,7 +126,7 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
       const ink: Ink = { full: [], part: null, head: null };
       for (const o of orients) {
         if (u >= o.len) {
-          ink.full.push(o.edge);
+          ink.full.push(shape.edges[o.edge].d);
           u -= o.len;
         } else {
           ink.part = { pts: partial(o, u), s: u };
@@ -145,7 +146,7 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
   };
 
   const ink: Ink = demo ?? {
-    full: tracer.trail.map(x => x.edge),
+    full: tracer.trail.map(x => tracer.shape.edges[x.edge].d),
     part: tracer.lock ? { pts: partial(tracer.lock.o, tracer.lock.s), s: tracer.lock.s } : null,
     head: tracer.head(),
   };
@@ -180,8 +181,8 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
               {shape.dots.map((d, i) => (
                 <circle key={i} class="deco" cx={d.x} cy={d.y} r={d.r} />
               ))}
-              {ink.full.map(i => (
-                <path key={i} class="ink" d={shape.edges[i].d} />
+              {ink.full.map((d, i) => (
+                <path key={i} class="ink" d={d} />
               ))}
               {ink.part && <path class="ink" d={pathData(ink.part.pts)} />}
               {pres.dots && shape.verts.map((v, i) => <circle key={i} class="vert" cx={v[0]} cy={v[1]} r="2.2" />)}

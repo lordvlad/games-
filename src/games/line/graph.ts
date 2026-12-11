@@ -71,7 +71,7 @@ export function pointAt(o: Oriented, s: number): Pt {
   return [o.pts[i - 1][0] + (o.pts[i][0] - o.pts[i - 1][0]) * k, o.pts[i - 1][1] + (o.pts[i][1] - o.pts[i - 1][1]) * k];
 }
 
-/** Closest point of the oriented edge to p among arc lengths [lo, hi]: distance and arc length. Ties prefer the spot nearest `near`. */
+/** Closest point of the oriented edge to p among arc lengths [lo, hi]: distance and arc length. Near-ties prefer the spot nearest `near`, and going on over going back. */
 export function project(o: Oriented, p: Pt, lo: number, hi: number, near: number): { d: number; s: number } {
   let best = { d: Infinity, s: near };
   let bestScore = Infinity;
@@ -88,7 +88,7 @@ export function project(o: Oriented, p: Pt, lo: number, hi: number, near: number
     s = Math.max(lo, Math.min(hi, s));
     const q = pointAt(o, s);
     const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
-    const score = d + 0.02 * Math.abs(s - near);
+    const score = d + (s < near ? 0.15 : 0.02) * Math.abs(s - near);
     if (score < bestScore) {
       bestScore = score;
       best = { d, s };
@@ -145,22 +145,4 @@ export function solve(shape: Shape): { edge: number; rev: boolean }[] | null {
   };
   walk(odd[0] ?? 0, null);
   return out.reverse();
-}
-
-/** How often edges cross away from their vertices; part of the difficulty estimate. */
-export function crossings(shape: Shape): number {
-  const segs: [Pt, Pt, number][] = [];
-  shape.edges.forEach((e, i) => {
-    for (let k = 1; k < e.pts.length; k++) segs.push([e.pts[k - 1], e.pts[k], i]);
-  });
-  const hit = (p: Pt, q: Pt, r: Pt, s: Pt) => {
-    const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]);
-    if (Math.abs(d) < 1e-9) return false;
-    const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d;
-    const u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
-    return t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98;
-  };
-  let n = 0;
-  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) if (hit(segs[i][0], segs[i][1], segs[j][0], segs[j][1])) n++;
-  return n;
 }

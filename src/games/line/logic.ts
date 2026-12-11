@@ -1,24 +1,27 @@
 import { starsFor, type Stars } from "../../core/adaptive";
 import type { Band } from "../../core/types";
-import { crossings, degrees, dist, makeEdge, oddVertices, orient, pointAt, project, type Oriented, type Pt, type Shape } from "./graph";
-import { SHAPES } from "./shapes";
+import { degrees, dist, makeEdge, oddVertices, orient, pointAt, project, type Oriented, type Pt, type Shape } from "./graph";
+import { allShapes } from "./shapes";
 
 export const GAME_ID = "line";
 export const MAX_LEVEL = 10;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
 
-/** Rough effort to draw a figure in one stroke: more lines, more junctions to choose at, more crossings, an awkward start. */
+/** Rough effort to draw a figure in one stroke: more lines and junctions to choose at, a forced start, a longer way round. */
 export function effort(s: Shape): number {
-  return s.edges.length + 2 * degrees(s).filter(d => d >= 4).length + 0.8 * crossings(s) + (oddVertices(s).length ? 3 : 0);
+  const length = s.edges.reduce((n, e) => n + e.len, 0);
+  return s.edges.length + 1.5 * degrees(s).filter(d => d >= 4).length + (oddVertices(s).length ? 3 : 0) + length / 150;
 }
 
+let bands: Shape[][] | null = null;
 /** The library sorted by effort and cut into MAX_LEVEL equal bands. */
-export const LEVEL_SHAPES: Shape[][] = (() => {
-  const ranked = SHAPES.map(s => [s, effort(s)] as const).sort((a, b) => a[1] - b[1]);
-  const bands: Shape[][] = Array.from({ length: MAX_LEVEL }, () => []);
-  ranked.forEach(([s], i) => bands[Math.floor((i * MAX_LEVEL) / ranked.length)].push(s));
+export function levelShapes(): Shape[][] {
+  if (bands) return bands;
+  const ranked = allShapes().map(s => [s, effort(s)] as const).sort((a, b) => a[1] - b[1]);
+  bands = Array.from({ length: MAX_LEVEL }, () => []);
+  ranked.forEach(([s], i) => bands![Math.floor((i * MAX_LEVEL) / ranked.length)].push(s));
   return bands;
-})();
+}
 
 export interface Presentation {
   /** Pulse the vertex a one-stroke path has to start at. */
@@ -28,7 +31,7 @@ export interface Presentation {
 }
 export const presentation = (level: number): Presentation => ({ startHint: level <= 3, dots: level <= 6 });
 
-/** Mirrored always, turned by a quarter turn unless the figure has a clear "up". Keeps a small library fresh. */
+/** Sometimes mirrored; turned by quarter turns only if the figure has no clear "up". */
 export function variant(shape: Shape, rng: () => number = Math.random): Shape {
   const flip = rng() < 0.5;
   const turns = shape.up ? 0 : Math.floor(rng() * 4);
@@ -47,7 +50,7 @@ export function variant(shape: Shape, rng: () => number = Math.random): Shape {
 }
 
 export function pickShape(level: number, avoid?: string, rng: () => number = Math.random): Shape {
-  const pool = LEVEL_SHAPES[Math.max(1, Math.min(MAX_LEVEL, level)) - 1];
+  const pool = levelShapes()[Math.max(1, Math.min(MAX_LEVEL, level)) - 1];
   const options = pool.length > 1 ? pool.filter(s => s.id !== avoid) : pool;
   return variant(options[Math.floor(rng() * options.length)], rng);
 }
@@ -60,6 +63,12 @@ const GRAB = 13;
 const LEAVE = 5;
 const PICK = 13;
 const FREEZE = 20;
+const BACK = 8;
+/** Choosing which way round a loop goes needs one side clearly nearer, or the finger this far out. */
+const LOOP_MARGIN = 2.5;
+const LOOP_WAIT = 14;
+/** Furthest the pen may advance per pointer event; pointer events come every few units even on a fast swipe. */
+const FORWARD = 12;
 
 export type TraceStatus = "idle" | "drawing" | "solved" | "failed";
 
@@ -69,6 +78,8 @@ export type TraceStatus = "idle" | "drawing" | "solved" | "failed";
  * `forgiving`, parks the pen at the last vertex so little fingers can carry on).
  */
 export class Tracer {
+  /** The figure being traced: `base`, plus one extra vertex where a line was grabbed between two vertices. */
+  shape: Shape;
   used = new Set<number>();
   trail: { edge: number; rev: boolean }[] = [];
   cur: number | null = null;
@@ -77,11 +88,14 @@ export class Tracer {
   private pressed = false;
 
   constructor(
-    readonly shape: Shape,
+    readonly base: Shape,
     readonly forgiving = false,
-  ) {}
+  ) {
+    this.shape = base;
+  }
 
   reset() {
+    this.shape = this.base;
     this.used.clear();
     this.trail = [];
     this.cur = null;
@@ -110,12 +124,37 @@ export class Tracer {
           best = i;
         }
       });
+      if (best < 0) best = this.split(p);
       if (best < 0) return false;
       this.cur = best;
     }
     this.pressed = true;
     this.status = "drawing";
     return true;
+  }
+
+  /** Puts a vertex on the line under p, so a stroke may start anywhere (a plain outline has no corner to start from). -1 if no line is near. */
+  private split(p: Pt): number {
+    let hit = { d: GRAB, edge: -1, s: 0 };
+    this.base.edges.forEach((_, i) => {
+      const o = orient(this.base, i, false);
+      const h = project(o, p, 0, o.len, 0);
+      if (h.d < hit.d) hit = { d: h.d, edge: i, s: h.s };
+    });
+    if (hit.edge < 0) return -1;
+    const o = orient(this.base, hit.edge, false);
+    const q = pointAt(o, hit.s);
+    const e = this.base.edges[hit.edge];
+    const v = this.base.verts.length;
+    const edges = [...this.base.edges];
+    edges.splice(
+      hit.edge,
+      1,
+      makeEdge(e.a, v, [...o.pts.filter((_, k) => o.cum[k] < hit.s), q]),
+      makeEdge(v, e.b, [q, ...o.pts.filter((_, k) => o.cum[k] > hit.s)]),
+    );
+    this.shape = { ...this.base, verts: [...this.base.verts, q], edges };
+    return v;
   }
 
   move(p: Pt) {
@@ -127,14 +166,16 @@ export class Tracer {
     }
     let lock = this.lock!;
     let { o } = lock;
-    const w = 24 + 0.15 * o.len;
-    let hit = project(o, p, Math.max(0, lock.s - w), Math.min(o.len, lock.s + w), lock.s);
-    if (lock.s < Math.max(25, o.len * 0.5)) {
-      // Lines that leave a vertex together are hard to tell apart at first: while still near it, switch to a sibling the finger follows better.
+    // Step by step along the line: a loop's end touches its start, and a narrow loop's way back runs close to its way out.
+    let hit = project(o, p, Math.max(0, lock.s - BACK), Math.min(o.len, lock.s + FORWARD), lock.s);
+    // Lines that leave a vertex together are hard to tell apart at first: while still on the way out, switch to a sibling the
+    // finger follows better. On a loop that includes going round the other way, until the far end of the loop is reached.
+    const loop = o.from === o.to;
+    if (lock.s < (loop ? o.len * 0.5 : Math.max(25, o.len * 0.5))) {
       const keep = this.lock;
-      this.pick(p, keep.o.edge, keep.o.rev, keep.s > 12);
+      this.pick(p, keep.o.edge, keep.o.rev, !loop);
       if (this.lock && this.lock !== keep) {
-        const alt = project(this.lock.o, p, 0, Math.min(this.lock.o.len, 60), this.lock.s);
+        const alt = project(this.lock.o, p, 0, Math.min(this.lock.o.len * 0.5, 60), this.lock.s);
         if (alt.d + 1.5 < hit.d) {
           lock = this.lock;
           o = lock.o;
@@ -153,8 +194,7 @@ export class Tracer {
 
   /** Chooses which unused line leaves the current vertex, by which one the pointer is following. */
   private pick(p: Pt, skipEdge = -1, skipRev = false, skipWholeEdge = true) {
-    let best: { o: Oriented; s: number } | null = null;
-    let bd = PICK;
+    const hits: { o: Oriented; s: number; d: number }[] = [];
     this.shape.edges.forEach((e, i) => {
       if (this.used.has(i)) return;
       for (const rev of [false, true]) {
@@ -162,14 +202,17 @@ export class Tracer {
         if (i === skipEdge && (skipWholeEdge || rev === skipRev)) continue;
         const o = orient(this.shape, i, rev);
         const hit = project(o, p, 0, Math.min(o.len * 0.5, 45), 0);
-        if (hit.d < bd) {
-          bd = hit.d;
-          best = { o, s: hit.s };
-        }
+        if (hit.d < PICK) hits.push({ o, ...hit });
       }
     });
-    this.lock = best;
+    hits.sort((x, y) => x.d - y.d);
+    const [best, next] = hits;
+    // Close to the vertex both sides of a narrow loop are under the finger: wait until it has moved far enough to tell the way round.
+    const undecided =
+      best && next && next.o.edge === best.o.edge && next.d - best.d < LOOP_MARGIN && dist(p, this.shape.verts[this.cur!]) < Math.min(LOOP_WAIT, best.o.len * 0.25);
+    this.lock = best && !undecided ? { o: best.o, s: best.s } : null;
   }
+
 
   private commit(o: Oriented) {
     this.used.add(o.edge);
@@ -192,6 +235,7 @@ export class Tracer {
     this.lock = null;
     if (this.used.size === 0) {
       this.cur = null;
+      this.shape = this.base;
       this.status = "idle";
     } else if (this.forgiving) this.status = "idle";
     else this.status = "failed";

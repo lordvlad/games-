@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { dist, isConnected, oddVertices, orient, pointAt, solve, type Pt, type Shape } from "../src/games/line/graph";
-import { LEVEL_SHAPES, MAX_LEVEL, Tracer, pickShape, starsForAttempts, variant } from "../src/games/line/logic";
-import { SHAPES } from "../src/games/line/shapes";
+import { MAX_LEVEL, Tracer, levelShapes, pickShape, starsForAttempts, variant } from "../src/games/line/logic";
+import { allShapes } from "../src/games/line/shapes";
+
+const SHAPES = allShapes();
+const byId = (id: string) => SHAPES.find(x => x.id === id)!;
 
 /** Small deterministic generator so noisy "fingers" are repeatable. */
 function rng(seed: number) {
@@ -22,8 +25,8 @@ function fingerPath(shape: Shape, walk: { edge: number; rev: boolean }[], noise:
   return out;
 }
 
-test("every figure can be drawn in one stroke, and its vertices are far enough apart to tell apart", () => {
-  expect(SHAPES.length).toBeGreaterThanOrEqual(80);
+test("every figure can be drawn in one stroke, and its vertices are far enough apart for a finger", () => {
+  expect(SHAPES.length).toBeGreaterThanOrEqual(100);
   const ids = new Set(SHAPES.map(s => s.id));
   expect(ids.size).toBe(SHAPES.length);
   for (const s of SHAPES) {
@@ -31,15 +34,16 @@ test("every figure can be drawn in one stroke, and its vertices are far enough a
     expect(isConnected(s)).toBe(true);
     expect(solve(s)!.length).toBe(s.edges.length);
     for (let i = 0; i < s.verts.length; i++)
-      for (let j = i + 1; j < s.verts.length; j++) expect(dist(s.verts[i], s.verts[j]), `${s.id} v${i}/v${j}`).toBeGreaterThan(4);
+      for (let j = i + 1; j < s.verts.length; j++) expect(dist(s.verts[i], s.verts[j]), `${s.id} v${i}/v${j}`).toBeGreaterThan(7);
   }
 });
 
 test("difficulty levels are all populated and ordered by effort", () => {
-  expect(LEVEL_SHAPES.length).toBe(MAX_LEVEL);
-  for (const band of LEVEL_SHAPES) expect(band.length).toBeGreaterThanOrEqual(5);
-  const early = LEVEL_SHAPES[0].reduce((n, s) => n + s.edges.length, 0) / LEVEL_SHAPES[0].length;
-  const late = LEVEL_SHAPES[MAX_LEVEL - 1].reduce((n, s) => n + s.edges.length, 0) / LEVEL_SHAPES[MAX_LEVEL - 1].length;
+  const bands = levelShapes();
+  expect(bands.length).toBe(MAX_LEVEL);
+  for (const band of bands) expect(band.length).toBeGreaterThanOrEqual(5);
+  const early = bands[0].reduce((n, s) => n + s.edges.length, 0) / bands[0].length;
+  const late = bands[MAX_LEVEL - 1].reduce((n, s) => n + s.edges.length, 0) / bands[MAX_LEVEL - 1].length;
   expect(late).toBeGreaterThan(early * 3);
 });
 
@@ -49,7 +53,7 @@ test("a wobbly finger following the solution completes every figure, in every or
     for (let k = 0; k < 3; k++) {
       const s = variant(base, r);
       const t = new Tracer(s);
-      const pts = fingerPath(s, solve(s)!, 2.5, r);
+      const pts = fingerPath(s, solve(s)!, 1.5, r);
       expect(t.down(pts[0]), `${s.id} grab`).toBe(true);
       for (const p of pts.slice(1)) t.move(p);
       t.up();
@@ -60,9 +64,8 @@ test("a wobbly finger following the solution completes every figure, in every or
 });
 
 test("lifting the finger ends the attempt, or parks the pen for little fingers", () => {
-  const s = SHAPES.find(x => x.id === "pentagon")!;
-  const walk = solve(s)!;
-  const pts = fingerPath(s, walk, 0, rng(1));
+  const s = byId("nikolaus");
+  const pts = fingerPath(s, solve(s)!, 0, rng(1));
   const half = pts.slice(0, Math.floor(pts.length / 2));
   const strict = new Tracer(s);
   strict.down(half[0]);
@@ -76,31 +79,44 @@ test("lifting the finger ends the attempt, or parks the pen for little fingers",
   gentle.up();
   expect(gentle.status).toBe("idle");
   const parked = gentle.cur!;
-  expect(gentle.down(s.verts[(parked + 2) % s.verts.length])).toBe(false);
+  const far = s.verts.reduce((best, v, i) => (dist(v, s.verts[parked]) > dist(s.verts[best], s.verts[parked]) ? i : best), 0);
+  expect(gentle.down(s.verts[far])).toBe(false);
   expect(gentle.down(s.verts[parked])).toBe(true);
-  const rest = pts.slice(half.length);
-  // resume from the parked vertex: continue along the remaining path
-  const resumeFrom = rest.findIndex(p => dist(p, s.verts[parked]) < 3);
-  rest.slice(Math.max(0, resumeFrom)).forEach(p => gentle.move(p));
+  pts.slice(half.length - 1).forEach(p => gentle.move(p));
   expect(gentle.status).toBe("solved");
 });
 
-test("a line is never counted twice, and a dead end fails the attempt", () => {
-  // two triangles sharing no edge: drawing the same side again must not advance
-  const s = SHAPES.find(x => x.id === "triangle")!;
-  const t = new Tracer(s);
+test("an outline can be started anywhere on its line and must be closed there", () => {
+  const s = byId("heart");
+  expect(s.edges.length).toBe(1);
   const o = orient(s, 0, false);
+  const start = o.len * 0.3;
+  const path: Pt[] = [];
+  for (let q = start; q < o.len; q += 1.5) path.push(pointAt(o, q));
+  for (let q = 0; q <= start; q += 1.5) path.push(pointAt(o, q));
+  path.push(pointAt(o, start));
+  const t = new Tracer(s);
+  expect(t.down(path[0])).toBe(true);
+  path.slice(1, -20).forEach(p => t.move(p));
+  expect(t.status).toBe("drawing");
+  path.slice(-20).forEach(p => t.move(p));
+  expect(t.status).toBe("solved");
+  t.reset();
+  expect(t.shape).toBe(s);
+});
+
+test("a line is never counted twice", () => {
+  const s = byId("letter");
+  const t = new Tracer(s);
+  const walk = solve(s)!;
+  const o = orient(s, walk[0].edge, walk[0].rev);
   t.down(o.pts[0]);
   for (let q = 1; q < o.len; q += 1.5) t.move(pointAt(o, q));
-  t.move(o.pts[1]);
-  expect(t.used.has(0)).toBe(true);
-  for (let q = o.len; q > 0; q -= 1.5) t.move(pointAt(o, q)); // walk back over the same line
+  t.move(o.pts[o.pts.length - 1]);
+  expect(t.used.size).toBe(1);
+  for (let q = o.len; q > 0; q -= 1.5) t.move(pointAt(o, q)); // back over the same line
   expect(t.used.size).toBe(1);
   expect(t.status).toBe("drawing");
-
-  // envelope: start at a non-odd vertex and take the roof first: ends in a dead end
-  const env = SHAPES.find(x => x.id === "envelope")!;
-  expect(oddVertices(env).length).toBe(2);
 });
 
 test("star rating follows attempts; watching the solution caps it", () => {

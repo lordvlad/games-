@@ -1,188 +1,243 @@
-import { arcPts, circles, complete, curve, flower, lines, make, nested, ngonPts, polar, poly, polyInCircle, sierpinski, starInCircle, starPoly } from "./build";
-import type { Pt, Shape } from "./graph";
+import { circle, ellipse, fig, petal, polar, spiral, starPts } from "./build";
+import type { Dot, Pt, Shape } from "./graph";
 
 /**
- * The library. Every figure is a connected graph with 0 or 2 odd vertices, so it can be drawn in one stroke without
- * retracing a line (the test suite checks this for all of them). Crossings that are not vertices are allowed.
- * Inspired by classic one-stroke ("unicursal") puzzles: the envelope, the pentagram, K5, the Venn rings.
+ * The library: everyday things, animals and plants. Each is drawn as free strokes in a 100x100 box (y down) and must
+ * end up with 0 or 2 odd vertices so it can be drawn in one stroke without retracing (the test suite checks every
+ * figure). Rules of thumb when drawing: an outline is free; a line from outline to outline adds two odd ends; a loop
+ * hanging on a single point (leaf, petal, flame) is free; circles crossing an outline are free; decorations that are
+ * not part of the stroke (eyes, spots) go in `dots`.
  */
 
-const p = (x: number, y: number): Pt => [x, y];
-const petal = (cx: number, cy: number, deg: number, reach: number, spread = 28): number[] => {
-  const c1 = polar(cx, cy, reach, deg - spread);
-  const c2 = polar(cx, cy, reach, deg + spread);
-  return [c1[0], c1[1], c2[0], c2[1]];
-};
+const dot = (x: number, y: number, r = 3): Dot => ({ x, y, r });
 
-// --- simple lines and curves -------------------------------------------------------------------------------------
-const simple: Shape[] = [
-  make("line", [p(10, 50), p(90, 50)], [[0, 1]]),
-  make("vee", [p(15, 20), p(50, 85), p(85, 20)], [[0, 1], [1, 2]]),
-  make("zigzag", [p(10, 70), p(30, 30), p(50, 70), p(70, 30), p(90, 70)], [[0, 1], [1, 2], [2, 3], [3, 4]]),
-  make("rainbow", [p(10, 70), p(90, 70)], [[0, 1, 50, -20]]),
-  make("wave", [p(5, 50), p(50, 50), p(95, 50)], [[0, 1, 27, 10], [1, 2, 72, 90]]),
-  make("snake", [p(5, 50), p(35, 50), p(65, 50), p(95, 50)], [[0, 1, 20, 5], [1, 2, 50, 95], [2, 3, 80, 5]]),
-  make("ribbon", [p(10, 80), p(90, 20)], [[0, 1, 120, 90, -20, 10]]),
-  make("spiral", [p(50, 50), p(50, 90)], [
-    {
-      a: 0,
-      b: 1,
-      pts: Array.from({ length: 120 }, (_, i) => {
-        const t = (i / 119) * 2.4 * 2 * Math.PI;
-        return polar(50, 50, 3 + (t / (2.4 * 2 * Math.PI)) * 37, t * (180 / Math.PI));
-      }),
-    },
-  ]),
-];
+function build(): Shape[] {
+  // ---- food & plants ----------------------------------------------------------------------------------------------
+  const daisyHead = (() => {
+    const pts: Pt[] = [];
+    for (let i = 0; i <= 160; i++) {
+      const a = 90 + (360 * i) / 160;
+      const r = 24 * (0.7 + 0.3 * Math.abs(Math.cos(((a - 90) * Math.PI * 8) / 360)));
+      pts.push(polar(50, 32, r, a));
+    }
+    pts[160] = pts[0];
+    return pts;
+  })();
 
-// --- polygons and round things -----------------------------------------------------------------------------------
-const rounds: Shape[] = [
-  poly("triangle", ngonPts(3), { up: true }),
-  poly("square", ngonPts(4, 40, -45)),
-  poly("diamond", ngonPts(4)),
-  poly("pentagon", ngonPts(5), { up: true }),
-  poly("hexagon", ngonPts(6, 40, 0)),
-  poly("octagon", ngonPts(8, 40, -22.5)),
-  make("circle", [p(10, 50), p(90, 50)], [
-    { a: 0, b: 1, pts: arcPts(50, 50, 40, 180, 360) },
-    { a: 1, b: 0, pts: arcPts(50, 50, 40, 0, 180) },
-  ]),
-  make("heart", [p(50, 92), p(50, 28)], [[0, 1, 5, 62, 0, 0], [0, 1, 95, 62, 100, 0]], { up: true }),
-  make("drop", [p(50, 6), p(50, 92)], [[0, 1, 50, 38, 0, 52], [0, 1, 50, 38, 100, 52]], { up: true }),
-  make("moon", [p(62, 8), p(62, 92)], [[0, 1, -22, 50], [0, 1, 38, 50]], { up: true }),
-  make("leaf", [p(50, 82), p(50, 8), p(50, 98)], [[0, 1, -5, 48], [0, 1, 105, 48], [0, 2]], { up: true }),
-  make("lens", [p(8, 50), p(92, 50)], [[0, 1, 50, -25], [0, 1, 50, 125]]),
-  make(
-    "cloud",
-    [p(22, 74), p(78, 74), p(82, 46), p(55, 30), p(24, 44)],
-    [[0, 1], [1, 2, 102, 62], [2, 3, 90, 18], [3, 4, 38, 8], [4, 0, -6, 58]],
-    { up: true },
-  ),
-];
+  const food: Shape[] = [
+    fig("apple", ["M50 30 C38 18 8 22 10 52 C12 80 34 96 50 86 C66 96 88 80 90 52 C92 22 62 18 50 30 Z", "M50 30 Q51 20 56 10", petal(51.4, 22, -20, 22, 0.5)]),
+    fig("pear", ["M50 22 C40 22 38 38 34 48 C20 66 26 92 50 92 C74 92 80 66 66 48 C62 38 60 22 50 22 Z", "M50 22 Q50 14 56 8"]),
+    fig("banana", ["M12 30 C14 70 50 88 86 62 C88 58 86 54 82 56 C56 72 32 64 22 30 Z", "M17 30 L15 20"]),
+    fig("cherries", [circle(34, 74, 14), circle(66, 70, 14), "M34 60 Q38 34 56 18", "M66 56 Q62 34 56 18", petal(56, 18, -30, 22, 0.5)]),
+    fig(
+      "strawberry",
+      ["M50 26 C70 20 90 30 86 50 C82 74 60 92 50 92 C40 92 18 74 14 50 C10 30 30 20 50 26 Z", starPts(50, 24, 16, 7, 6)],
+      { dots: [dot(36, 46, 2), dot(56, 44, 2), dot(70, 54, 2), dot(30, 62, 2), dot(48, 62, 2), dot(62, 72, 2), dot(44, 78, 2)] },
+    ),
+    fig("watermelon", ["M10 40 H90 C90 70 70 86 50 86 C30 86 10 70 10 40 Z", "M18 40 C18 64 34 78 50 78 C66 78 82 64 82 40"], {
+      dots: [dot(36, 56, 2.5), dot(50, 62, 2.5), dot(64, 56, 2.5), dot(43, 48, 2.5), dot(57, 48, 2.5)],
+    }),
+    fig("pizza", ["M50 92 L16 22 Q50 6 84 22 Z", "M19.9 30 Q50 16 80.1 30"], { dots: [dot(42, 44, 5), dot(58, 52, 5), dot(48, 68, 4)] }),
+    fig("cupcake", [
+      "M20 52 C14 52 14 40 22 38 C20 26 36 22 42 28 C46 18 62 20 62 28 C70 24 82 30 78 40 C88 42 86 52 80 52 Z",
+      "M24 52 L30 90 H70 L76 52",
+      circle(52, 18, 6),
+    ]),
+    fig("ice-cream", ["M28 50 L50 95 L72 50", "M28 50 C18 40 24 14 50 12 C76 14 82 40 72 50", "M28 50 Q50 58 72 50", circle(50, 6, 8)]),
+    fig("lollipop", [circle(50, 36, 26, 90), [...spiral(50, 36, 18, 2, 90), [50, 62]], "M50 62 V96"]),
+    fig("candy", [ellipse(50, 50, 24, 14), "M26 50 L8 38 L8 62 Z", "M74 50 L92 38 L92 62 Z", "M42 36.8 L58 63.2"]),
+    fig("cake", ["M14 92 V64 H24 V46 H76 V64 H86 V92 Z", "M46 46 V30 H54 V46", petal(50, 30, -90, 14, 0.5)], {
+      dots: [dot(34, 78, 3), dot(50, 78, 3), dot(66, 78, 3)],
+    }),
+    fig("carrot", ["M38 28 H62 L52 90 Q50 94 48 90 Z", petal(41, 28, -110, 20, 0.35), petal(50, 28, -90, 22, 0.35), petal(59, 28, -70, 20, 0.35)]),
+    fig("mushroom", ["M10 56 Q12 14 50 12 Q88 14 90 56 Z", "M38 56 L36 88 Q36 92 40 92 H60 Q64 92 64 88 L62 56"], {
+      dots: [dot(32, 34, 5), dot(54, 26, 4), dot(70, 42, 5)],
+    }),
+    fig("pumpkin", [ellipse(50, 58, 36, 30), "M50 28 Q30 58 50 88", "M50 28 Q70 58 50 88", "M50 28 Q50 16 58 10"]),
+    fig("acorn", ["M26 46 C24 24 76 24 74 46 Z", "M30 46 C30 74 44 90 50 94 C56 90 70 74 70 46", petal(50, 29.5, -80, 16, 0.5)]),
+  ];
 
-// --- things -------------------------------------------------------------------------------------------------------
-const fishBody = (extra: number[][] = []): Parameters<typeof make>[2] => [[0, 1, 40, 10], [0, 1, 40, 90], [1, 2], [2, 3], [3, 1], ...extra];
-const things: Shape[] = [
-  make("fish", [p(10, 50), p(68, 50), p(92, 28), p(92, 72)], fishBody(), { dots: [{ x: 26, y: 44, r: 3 }] }),
-  make("fish-fin", [p(10, 50), p(68, 50), p(92, 28), p(92, 72), p(34, 29), p(52, 29), p(44, 10)], [
-    [0, 4, 18, 32],
-    [4, 5, 43, 26],
-    [5, 1, 62, 32],
-    [0, 1, 40, 90],
-    [1, 2],
-    [2, 3],
-    [3, 1],
-    [4, 6],
-    [6, 5],
-  ], { dots: [{ x: 24, y: 47, r: 3 }] }),
-  make("envelope", [p(20, 85), p(80, 85), p(80, 45), p(20, 45), p(50, 12)], [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [2, 4], [3, 4]], { up: true }),
-  make("kite", [p(50, 6), p(14, 40), p(86, 40), p(50, 94)], [[0, 1], [1, 3], [3, 2], [2, 0], [0, 3]], { up: true }),
-  make("bowtie", [p(12, 22), p(88, 22), p(12, 78), p(88, 78)], [[0, 1], [1, 2], [2, 3], [3, 0]]),
-  make("hourglass", [p(15, 12), p(85, 12), p(15, 88), p(85, 88), p(50, 50)], [[0, 1], [1, 4], [4, 2], [2, 3], [3, 4], [4, 0]]),
-  make("infinity", [p(50, 50)], [[0, 0, 112, -5, 112, 105], [0, 0, -12, -5, -12, 105]]),
-  make("ice-cream", [p(24, 52), p(76, 52), p(50, 96)], [[0, 1], [0, 2], [2, 1], [0, 1, 50, -22]], { up: true }),
-  make("sailboat", [p(8, 70), p(46, 70), p(76, 70), p(94, 70), p(78, 90), p(26, 90), p(46, 14)], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 6], [6, 2]], { up: true }),
-  poly("tree", [p(50, 5), p(76, 36), p(63, 36), p(86, 66), p(65, 66), p(65, 92), p(35, 92), p(35, 66), p(14, 66), p(37, 36), p(24, 36)], { up: true }),
-  poly("arrow", [p(8, 38), p(54, 38), p(54, 14), p(94, 50), p(54, 86), p(54, 62), p(8, 62)]),
-  poly("plus", [p(36, 8), p(64, 8), p(64, 36), p(92, 36), p(92, 64), p(64, 64), p(64, 92), p(36, 92), p(36, 64), p(8, 64), p(8, 36), p(36, 36)]),
-  poly("crown", [p(10, 88), p(10, 30), p(30, 56), p(50, 14), p(70, 56), p(90, 30), p(90, 88)], { up: true }),
-  poly("bolt", [p(62, 4), p(24, 56), p(46, 56), p(34, 96), p(78, 40), p(54, 40), p(76, 4)]),
-  poly("castle", [p(8, 92), p(8, 28), p(22, 28), p(22, 42), p(34, 42), p(34, 28), p(66, 28), p(66, 42), p(78, 42), p(78, 28), p(92, 28), p(92, 92), p(60, 92), p(60, 66), p(40, 66), p(40, 92)], { up: true }),
-  poly("house", [p(50, 6), p(92, 42), p(80, 42), p(80, 92), p(58, 92), p(58, 62), p(42, 62), p(42, 92), p(20, 92), p(20, 42), p(8, 42)], { up: true }),
-  poly("cat", [p(14, 8), p(38, 28), p(62, 28), p(86, 8), p(92, 58), p(76, 90), p(24, 90), p(8, 58)], { up: true, dots: [{ x: 36, y: 52, r: 3.5 }, { x: 64, y: 52, r: 3.5 }] }),
-  poly("rocket", [p(50, 4), p(66, 28), p(66, 66), p(88, 90), p(62, 84), p(50, 96), p(38, 84), p(12, 90), p(34, 66), p(34, 28)], { up: true, dots: [{ x: 50, y: 40, r: 6 }] }),
-  poly("flag", [p(14, 6), p(86, 6), p(70, 28), p(86, 50), p(26, 50), p(26, 96), p(14, 96)], { up: true }),
-  make(
-    "butterfly",
-    [p(50, 50), p(50, 20), p(50, 88)],
-    [
-      [0, 0, ...petal(50, 50, -38, 62)],
-      [0, 0, ...petal(50, 50, -142, 62)],
-      [0, 0, ...petal(50, 50, 38, 46)],
-      [0, 0, ...petal(50, 50, 142, 46)],
-      [0, 1],
-      [0, 2],
-    ],
-    { up: true },
-  ),
-  make(
-    "pinwheel",
-    [p(50, 50), ...[0, 90, 180, 270].flatMap(a => [polar(50, 50, 44, a - 90), polar(50, 50, 30, a - 40)])],
-    [0, 1, 2, 3].flatMap(i => [[0, 1 + 2 * i], [1 + 2 * i, 2 + 2 * i], [2 + 2 * i, 0]]),
-  ),
-  make(
-    "windmill",
-    [p(50, 50), ...[0, 60, 120, 180, 240, 300].flatMap(a => [polar(50, 50, 44, a - 90), polar(50, 50, 28, a - 45)])],
-    [0, 1, 2, 3, 4, 5].flatMap(i => [[0, 1 + 2 * i], [1 + 2 * i, 2 + 2 * i], [2 + 2 * i, 0]]),
-  ),
-  make(
-    "umbrella",
-    [p(8, 50), p(92, 50), p(71, 50), p(50, 50), p(29, 50), p(50, 92), p(66, 92)],
-    [
-      [0, 1, 50, -30],
-      [1, 2, 87, 62],
-      [2, 3, 60, 62],
-      [3, 4, 40, 62],
-      [4, 0, 14, 62],
-      [3, 5],
-      [5, 6, 58, 106],
-    ],
-    { up: true },
-  ),
-  make("bird", [p(8, 40), p(50, 62), p(92, 40), p(50, 82)], [[0, 1, 25, 30], [1, 2, 75, 30], [2, 3, 78, 76], [3, 0, 22, 76]], { up: true }),
-  make("lollipop", [p(50, 68), p(50, 96)], [
-    { a: 0, b: 0, pts: arcPts(50, 38, 30, 90, 450) },
-    [0, 1],
-  ], { up: true }),
-];
+  const plants: Shape[] = [
+    fig("leaf", ["M50 92 V80 Q8 50 50 8 Q92 50 50 80", "M50 80 V22"]),
+    fig("tulip", ["M30 20 L40 32 L50 18 L60 32 L70 20 Q74 52 50 56 Q26 52 30 20 Z", "M50 56 V96", petal(50, 80, -35, 22, 0.45), petal(50, 88, -145, 20, 0.45)]),
+    fig("daisy", [daisyHead, "M50 56 Q46 76 50 96", petal(48, 76, -150, 22, 0.45)], { dots: [dot(50, 32, 7)] }),
+    fig("clover", [...[-135, -45, 45, 135].map(d => petal(50, 40, d, 28, 0.6)), "M50 40 Q54 70 44 94"]),
+    fig("cactus", [
+      "M40 70 V58 H30 C26 58 24 56 24 52 V40 C24 34 32 34 32 40 V50 H40 V24 C40 14 60 14 60 24 V44 H68 V34 C68 28 76 28 76 34 V48 C76 52 74 54 70 54 H60 V70",
+      "M28 70 H72 L66 94 H34 Z",
+    ]),
+    fig("pot-plant", ["M30 70 H70 L64 94 H36 Z", "M50 70 V34", petal(50, 58, -150, 24, 0.45), petal(50, 48, -30, 24, 0.45), petal(50, 34, -90, 20, 0.45)]),
+    fig("tree", [circle(50, 38, 30, 90), "M42 66.9 L40 92 H60 L58 66.9"], { dots: [dot(38, 28, 3.5), dot(60, 24, 3.5), dot(58, 46, 3.5), dot(36, 48, 3.5)] }),
+    fig("fir", ["M50 16 L72 40 H60 L82 64 H64 L86 86 H58 V96 H42 V86 H14 L36 64 H18 L40 40 H28 Z", starPts(50, 9.5, 11, 6.5, 5, 90 + 36)], {
+      dots: [dot(44, 52, 2.5), dot(58, 70, 2.5), dot(36, 78, 2.5), dot(66, 80, 2.5)],
+    }),
+    fig("palm", ["M42 96 Q46 62 56 32", ...[-170, -130, -55, -10].map(d => petal(56, 32, d, 28, 0.35))], { dots: [dot(52, 38, 3.5), dot(60, 38, 3.5)] }),
+  ];
 
-// --- stars and polygon webs ---------------------------------------------------------------------------------------
-const webs: Shape[] = [
-  starPoly("star5", 5, 2),
-  starPoly("star7", 7, 2),
-  starPoly("star7b", 7, 3),
-  starPoly("star8", 8, 3),
-  starPoly("star9", 9, 2),
-  starPoly("star9b", 9, 4),
-  starPoly("star10", 10, 3),
-  starPoly("star11", 11, 4),
-  complete("k5", 5),
-  complete("k7", 7),
-  starInCircle("pentagram-circle", 5, 2),
-  starInCircle("heptagram-circle", 7, 2),
-  starInCircle("heptagram-circle3", 7, 3),
-  polyInCircle("triangle-circle", 3),
-  polyInCircle("square-circle", 4),
-  polyInCircle("pentagon-circle", 5),
-  polyInCircle("hexagon-circle", 6),
-  lines("pentagram-lines", ngonPts(5).map((q, i, a) => [q, a[(i + 2) % 5]] as [Pt, Pt]), true),
-  lines("hexagram", ngonPts(6).map((q, i, a) => [q, a[(i + 2) % 6]] as [Pt, Pt])),
-  nested("nested-square", 4, 3),
-  nested("nested-triangle", 3, 3, true),
-  nested("nested-pentagon", 5, 2, true),
-  sierpinski("sierpinski-1", 1),
-  sierpinski("sierpinski-2", 2),
-  sierpinski("sierpinski-3", 3),
-  ...[3, 4, 5, 6, 7, 8].map(n => flower(`flower-${n}`, n)),
-];
+  // ---- animals ------------------------------------------------------------------------------------------------------
+  const butterflyWings = ["M45.1 46 C28 4 0 16 8 38 C14 54 34 52 45.1 46 Z", "M45.2 60 C30 58 14 68 20 82 C26 94 42 84 45.2 60 Z"];
+  const hedgehog = (() => {
+    const back: Pt[] = [];
+    for (let i = 0; i <= 20; i++) back.push(polar(46, 72, i % 2 ? 42 : 34, 180 + i * 8.5));
+    return [...back, [94, 72], [80, 80], [12, 80], back[0]] as Pt[];
+  })();
 
-// --- circles ------------------------------------------------------------------------------------------------------
-const rings: Shape[] = [
-  circles("venn-2", [[35, 50, 25], [65, 50, 25]]),
-  circles("venn-3", [[40, 40, 26], [60, 40, 26], [50, 58, 26]], true),
-  circles("chain-3", [[22, 50, 22], [48, 50, 22], [74, 50, 22]]),
-  circles("chain-4", [[16, 50, 22], [42, 50, 22], [68, 50, 22], [94, 50, 22]]),
-  circles("ring-4", [[40, 40, 16], [68, 40, 16], [68, 68, 16], [40, 68, 16]]),
-  circles("flower-of-life", [[50, 50, 20], ...Array.from({ length: 6 }, (_, i) => polar(50, 50, 20, 60 * i)).map(q => [q[0], q[1], 20] as [number, number, number])]),
-];
+  const animals: Shape[] = [
+    fig("fish", ["M8 50 Q40 14 72 50 Q40 86 8 50 Z", "M72 50 L94 30 V70 Z"], { dots: [dot(24, 45)] }),
+    fig("fish-fin", ["M8 50 Q40 14 72 50 Q40 86 8 50 Z", "M72 50 L94 30 V70 Z", "M27 35 L40 16 L50 34"], { dots: [dot(22, 46)] }),
+    fig("whale", ["M18 60 C20 38 50 26 74 36 C92 44 94 64 80 74 C64 84 30 82 18 60 L4 66 L2 48 Z", petal(74, 36, -115, 20, 0.35), petal(74, 36, -65, 20, 0.35)], {
+      dots: [dot(76, 56, 2.5)],
+    }),
+    fig("octopus", [
+      "M20 50 C20 14 80 14 80 50 C80 60 76 64 84 76 C88 82 80 86 76 80 C70 72 70 68 66 74 C62 82 66 92 58 90 C52 88 56 76 50 76 C44 76 48 88 42 90 C34 92 38 82 34 74 C30 68 30 72 24 80 C20 86 12 82 16 76 C24 64 20 60 20 50 Z",
+    ], { dots: [dot(40, 42), dot(60, 42)] }),
+    fig("turtle", ["M14 66 C16 28 84 28 86 66 Z", circle(87, 46, 11), ellipse(24, 68, 7, 8), ellipse(74, 68, 7, 8), "M42 66 Q50 44 58 66"], { dots: [dot(91, 44, 2)] }),
+    fig("snail", [
+      circle(40, 50, 26),
+      [...spiral(40, 50, 26, 2.25, -30)],
+      "M10 80 H82 C92 80 94 66 88 58 C92 50 88 40 80 40 C72 40 70 46 70 52 C70 60 66 66 60 74 L14 74 Q10 76 10 80 Z",
+      petal(80, 40, -112, 20, 0.28),
+      petal(80, 40, -68, 20, 0.28),
+    ], { dots: [dot(84, 50, 2)] }),
+    fig("ladybug", [circle(50, 58, 32), circle(50, 24, 12), "M50 26 V90"], { dots: [dot(36, 50, 5), dot(64, 50, 5), dot(36, 72, 5), dot(64, 72, 5)] }),
+    fig("bee", [ellipse(48, 60, 30, 18), ellipse(28, 40, 8, 13), ellipse(50, 36, 8, 13), "M66 45.6 Q72 60 66 74.4", "M18 60 L8 55 L8 65 Z"], {
+      dots: [dot(75, 55, 2.5)],
+    }),
+    fig("butterfly", [ellipse(50, 52, 5, 26), ...butterflyWings, ...butterflyWings.map(w => w.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${100 - Number(x)} ${y}`)), "M50 26 Q46 16 38 10", "M50 26 Q54 16 62 10"], {
+      dots: [dot(22, 32, 4), dot(78, 32, 4)],
+    }),
+    fig("bird", [
+      "M20 60 C20 38 40 30 58 36 C76 42 80 64 66 76 C52 86 28 84 20 60 Z",
+      circle(66, 32, 14),
+      "M79.2 27.2 L92 33 L78.7 37.9",
+      "M20 60 L4 48 L8 66 Z",
+      "M37 35.5 Q30 58 52 64 Q56 46 37 35.5 Z",
+    ], { dots: [dot(70, 28, 2.5)] }),
+    fig("chick", [circle(50, 62, 26), circle(50, 30, 16), "M62.26 19.7 L78 24 L65.94 28.6"], { dots: [dot(54, 26, 2.5)] }),
+    fig("duck", [
+      "M8 46 C10 70 30 84 56 82 C78 80 88 66 80 52 C76 46 68 46 64 48 C70 40 72 30 66 24 C60 18 48 20 46 30 C44 38 50 44 52 48 C40 50 24 50 8 46 Z",
+      "M69.5 31.5 L86 32 L84 40 L67.1 43",
+    ], { dots: [dot(59, 31, 2.5)] }),
+    fig("owl", ["M30 92 C14 80 14 40 18 16 L30 30 H70 L82 16 C86 40 86 80 70 92 Z", circle(39, 40, 12), circle(61, 40, 12)], {
+      dots: [dot(39, 40), dot(61, 40), dot(50, 54, 3)],
+    }),
+    fig("penguin", [
+      "M50 8 C30 8 26 30 24 48 L10 64 L24 62 C24 80 30 92 50 92 C70 92 76 80 76 62 L90 64 L76 48 C74 30 70 8 50 8 Z",
+      "M30.25 21.25 C34 50 32 82 50 84 C68 82 66 50 69.75 21.25",
+    ], { dots: [dot(43, 16, 2), dot(57, 16, 2)] }),
+    fig("cat", ["M14 8 L38 28 H62 L86 8 L92 58 L76 90 H24 L8 58 Z"], { dots: [dot(36, 52, 3.5), dot(64, 52, 3.5), dot(50, 66, 2.5)] }),
+    fig("cat-sitting", [
+      "M30 92 C14 92 16 62 28 50 C22 40 22 28 26 18 L34 26 C40 24 46 24 52 26 L60 18 C64 28 64 40 58 50 C70 62 72 92 56 92 Z",
+      "M60.2 91.2 C84 92 94 74 84 58",
+    ], { dots: [dot(36, 36, 2.5), dot(50, 36, 2.5)] }),
+    fig("mouse", ["M14 72 C14 46 46 38 66 52 C76 58 84 64 92 70 C80 80 40 92 14 72 Z", circle(58, 42, 11), "M14 72 C2 66 0 52 10 44"], { dots: [dot(78, 64, 2)] }),
+    fig("rabbit", [circle(50, 64, 24), ellipse(40, 26, 7, 20), ellipse(60, 26, 7, 20)], { dots: [dot(42, 60, 2.5), dot(58, 60, 2.5), dot(50, 68, 2)] }),
+    fig("bear", [circle(50, 56, 28), circle(28, 32, 10), circle(72, 32, 10), ellipse(50, 78, 14, 10)], { dots: [dot(40, 50), dot(60, 50), dot(50, 74)] }),
+    fig("dog", [circle(50, 52, 26), ellipse(26, 50, 9, 20, -90, 20), ellipse(74, 50, 9, 20, -90, -20)], { dots: [dot(42, 46), dot(58, 46), dot(50, 60, 4)] }),
+    fig("pig", [circle(50, 54, 30), ellipse(50, 80, 13, 9), "M28 34 L22 14 L42 26 Z", "M72 34 L78 14 L58 26 Z"], {
+      dots: [dot(40, 48), dot(60, 48), dot(46, 80, 2), dot(54, 80, 2)],
+    }),
+    fig("fox", ["M50 90 L22 58 L14 14 L36 32 H64 L86 14 L78 58 Z", "M22 58 L50 68 L78 58"], { dots: [dot(38, 48), dot(62, 48), dot(50, 84)] }),
+    fig("frog", [ellipse(50, 62, 36, 24), circle(32, 40, 11), circle(68, 40, 11), "M14 62 Q50 92 86 62"], { dots: [dot(32, 40, 4), dot(68, 40, 4)] }),
+    fig("hedgehog", [hedgehog], { dots: [dot(82, 68, 2.5), dot(94, 72, 2.5)] }),
+    fig("bat", [
+      "M50 40 L44 30 L46 42 C34 30 16 30 6 40 C14 44 16 52 14 58 C22 52 30 54 34 62 C38 56 44 56 50 66 C56 56 62 56 66 62 C70 54 78 52 86 58 C84 52 86 44 94 40 C84 30 66 30 54 42 L56 30 Z",
+    ], { dots: [dot(46, 48, 1.5), dot(54, 48, 1.5)] }),
+    fig("elephant", [
+      "M20 34 C28 22 56 22 64 28 C70 18 88 20 88 36 C88 46 86 52 84 60 C82 72 84 80 92 82 L92 88 C80 88 74 80 74 66 L70 62 L70 90 L58 90 L58 72 L32 72 L32 90 L20 90 L20 70 C12 62 12 44 20 34 Z",
+      ellipse(64, 40, 12, 18),
+      "M14 52.75 Q6 60 8 68",
+    ], { dots: [dot(78, 34, 2.5)] }),
+    fig("giraffe", [
+      "M30 92 V60 C24 58 20 52 22 46 C24 40 32 40 40 42 L56 42 L60 18 L56 16 L58 10 L64 12 L66 6 L70 12 L80 14 L84 20 L74 22 L68 44 C74 50 74 58 68 60 V92 H60 V62 H40 V92 Z",
+    ], { dots: [dot(38, 50, 3), dot(52, 52, 3), dot(62, 32, 2.5), dot(76, 17, 1.5)] }),
+    fig("dinosaur", [
+      "M8 70 C20 70 30 60 34 50 L38 42 L42 48 L46 38 L50 46 L54 36 L58 44 L62 34 L64 40 C68 30 74 24 82 24 C92 24 96 32 92 38 L80 40 C76 46 74 54 72 62 L72 90 L64 90 L64 70 L48 70 L48 90 L40 90 L40 72 C28 78 16 76 8 70 Z",
+    ], { dots: [dot(84, 30, 2)] }),
+  ];
 
-// --- self-crossing closed curves ----------------------------------------------------------------------------------
-const knots: Shape[] = [
-  curve("trefoil", t => p(Math.sin(t) + 2 * Math.sin(2 * t), Math.cos(t) - 2 * Math.cos(2 * t))),
-  curve("lemniscate", t => p(Math.sin(t), Math.sin(2 * t) / 2)),
-  curve("lissajous-3-2", t => p(Math.sin(3 * t), Math.sin(2 * t))),
-  curve("epitrochoid", t => p(5 * Math.cos(t) + 2 * Math.cos(5 * t), 5 * Math.sin(t) + 2 * Math.sin(5 * t))),
-  curve("hypotrochoid", t => p(2 * Math.cos(t) + 5 * Math.cos((2 * t) / 3), 2 * Math.sin(t) - 5 * Math.sin((2 * t) / 3)), 3),
-];
+  // ---- home, toys and tools -----------------------------------------------------------------------------------------
+  const things: Shape[] = [
+    fig("heart", ["M50 90 C10 62 4 32 26 20 C38 14 48 22 50 32 C52 22 62 14 74 20 C96 32 90 62 50 90 Z"]),
+    fig("star", [starPts(50, 52, 44, 19)]),
+    fig("pentagram", ["M50 8 L75 84 L10 37 H90 L25 84 Z"]),
+    fig("moon", ["M62 8 Q-10 50 62 92 Q30 50 62 8 Z"]),
+    fig("sun", [circle(50, 50, 20), ...[0, 45, 90, 135, 180, 225, 270, 315].map(d => petal(...polar(50, 50, 20, d), d, 18, 0.45))], { dots: [dot(43, 46, 2.2), dot(57, 46, 2.2)] }),
+    fig("cloud", ["M22 74 H78 Q102 62 82 46 Q90 18 55 30 Q38 8 24 44 Q-6 58 22 74 Z"]),
+    fig("storm", ["M22 70 H78 Q102 58 82 42 Q90 14 55 26 Q38 4 24 40 Q-6 54 22 70 Z", "M48 70 L40 86 H50 L44 100 L62 80 H52 L58 70"]),
+    fig("rainbow", ["M6 80 C6 20 94 20 94 80 H74 C74 46 26 46 26 80 Z", "M16 80 C16 32 84 32 84 80"]),
+    fig("drop", ["M50 6 C50 30 18 46 18 66 C18 84 32 94 50 94 C68 94 82 84 82 66 C82 46 50 30 50 6 Z"]),
+    fig("balloon", ["M50 70 C16 64 16 10 50 10 C84 10 84 64 50 70 Z", "M50 70 Q42 80 50 88 Q58 96 50 104"]),
+    fig("ghost", ["M20 90 V40 C20 10 80 10 80 40 V90 L70 82 L60 90 L50 82 L40 90 L30 82 Z"], { dots: [dot(40, 40, 4), dot(60, 40, 4)] }),
+    fig("tooth", ["M24 20 C34 12 44 18 50 20 C56 18 66 12 76 20 C86 30 82 52 74 62 L68 90 L58 66 L50 62 L42 66 L32 90 L26 62 C18 52 14 30 24 20 Z"]),
+    fig("snowman", [circle(50, 74, 22, 0), circle(50, 42, 15, 0), circle(50, 18, 11, 0), "M40.8 12 V0 H59.2 V12 Z", "M12 40 H88"], {
+      dots: [dot(46, 16, 1.6), dot(54, 16, 1.6), dot(50, 64, 2), dot(50, 74, 2), dot(50, 84, 2)],
+    }),
+    fig("kite", ["M50 6 L80 40 L50 94 L20 40 Z", "M50 6 V94", "M50 94 Q40 100 50 106 Q60 112 50 118", petal(50, 106, -60, 15, 0.6), petal(50, 106, 120, 15, 0.6)]),
+    fig("umbrella", ["M8 50 Q50 -10 92 50 Q81 42 71 50 Q60 42 50 50 Q40 42 29 50 Q18 42 8 50 Z", "M50 50 V86 Q50 94 58 94 Q66 94 66 86"]),
+    fig("gift", ["M14 40 H86 V90 H14 Z", "M50 40 V90", petal(50, 40, -135, 20, 0.5), petal(50, 40, -45, 20, 0.5)]),
+    fig("candle", ["M38 92 V40 H62 V92 Z", "M50 40 V30", petal(50, 30, -90, 16, 0.55), ellipse(50, 92, 22, 6)]),
+    fig("bell", ["M20 78 Q24 70 28 50 Q30 18 50 16 Q70 18 72 50 Q76 70 80 78 Z", circle(50, 80, 6), circle(50, 12, 6)]),
+    fig("trophy", ["M28 10 H72 C72 40 62 52 54 54 V70 H64 V80 H36 V70 H46 V54 C38 52 28 40 28 10 Z", ellipse(24, 26, 10, 12), ellipse(76, 26, 10, 12)], { dots: [dot(50, 28, 5)] }),
+    fig("crown", ["M10 88 V30 L30 56 L50 14 L70 56 L90 30 V88 Z", "M10 72 H90"], { dots: [dot(30, 80, 3.5), dot(50, 80, 3.5), dot(70, 80, 3.5)] }),
+    fig("guitar", ["M50 40 C36 40 34 50 38 58 C24 62 22 92 50 92 C78 92 76 62 62 58 C66 50 64 40 50 40 Z", "M46 40.3 V8 H54 V40.3"], { dots: [dot(50, 72, 6)] }),
+    fig("drum", [ellipse(50, 30, 36, 10), "M14 30 V72 C14 90 86 90 86 72 V30"]),
+    fig("bucket", [ellipse(50, 30, 32, 9), "M18 30 L24 86 Q50 94 76 86 L82 30", "M18 30 C18 0 82 0 82 30"]),
+    fig("mug", ["M24 26 H68 V80 Q68 90 58 90 H34 Q24 90 24 80 Z", "M68 38 C90 38 90 70 68 70"]),
+    fig("teapot", ["M22 80 C10 60 24 36 50 36 C76 36 90 60 78 80 Z", "M17.9 61.7 L4 40 L10 38 L21.75 50.5", ellipse(84, 58, 10, 14), circle(50, 32, 6)]),
+    fig("lamp", ["M30 20 H70 L84 54 H16 Z", "M50 54 V86", "M30 92 Q50 80 70 92 Z"]),
+    fig("bulb", ["M38 70 C38 60 20 52 20 34 C20 16 34 8 50 8 C66 8 80 16 80 34 C80 52 62 60 62 70 Z", "M42 70 V84 H58 V70"]),
+    fig("key", [circle(24, 50, 16), "M39.5 46 H92 V64 H84 V54 H76 V62 H68 V54 H39.5"], { dots: [dot(20, 50, 5)] }),
+    fig("scissors", [circle(24, 80, 11), circle(76, 80, 11), "M31.8 72.2 L80 8 L72 56 Z", "M68.2 72.2 L20 8 L28 56 Z"]),
+    fig("glasses", [circle(28, 50, 18), circle(72, 50, 18), "M46 50 Q50 42 54 50"]),
+    fig("pencil", ["M10 42 H76 L94 50 L76 58 H10 Z", "M76 42 V58"]),
+    fig("spoon", [ellipse(50, 26, 16, 22), "M44 46.4 L43 94 H57 L56 46.4"]),
+    fig("bottle", ["M42 8 H58 V24 C58 32 70 34 70 46 V88 Q70 92 66 92 H34 Q30 92 30 88 V46 C30 34 42 32 42 24 Z", "M30 56 H70"]),
+    fig("bag", ["M18 36 H82 L88 92 H12 Z", "M36 36 V26 C36 10 64 10 64 26 V36"]),
+    fig("letter", ["M10 24 H90 V80 H10 Z", "M10 24 L50 56 L90 24"]),
+    fig("robot", ["M24 30 H76 V84 H24 Z", "M50 30 V14", circle(50, 9, 5, 90), "M18 48 H30 V64 H18 Z", "M70 48 H82 V64 H70 Z"], { dots: [dot(40, 50, 5), dot(60, 50, 5)] }),
+    fig("t-shirt", ["M34 10 Q50 20 66 10 L92 26 L82 44 L72 38 V92 H28 V38 L18 44 L8 26 Z"]),
+    fig("dress", ["M40 8 H60 L58 30 L84 92 H16 L42 30 Z", "M42 30 H58"]),
+    fig("boot", ["M30 8 H58 V60 L86 70 Q92 74 90 86 V92 H30 Z"]),
+    fig("sock", ["M34 8 H62 V56 L80 72 Q90 84 78 92 Q70 98 60 90 L34 66 Z", "M34 20 H62"]),
+    fig("mitten", ["M30 92 V40 C30 16 66 12 68 36 L74 30 C82 26 88 34 82 42 L70 60 V92 Z", "M30 78 H70"]),
+    fig("top-hat", ["M10 74 Q50 86 90 74 Q50 62 10 74 Z", "M30 69.5 V24 H70 V69.5"]),
+    fig("beanie", ["M14 72 C14 30 86 30 86 72 Z", "M14 72 V86 H86 V72", circle(50, 36, 8)]),
+    fig("shell", ["M50 90 L18 40 C24 16 76 16 82 40 Z", "M50 90 L37.3 23.6", "M50 90 L62.7 23.6"]),
+  ];
 
-export const SHAPES: Shape[] = [...simple, ...rounds, ...things, ...webs, ...rings, ...knots];
+  // ---- buildings and vehicles ---------------------------------------------------------------------------------------
+  const places: Shape[] = [
+    fig("house", ["M14 92 V46 L50 14 L62 25 V14 H72 V34 L86 46 V92 H58 V68 H42 V92 Z"]),
+    fig("house-roof", ["M14 92 V46 L50 14 L62 25 V14 H72 V34 L86 46 V92 H58 V68 H42 V92 Z", "M14 46 H86"]),
+    fig("nikolaus", ["M20 90 V50 H80 V90 Z", "M20 90 L80 50", "M80 90 L20 50", "M20 50 L50 18 L80 50"]),
+    fig("church", ["M14 92 V52 L34 36 V24 L50 8 L66 24 V36 L86 52 V92 H58 V72 Q50 62 42 72 V92 Z", "M50 8 L48 6 V2 H44 V-2 H48 V-8 H52 V-2 H56 V2 H52 V6 Z", "M34 36 H66"], {
+      dots: [dot(50, 26, 4)],
+    }),
+    fig("castle", ["M8 92 V28 H22 V42 H34 V28 H66 V42 H78 V28 H92 V92 H60 V66 H40 V92 Z"]),
+    fig("lighthouse", ["M38 92 L42 40 H58 L62 92 Z", "M44 40 V28 H40 L50 18 L60 28 H56 V40", "M44 32 L20 24 L20 40 Z", "M56 32 L80 24 L80 40 Z"]),
+    fig("tent", ["M10 88 L50 16 L90 88 Z", "M38 88 L50 56 L62 88"]),
+    fig("igloo", ["M10 80 C10 30 90 30 90 80 Z", "M38 80 V68 C38 56 62 56 62 68 V80"]),
+    fig("windmill", ["M36 92 L42 50 L50 40 L58 50 L64 92 H56 V80 C56 74 44 74 44 80 V92 Z", ...[-90, 0, 90, 180].map(d => petal(50, 40, d, 32, 0.22))]),
+    fig("sailboat", ["M8 70 H94 L78 90 H26 Z", "M46 70 V10 L80 64 Z", "M46 58 L18 64 L46 26", petal(46, 10, 180, 16, 0.5)]),
+    fig("ship", ["M6 60 H94 L82 84 H18 Z", "M24 60 V46 H50 V28 H60 V46 H76 V60", petal(55, 28, -125, 20, 0.45), petal(55, 28, -55, 18, 0.45)], {
+      dots: [dot(32, 72, 3), dot(50, 72, 3), dot(68, 72, 3)],
+    }),
+    fig("rowboat", ["M8 56 H92 Q86 76 72 78 H28 Q14 76 8 56 Z", "M20 30 L86 92"]),
+    fig("car", ["M8 72 V56 L22 52 L32 36 H64 L78 52 L92 56 V72 Z", circle(28, 72, 10), circle(72, 72, 10), "M50 36 V72"], { dots: [dot(88, 60, 2.5)] }),
+    fig("bus", ["M6 76 V24 Q6 18 12 18 H90 Q96 18 96 24 V76 Z", "M6 44 H96", circle(24, 76, 9), circle(78, 76, 9)]),
+    fig("truck", ["M6 74 V30 H60 V44 H80 L94 58 V74 Z", "M64 44 V56 H92", circle(24, 74, 9), circle(78, 74, 9)]),
+    fig("train", ["M6 76 V44 H16 V26 H28 V44 H58 V20 H92 V76 Z", "M66 20 V40 H92", circle(18, 76, 10), circle(48, 76, 10), circle(78, 76, 11)]),
+    fig("airplane", [
+      "M50 4 C54 4 56 10 56 18 L56 40 L92 58 V64 L56 56 L56 80 L68 88 V92 L50 88 L32 92 V88 L44 80 L44 56 L8 64 V58 L44 40 L44 18 C44 10 46 4 50 4 Z",
+    ]),
+    fig("rocket", ["M50 4 L66 28 V66 L88 90 L62 84 L50 96 L38 84 L12 90 L34 66 V28 Z", "M50 96 Q42 108 50 116 Q58 108 50 96", "M34 66 H66"], { dots: [dot(50, 40, 7)] }),
+    fig("hot-air-balloon", ["M50 70 C14 60 14 8 50 8 C86 8 86 60 50 70 Z", "M50 8 Q30 40 50 70", "M50 8 Q70 40 50 70", "M36.2 63 L42 80 V92 H58 V80 L63.8 63"]),
+  ];
+
+  return [...food, ...plants, ...animals, ...things, ...places];
+}
+
+let cache: Shape[] | null = null;
+/** All figures, built on first use (building is a few milliseconds of geometry). */
+export const allShapes = () => (cache ??= build());

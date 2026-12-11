@@ -13,7 +13,7 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Game | Levels | Adapts |
 |---|---|---|
 | Memory | 10 (2x2 up to 7x6, shorter previews, look-alike faces from level 8) | grid size, preview time, flip-back delay |
-| Line | 10 (90 figures sorted by effort: a V, a fish, a pentagram, Venn rings, K7 ...) | which figure; start hint and vertex dots fade out; stars from attempts (lifting the finger ends an attempt; ages 3-5 may lift and carry on) |
+| Line | 10 (116 everyday figures sorted by effort: a heart, a fish, a house, a snail, a butterfly, a train ...) | which figure; start hint and vertex dots fade out; stars from attempts (lifting the finger ends an attempt; ages 3-5 may lift and carry on); an outline can be started anywhere on its line |
 | Pairs | 10 (1 pair among 6 cards up to 7 pairs among 24, then turned symbols and look-alikes) | cards on the table, pairs to find; stars from speed, wrong taps cost 2 s |
 
 ## How adaptation works
@@ -62,4 +62,4 @@ Package `com.github.lordvlad.braintrain`, default listing language en-GB.
 
 ## Line figures
 
-`src/games/line/shapes.ts` holds the library: each figure is a graph (vertices, curved edges) with 0 or 2 odd vertices, so one stroke covers every line exactly once; crossings away from vertices are fine. Builders in `build.ts` generate stars `{n/k}`, complete graphs, polygons in circles, nested polygons, Sierpinski triangles, flowers, circle arrangements (Venn rings) and self-crossing curves; the rest is hand-drawn. `bun test` checks every figure is connected and drawable, its vertices are well separated, and that a wobbly simulated finger completes each one in every orientation. Levels come from sorting by effort (`effort()` in `logic.ts`) into ten equal bands. To add a figure, add it to `SHAPES`.
+`src/games/line/shapes.ts` holds the library: food, plants, animals, household things, buildings and vehicles. Each figure is written as free strokes (SVG path data, circles, petals) in a 100x100 box; `fig()` in `build.ts` turns them into a graph, making a vertex wherever strokes cross, touch or end on each other (ends within 2.5 units are joined) and dropping plain bends. A figure must end up with 0 or 2 odd vertices to be drawable in one stroke: an outline is free, a line from outline to outline adds two odd ends, a loop hanging on one point (leaf, flame) and a circle crossing an outline are free; eyes and spots go in `dots`. `bun test` checks every figure is connected and drawable, its vertices are at least 7 units apart, and that a wobbly simulated finger completes each one in every orientation. Levels come from sorting by effort (`effort()` in `logic.ts`) into ten equal bands.
