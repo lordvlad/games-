@@ -242,3 +242,16 @@ input { user-select: text; -webkit-user-select: text; }
 .token.num.c3 { --tone: #4a5fb0; --fill: #e6e9fb; }
 .token.num.down::after { content: "▾"; position: absolute; left: 0; right: 0; top: 7%; font-size: 0.42em; line-height: 1; text-align: center; opacity: 0.8; pointer-events: none; }
 .token.num.down .symbol { transform: translateY(8%); }
+
+/* ---- word search ---- */
+.ws-grid { display: grid; touch-action: none; user-select: none; -webkit-user-select: none; background: #ffffffb8; border-radius: 16px; padding: 0; box-shadow: var(--shadow-sm); font-weight: 700; color: var(--ink); }
+.ws-grid.bad { animation: lineshake 0.35s; }
+.ws-cell { display: flex; align-items: center; justify-content: center; border-radius: 28%; line-height: 1; transition: background 0.12s; pointer-events: none; }
+.ws-cell.sel { background: #cbd6fb; color: #2d3a80; }
+.ws-cell.found { color: #2f3a66; }
+.ws-cell.t0 { background: #cfe0ff; } .ws-cell.t1 { background: #ffd9cf; } .ws-cell.t2 { background: #cdeed9; }
+.ws-cell.t3 { background: #f5dcf5; } .ws-cell.t4 { background: #fff0c2; } .ws-cell.t5 { background: #cdeff3; }
+.ws-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; list-style: none; margin: 0; padding: 0 4px; font-weight: 600; font-size: clamp(13px, 2.4vmin, 18px); letter-spacing: 0.04em; }
+.ws-words li { padding: 4px 10px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.ws-words li.done { opacity: 0.4; text-decoration: line-through; }
+.ws-emoji { margin-right: 4px; }

@@ -75,6 +75,12 @@ export const store = {
     commit({ ...data, lang });
   },
 
+  /** Language of the word-search words for the active profile. */
+  setWordLang(lang: Lang) {
+    const p = store.active();
+    if (p) commit({ ...data, profiles: data.profiles.map(x => (x.id === p.id ? { ...x, wordLang: lang } : x)) });
+  },
+
   setSound(on: boolean) {
     commit({ ...data, sound: on });
   },

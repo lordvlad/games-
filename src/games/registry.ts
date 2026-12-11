@@ -4,6 +4,8 @@ import type { Key } from "../core/i18n";
 import type { Profile } from "../core/types";
 import { Ladder } from "./ladder/Ladder";
 import * as ladder from "./ladder/logic";
+import { Words } from "./words/Words";
+import * as words from "./words/logic";
 import { Line } from "./line/Line";
 import * as line from "./line/logic";
 import { Memory } from "./memory/Memory";
@@ -65,6 +67,16 @@ export const GAMES: GameDef[] = [
     maxLevel: ladder.MAX_LEVEL,
     start: ladder.START_LEVELS,
     Component: Ladder,
+  },
+  {
+    id: words.GAME_ID,
+    name: "wordsearch",
+    hint: "wordsearchHint",
+    icon: "🔤",
+    tint: "#fff3d6",
+    maxLevel: words.MAX_LEVEL,
+    start: words.START_LEVELS,
+    Component: Words,
   },
 ];
 

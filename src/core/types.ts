@@ -1,3 +1,4 @@
+import type { Lang } from "./i18n";
 import type { Weeks } from "./stats";
 
 /** Age bands pick the starting difficulty, pacing and (for the youngest) how forgiving a game is. */
@@ -25,6 +26,8 @@ export interface Profile {
   games: Record<string, GameStats>;
   /** Activity per calendar week (Monday key) and game; see core/stats.ts. */
   weeks: Weeks;
+  /** Language of the word-search words, once the player may choose it; otherwise the UI language is used. */
+  wordLang?: Lang;
 }
 
 export interface SaveData {
