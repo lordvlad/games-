@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { t, type Key } from "../core/i18n";
 import { store } from "../core/store";
 import { BANDS, type Band, type Profile } from "../core/types";
+import { LangButton } from "./Chrome";
 import { Icon } from "./Icon";
 
 const AVATARS = ["🦊", "🐼", "🐸", "🦄", "🐙", "🦉", "🐯", "🐨", "🐰", "🐻", "🦁", "🐧"];
@@ -33,6 +34,7 @@ export function ProfilePicker({ profiles, onPick, onNew }: { profiles: Profile[]
 
   return (
     <section class="screen center">
+      <LangButton float />
       <h1 class="title">{t("who")}</h1>
       <div class="profile-grid">
         {profiles.map((p, i) => (
@@ -80,6 +82,7 @@ export function NewProfile({ first, onDone, onCancel }: { first: boolean; onDone
 
   return (
     <form class="screen center form" onSubmit={submit}>
+      <LangButton float />
       <h1 class="title">{first ? t("firstRun") : t("newPlayer")}</h1>
       <div class="panel">
         <label class="field">

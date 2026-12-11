@@ -1,11 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { levelOf, nextRating, type Stars } from "./adaptive";
+import { setLang, type Lang } from "./i18n";
 import type { Band, GameStats, Profile, SaveData } from "./types";
 
 const KEY = "games:v1";
 
 function fresh(): SaveData {
-  return { v: 1, activeId: null, sound: true, profiles: [] };
+  return { v: 1, activeId: null, sound: true, lang: null, profiles: [] };
 }
 
 function load(): SaveData {
@@ -21,6 +22,7 @@ function load(): SaveData {
 }
 
 let data = load();
+if (data.lang) setLang(data.lang);
 const listeners = new Set<() => void>();
 
 function commit(next: SaveData) {
@@ -59,6 +61,11 @@ export const store = {
 
   setActive(id: string) {
     commit({ ...data, activeId: id });
+  },
+
+  setLang(lang: Lang) {
+    setLang(lang);
+    commit({ ...data, lang });
   },
 
   setSound(on: boolean) {

@@ -35,12 +35,13 @@ const en = {
   card: "Card",
   matched: "Matched",
   firstRun: "Let's set up your first player",
+  language: "Language",
 };
 const de: typeof en = {
   app: "Brain Train",
   tagline: "Kleine Spiele für einen wachen Kopf",
   who: "Wer spielt?",
-  newPlayer: "Neue Spielerin / Neuer Spieler",
+  newPlayer: "Neuer Spieler",
   name: "Name",
   age: "Alter",
   tiny: "3–5",
@@ -73,11 +74,25 @@ const de: typeof en = {
   card: "Karte",
   matched: "Gefunden",
   firstRun: "Legen wir den ersten Spieler an",
+  language: "Sprache",
 };
 
 export type Key = keyof typeof en;
-const lang = (typeof navigator !== "undefined" ? navigator.language : "en").toLowerCase().startsWith("de") ? "de" : "en";
-const table: Record<Key, string> = lang === "de" ? de : en;
-if (typeof document !== "undefined") document.documentElement.lang = lang;
+export type Lang = "en" | "de";
+export const LANGS: Lang[] = ["en", "de"];
+const tables: Record<Lang, Record<Key, string>> = { en, de };
 
-export const t = (key: Key) => table[key];
+/** The browser's language, English unless it is German. */
+export const detectLang = (): Lang => (((typeof navigator !== "undefined" && navigator.language) || "en").toLowerCase().startsWith("de") ? "de" : "en");
+
+let current: Lang = detectLang();
+
+/** Switches the UI language. Callers re-render (the store does, via its subscribers). */
+export function setLang(lang: Lang) {
+  current = lang;
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
+}
+setLang(current);
+
+export const getLang = () => current;
+export const t = (key: Key) => tables[current][key];

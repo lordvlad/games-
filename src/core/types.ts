@@ -25,5 +25,7 @@ export interface SaveData {
   v: 1;
   activeId: string | null;
   sound: boolean;
+  /** Chosen UI language; null follows the browser. */
+  lang: "en" | "de" | null;
   profiles: Profile[];
 }

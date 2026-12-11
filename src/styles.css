@@ -47,7 +47,8 @@ input { user-select: text; -webkit-user-select: text; }
   gap: clamp(14px, 3vmin, 28px);
 }
 .screen.center { align-items: center; justify-content: center; text-align: center; overflow-y: auto; }
-.topbar { display: flex; align-items: center; gap: 12px; }
+.topbar { display: flex; align-items: center; gap: 8px; }
+.topbar .btn.round { width: 48px; height: 48px; }
 .spacer { flex: 1; }
 .title { margin: 0; font-size: clamp(26px, 6vmin, 44px); font-weight: 700; letter-spacing: -0.01em; }
 .sub { margin: 6px 0 0; color: var(--ink-soft); font-size: clamp(15px, 2.6vmin, 20px); }
@@ -72,8 +73,8 @@ input { user-select: text; -webkit-user-select: text; }
 .btn.success { background: var(--good); color: #fff; }
 .btn.ghost { background: transparent; box-shadow: none; color: var(--ink-soft); }
 .btn.pill-btn { padding: 4px 18px 4px 6px; gap: 10px; font-weight: 600; }
-.who { max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pill { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.who { min-width: 2ch; max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .star-count { color: var(--gold); }
 .star-count b { color: var(--ink); font-size: 20px; }
 .corner { position: fixed; left: max(var(--pad), env(safe-area-inset-left)); bottom: max(var(--pad), env(safe-area-inset-bottom)); }
@@ -214,3 +215,6 @@ input { user-select: text; -webkit-user-select: text; }
 .token.rest { opacity: 0.4; transition: opacity 0.4s; }
 .symbol { display: block; pointer-events: none; }
 @keyframes tokwobble { 25% { transform: translateX(-6px) rotate(-6deg); } 75% { transform: translateX(6px) rotate(6deg); } }
+
+.btn.lang { font-weight: 700; font-size: 15px; color: var(--ink-soft); }
+.btn.lang.float { position: fixed; top: max(var(--pad), env(safe-area-inset-top)); right: max(var(--pad), env(safe-area-inset-right)); z-index: 3; }

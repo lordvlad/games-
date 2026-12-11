@@ -4,6 +4,10 @@ A small library of brain-jogging games for ages 3 to adult. Local profiles, adap
 
 Built with [Preact](https://preactjs.com/) + TypeScript, bundled by Bun. Live at <https://lordvlad.github.io/games-/>, with an Android WebView app (`braintrain.apk`) next to it.
 
+## Languages
+
+English and German. The UI follows the browser language on first launch; the EN/DE button (home screen, player picker, new-player form) switches it and the choice is saved in the profile data. Strings live in `src/core/i18n.ts`: add a key to both tables (the type checker enforces it). The Play listing has `android/store/en-GB/` and `android/store/de-DE/`; push one with `bun run listing --lang de-DE --email <contact>`.
+
 ## Games
 
 | Game | Levels | Adapts |

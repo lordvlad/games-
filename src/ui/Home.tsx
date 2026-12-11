@@ -2,7 +2,7 @@ import { levelOf } from "../core/adaptive";
 import { t } from "../core/i18n";
 import { GAMES } from "../games/registry";
 import type { Profile } from "../core/types";
-import { LevelPips, SoundButton, StarCount } from "./Chrome";
+import { LangButton, LevelPips, SoundButton, StarCount } from "./Chrome";
 import { go } from "./hooks";
 import { Icon } from "./Icon";
 import { Donate } from "./Donate";
@@ -20,6 +20,7 @@ export function Home({ profile, index, onSwitch }: { profile: Profile; index: nu
         </button>
         <span class="spacer" />
         <StarCount stars={profile.stars} />
+        <LangButton />
         <SoundButton />
       </header>
 

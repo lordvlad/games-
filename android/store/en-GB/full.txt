@@ -3,6 +3,9 @@ Brain Train is a small library of calm brain-jogging games for the whole family,
 MEMORY
 Find all the matching pairs. Every board starts with a short peek, then the cards flip face down. Ten levels grow from a tiny 2x2 board to a 7x6 grid, with shorter previews and look-alike pictures at the top end.
 
+PAIRS
+Round cards lie on a table. Only a few pictures appear twice, the rest are one-offs. Find the pairs and tap them as fast as you can; wrong guesses cost time. The table grows from 6 cards with one pair to 24 cards with seven pairs, later with turned and look-alike pictures.
+
 ADAPTS TO EACH PLAYER
 Every player gets their own profile with a name, an avatar and an age group (3-5, 6-9, 10-15, 16+). The game starts at a sensible level for that age and then follows you: clean rounds move you up, tough rounds ease you back down, so it always stays challenging but never frustrating.
 
@@ -10,6 +13,7 @@ MADE FOR SHARING A TABLET
 - Several local profiles on one device, each with its own stars and progress
 - Large, friendly cards with soft sounds and almost no text, so little ones can play on their own
 - Layouts follow your screen: phones, tablets, portrait and landscape
+- English and German, switchable in the app
 
 PRIVATE BY DESIGN
 - No account, no ads, no tracking, no internet needed

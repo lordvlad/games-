@@ -1,4 +1,4 @@
-import { t } from "../core/i18n";
+import { getLang, t } from "../core/i18n";
 import { store, useStore } from "../core/store";
 import { sound } from "../core/sound";
 import { Icon } from "./Icon";
@@ -39,5 +39,16 @@ export function LevelBadge({ level, max }: { level: number; max: number }) {
       <b>{level}</b>
       <small>/{max}</small>
     </span>
+  );
+}
+
+/** Toggles between English and German. `float` pins it to the top right on screens without a header. */
+export function LangButton({ float = false }: { float?: boolean }) {
+  useStore();
+  const lang = getLang();
+  return (
+    <button class={`btn round lang ${float ? "float" : ""}`} aria-label={t("language")} title={t("language")} onClick={() => store.setLang(lang === "de" ? "en" : "de")}>
+      {lang === "de" ? "DE" : "EN"}
+    </button>
   );
 }
