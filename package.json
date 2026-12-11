@@ -1,0 +1,20 @@
+{
+  "name": "games",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "dev": "bun run build && bun scripts/serve.ts",
+    "start": "bun scripts/serve.ts",
+    "check": "tsc --noEmit",
+    "test": "bun test",
+    "android": "bun run build && bun android/build.ts"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+android/build/
+android/assets/
+android/*.keystore
+*.b64.txt
+dist/
+android/dist/
+android/upload-key.txt
+*.aab

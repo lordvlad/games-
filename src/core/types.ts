@@ -1,0 +1,29 @@
+/** Age bands pick the starting difficulty, pacing and (for the youngest) how forgiving a game is. */
+export type Band = "tiny" | "kid" | "teen" | "adult";
+export const BANDS: Band[] = ["tiny", "kid", "teen", "adult"];
+
+export interface GameStats {
+  /** Skill estimate: floor(rating) is the level played next; the fraction is progress towards the next level. */
+  rating: number;
+  /** Highest level ever played. */
+  best: number;
+  rounds: number;
+  stars: number;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  avatar: string;
+  band: Band;
+  created: number;
+  stars: number;
+  games: Record<string, GameStats>;
+}
+
+export interface SaveData {
+  v: 1;
+  activeId: string | null;
+  sound: boolean;
+  profiles: Profile[];
+}
