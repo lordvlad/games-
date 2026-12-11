@@ -4,7 +4,7 @@ import { t } from "../../core/i18n";
 import { buzz, sound } from "../../core/sound";
 import { store } from "../../core/store";
 import type { Band, Profile } from "../../core/types";
-import { LevelPips, SoundButton, StarCount } from "../../ui/Chrome";
+import { LevelBadge, SoundButton, StarCount } from "../../ui/Chrome";
 import { goBack, useSize } from "../../ui/hooks";
 import { Icon } from "../../ui/Icon";
 import { Stars } from "../../ui/Stars";
@@ -185,7 +185,8 @@ export function Memory({ profile }: { profile: Profile }) {
         <button class="btn round" onClick={goBack} aria-label={t("back")} title={t("back")}>
           <Icon name="back" />
         </button>
-        <LevelPips level={round.level} best={Math.max(stats?.best ?? 1, round.level)} max={MAX_LEVEL} />
+        <span class="spacer" />
+        <LevelBadge level={round.level} max={MAX_LEVEL} />
         <StarCount stars={profile.stars} />
         <SoundButton />
       </header>

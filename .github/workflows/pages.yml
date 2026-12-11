@@ -61,7 +61,7 @@ jobs:
           APP_VERSION_CODE: ${{ github.run_number }}
         run: bun android/build.ts
 
-      - run: test -f dist/games.apk
+      - run: test -f dist/braintrain.apk
 
       # The app uses relative URLs, so dist/ is served as-is under /<repo>/.
       - uses: actions/configure-pages@v5

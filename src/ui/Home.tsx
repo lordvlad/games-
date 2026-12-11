@@ -1,4 +1,3 @@
-import { useEffect, useState } from "preact/hooks";
 import { levelOf } from "../core/adaptive";
 import { t } from "../core/i18n";
 import { GAMES } from "../games/registry";
@@ -6,17 +5,12 @@ import type { Profile } from "../core/types";
 import { LevelPips, SoundButton, StarCount } from "./Chrome";
 import { go } from "./hooks";
 import { Icon } from "./Icon";
+import { Donate } from "./Donate";
 import { Avatar } from "./Profiles";
 
 const isApp = !!(window as any).AndroidBridge;
 
 export function Home({ profile, index, onSwitch }: { profile: Profile; index: number; onSwitch: () => void }) {
-  // The APK only exists on the deployed site (or after a local `bun run android`), so probe for it.
-  const [apk, setApk] = useState(false);
-  useEffect(() => {
-    if (!isApp) fetch("games.apk", { method: "HEAD" }).then(r => setApk(r.ok)).catch(() => {});
-  }, []);
-
   return (
     <section class="screen">
       <header class="topbar">
@@ -49,11 +43,12 @@ export function Home({ profile, index, onSwitch }: { profile: Profile; index: nu
         })}
       </div>
 
-      {apk && (
-        <a class="btn round corner" href="games.apk" download="games.apk" aria-label={t("apk")} title={t("apk")}>
+      {!isApp && (
+        <a class="btn round corner" href="guide.html" aria-label={t("apk")} title={t("apk")}>
           <Icon name="download" />
         </a>
       )}
+      <Donate />
     </section>
   );
 }

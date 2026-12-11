@@ -1,4 +1,4 @@
-package app.games;
+package com.github.lordvlad.braintrain;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -29,7 +29,7 @@ import java.io.InputStream;
  * The page sees window.AndroidBridge: isApp(), setKeepScreenOn(bool), vibrate(ms), openUrl(donationUrl).
  */
 public class MainActivity extends Activity {
-    private static final String HOST = "appassets.games.local";
+    private static final String HOST = "appassets.braintrain.local";
     /** Hide status and navigation bars (kids' games, drawing apps...). */
     private static final boolean IMMERSIVE = false;
     /** Touch-heavy apps (drawing, games): no long-press selection/haptics and no pinch-zoom of the page. */
@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         if (KIOSK_TOUCH) { s.setSupportZoom(false); s.setBuiltInZoomControls(false); }
-        s.setUserAgentString(s.getUserAgentString() + " gamesApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " braintrainApp/1.0");
 
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         /** Opens the donation page (the one URL baked in at scaffold time) in the system browser; nothing else may leave the app. */
         @JavascriptInterface
         public void openUrl(final String url) {
-            if (url == null || url.isEmpty() || !url.equals("")) return;
+            if (url == null || url.isEmpty() || !url.equals("https://ko-fi.com/waldemarreusch")) return;
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}

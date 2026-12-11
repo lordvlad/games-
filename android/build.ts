@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-// Gradle-free Android build: aapt2 + javac + d8 + zip + zipalign + apksigner. Output: dist/games.apk
+// Gradle-free Android build: aapt2 + javac + d8 + zip + zipalign + apksigner. Output: dist/braintrain.apk
 // Needs an Android SDK at $ANDROID_HOME (default /data/android-sdk): platforms/android-34 and build-tools/34.0.0.
-// Env: APP_KEYSTORE (signing key, default android/games-debug.keystore, created if missing), APP_VERSION_CODE (default 1).
+// Env: APP_KEYSTORE (signing key, default android/braintrain-debug.keystore, created if missing), APP_VERSION_CODE (default 1).
 import { $ } from "bun";
 import { rm, mkdir, cp } from "node:fs/promises";
 
@@ -11,7 +11,7 @@ $.throws(true);
 const sdk = process.env.ANDROID_HOME ?? "/data/android-sdk";
 const bt = `${sdk}/build-tools/34.0.0`;
 const jar = `${sdk}/platforms/android-34/android.jar`;
-const ks = process.env.APP_KEYSTORE ?? `${import.meta.dir}/games-debug.keystore`;
+const ks = process.env.APP_KEYSTORE ?? `${import.meta.dir}/braintrain-debug.keystore`;
 const version = process.env.APP_VERSION_CODE ?? "1";
 
 console.log("Cleaning build directory...");
@@ -29,11 +29,11 @@ console.log("Linking APK with manifest and assets...");
 await $`${bt}/aapt2 link -I ${jar} --manifest AndroidManifest.xml -A assets --min-sdk-version 26 --target-sdk-version 34 --version-code ${version} --version-name 1.${version} -o build/base.apk build/res.zip --java build/gen`;
 
 console.log("Compiling Java sources...");
-await $`javac --release 11 -g -cp ${jar} -d build/classes src/app/games/MainActivity.java build/gen/app/games/R.java`;
+await $`javac --release 11 -g -cp ${jar} -d build/classes src/com/github/lordvlad/braintrain/MainActivity.java build/gen/com/github/lordvlad/braintrain/R.java`;
 
 console.log("Dexing...");
 // The build-tools d8 crashes on very new JDKs, so prefer the standalone R8 jar when present; otherwise use d8 (JDK 17 on CI).
-const classes = (await Array.fromAsync(new Bun.Glob("app/games/*.class").scan({ cwd: "build/classes" }))).map(f => `build/classes/${f}`);
+const classes = (await Array.fromAsync(new Bun.Glob("com/github/lordvlad/braintrain/*.class").scan({ cwd: "build/classes" }))).map(f => `build/classes/${f}`);
 if (await Bun.file(`${sdk}/r8.jar`).exists()) {
   await $`java -cp ${sdk}/r8.jar com.android.tools.r8.D8 --release --min-api 26 --lib ${jar} --output build ${classes}`;
 } else {
@@ -47,10 +47,10 @@ await $`${bt}/zipalign -f 4 build/unsigned.apk build/aligned.apk`;
 
 if (!(await Bun.file(ks).exists())) {
   console.log("Generating debug keystore (keep it: updates must be signed with the same key)...");
-  await $`keytool -genkeypair -keystore ${ks} -storepass android -keypass android -alias games -dname CN=games -keyalg RSA -keysize 2048 -validity 10000`.quiet();
+  await $`keytool -genkeypair -keystore ${ks} -storepass android -keypass android -alias braintrain -dname CN=braintrain -keyalg RSA -keysize 2048 -validity 10000`.quiet();
 }
-await $`${bt}/apksigner sign --ks ${ks} --ks-pass pass:android --out build/games.apk build/aligned.apk`.quiet();
-await $`cp build/games.apk ../dist/games.apk`;
+await $`${bt}/apksigner sign --ks ${ks} --ks-pass pass:android --out build/braintrain.apk build/aligned.apk`.quiet();
+await $`cp build/braintrain.apk ../dist/braintrain.apk`;
 
-const apk = Bun.file("build/games.apk");
-console.log(`Success! dist/games.apk ${(apk.size / 1024).toFixed(1)} KB, versionCode ${version}`);
+const apk = Bun.file("build/braintrain.apk");
+console.log(`Success! dist/braintrain.apk ${(apk.size / 1024).toFixed(1)} KB, versionCode ${version}`);

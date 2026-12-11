@@ -1,6 +1,6 @@
 // CI stamps BUILD with the commit hash so every deploy gets a fresh cache; bump it by hand when editing locally.
 const BUILD = "dev";
-const CACHE = "games-" + BUILD;
+const CACHE = "braintrain-" + BUILD;
 // Everything the app needs offline. Add new files (images, fonts, ...) here.
 const ASSETS = ["./", "index.html", "main.js", "main.css", "manifest.webmanifest", "icon.svg"];
 // cache: "reload" bypasses the browser's HTTP cache, so an update never re-caches an old file.

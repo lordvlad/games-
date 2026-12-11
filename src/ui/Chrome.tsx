@@ -31,3 +31,13 @@ export function LevelPips({ level, best, max }: { level: number; best: number; m
     </span>
   );
 }
+
+/** Compact level readout for tight headers: "4/10". */
+export function LevelBadge({ level, max }: { level: number; max: number }) {
+  return (
+    <span class="pill level" role="img" aria-label={`${t("level")} ${level}`}>
+      <b>{level}</b>
+      <small>/{max}</small>
+    </span>
+  );
+}

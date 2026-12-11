@@ -1,5 +1,5 @@
 {
-  "name": "games",
+  "name": "braintrain",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,10 @@
     "start": "bun scripts/serve.ts",
     "check": "tsc --noEmit",
     "test": "bun test",
-    "android": "bun run build && bun android/build.ts"
+    "android": "bun run build && bun android/build.ts",
+    "bundle": "bun run build && env -u CI bun android/bundle.ts",
+    "play": "bun android/play-upload.ts",
+    "listing": "bun android/play-listing.ts"
   },
   "dependencies": {
     "preact": "^11.3.0"

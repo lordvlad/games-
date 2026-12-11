@@ -92,6 +92,7 @@ input { user-select: text; -webkit-user-select: text; }
 .profile-tile:active { transform: scale(0.97); }
 .profile-tile.add { background: transparent; box-shadow: none; border: 2px dashed #c9d0ea; }
 .profile-name { font-weight: 600; font-size: 18px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-tile.add .profile-name { white-space: normal; }
 .profile-stars { display: inline-flex; gap: 4px; align-items: center; color: var(--gold); font-size: 15px; }
 .profile-stars .icon { width: 16px; height: 16px; }
 .badge-btn { position: absolute; top: -8px; right: -8px; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--ink-soft); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; }
@@ -123,11 +124,13 @@ input { user-select: text; -webkit-user-select: text; }
 .game-hint { color: var(--ink-soft); font-size: 16px; }
 
 /* ---- level pips ---- */
-.pips { display: inline-flex; gap: 5px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.pips i { width: 8px; height: 8px; border-radius: 50%; background: #d4daef; transition: all 0.3s; }
+.pips { display: inline-flex; gap: 5px; align-items: center; justify-content: center; min-width: 0; }
+.pips i { flex: 0 1 8px; min-width: 3px; height: 8px; border-radius: 50%; background: #d4daef; transition: all 0.3s; }
 .pips i.done { background: #a8b8f0; }
-.pips i.now { width: 16px; background: var(--accent); border-radius: 8px; }
-.topbar .pips { margin: 0 auto; background: var(--surface); padding: 0 16px; height: 48px; border-radius: 999px; box-shadow: var(--shadow-sm); }
+.pips i.now { flex-basis: 16px; background: var(--accent); border-radius: 8px; }
+.pill.level { gap: 2px; }
+.pill.level b { font-size: 20px; }
+.pill.level small { color: var(--ink-soft); font-size: 15px; }
 
 /* ---- memory ---- */
 .game { gap: clamp(10px, 2vmin, 20px); }
@@ -176,3 +179,16 @@ input { user-select: text; -webkit-user-select: text; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- donate ---- */
+.corner.right { left: auto; right: max(var(--pad), env(safe-area-inset-right)); }
+.heart { color: #f08aa8; }
+.dialog.donate { position: relative; text-align: center; padding-top: 56px; min-height: 200px; justify-content: center; }
+.dialog.donate .close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; box-shadow: none; background: #f3f5fc; }
+.gate p { margin: 0 0 12px; color: var(--ink-soft); }
+.gate-q { font-size: 34px; font-weight: 700; margin-bottom: 16px; }
+.gate input { width: 120px; height: 52px; border-radius: 16px; border: 2px solid var(--line); text-align: center; font-size: 26px; font-weight: 700; color: var(--ink); outline: none; }
+.gate input:focus { border-color: var(--accent); }
+.gate.wrong input { border-color: var(--warn); animation: shake 0.35s; }
+.btn.kofi { background: #ff6b6b; color: #fff; font-weight: 700; font-size: 20px; padding: 0 28px; height: 56px; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
