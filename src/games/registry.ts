@@ -2,6 +2,8 @@ import type { ComponentType } from "preact";
 import type { StartLevels } from "../core/adaptive";
 import type { Key } from "../core/i18n";
 import type { Profile } from "../core/types";
+import { Line } from "./line/Line";
+import * as line from "./line/logic";
 import { Memory } from "./memory/Memory";
 import * as memory from "./memory/logic";
 import { Pairs } from "./pairs/Pairs";
@@ -41,6 +43,16 @@ export const GAMES: GameDef[] = [
     maxLevel: pairs.MAX_LEVEL,
     start: pairs.START_LEVELS,
     Component: Pairs,
+  },
+  {
+    id: line.GAME_ID,
+    name: "line",
+    hint: "lineHint",
+    icon: "✏️",
+    tint: "#dff2e6",
+    maxLevel: line.MAX_LEVEL,
+    start: line.START_LEVELS,
+    Component: Line,
   },
 ];
 

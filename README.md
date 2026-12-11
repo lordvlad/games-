@@ -13,6 +13,7 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Game | Levels | Adapts |
 |---|---|---|
 | Memory | 10 (2x2 up to 7x6, shorter previews, look-alike faces from level 8) | grid size, preview time, flip-back delay |
+| Line | 10 (90 figures sorted by effort: a V, a fish, a pentagram, Venn rings, K7 ...) | which figure; start hint and vertex dots fade out; stars from attempts (lifting the finger ends an attempt; ages 3-5 may lift and carry on) |
 | Pairs | 10 (1 pair among 6 cards up to 7 pairs among 24, then turned symbols and look-alikes) | cards on the table, pairs to find; stars from speed, wrong taps cost 2 s |
 
 ## How adaptation works
@@ -58,3 +59,7 @@ Package `com.github.lordvlad.braintrain`, default listing language en-GB.
 - **Releases:** tag a commit on `main`, `git tag -a v1.0.0-RC1 -m "<release notes>" && git push origin v1.0.0-RC1`. `vX.Y.Z` goes to production (environment `play-production`, required reviewer), any suffix to the internal track (repo variable `PLAY_TEST_TRACK` = `alpha`/`beta` to change) plus a GitHub pre-release. versionCode is `100 + run number`; the tag message is the release notes (max 500 characters).
 - **Secrets:** `PLAY_UPLOAD_KEYSTORE_B64`, `PLAY_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`, `ANDROID_KEYSTORE_B64` (the sideload APK key; Play re-signs with its own key, so the two builds cannot update each other).
 - Privacy policy: <https://lordvlad.github.io/games-/privacy.html>; the console's content rating, data safety, target audience etc. have no API and stay manual. The download icon on the website opens `guide.html` (join the testers group, then install from Play, or take the APK).
+
+## Line figures
+
+`src/games/line/shapes.ts` holds the library: each figure is a graph (vertices, curved edges) with 0 or 2 odd vertices, so one stroke covers every line exactly once; crossings away from vertices are fine. Builders in `build.ts` generate stars `{n/k}`, complete graphs, polygons in circles, nested polygons, Sierpinski triangles, flowers, circle arrangements (Venn rings) and self-crossing curves; the rest is hand-drawn. `bun test` checks every figure is connected and drawable, its vertices are well separated, and that a wobbly simulated finger completes each one in every orientation. Levels come from sorting by effort (`effort()` in `logic.ts`) into ten equal bands. To add a figure, add it to `SHAPES`.

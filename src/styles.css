@@ -218,3 +218,18 @@ input { user-select: text; -webkit-user-select: text; }
 
 .btn.lang { font-weight: 700; font-size: 15px; color: var(--ink-soft); }
 .btn.lang.float { position: fixed; top: max(var(--pad), env(safe-area-inset-top)); right: max(var(--pad), env(safe-area-inset-right)); z-index: 3; }
+
+/* ---- line ---- */
+.line-svg { touch-action: none; user-select: none; -webkit-user-select: none; display: block; overflow: visible; }
+.line-panel { fill: #ffffffb8; stroke: #e8ecf8; stroke-width: 0.6; }
+.line-svg .guide, .line-svg .ink { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.line-svg .guide { stroke: #cdd4f2; stroke-width: 4.4; }
+.line-svg .ink { stroke: var(--accent); stroke-width: 4.4; }
+.line-svg.solved .ink { stroke: var(--good); transition: stroke 0.4s; }
+.line-svg .vert { fill: #b4bdea; pointer-events: none; }
+.line-svg .deco { fill: #b4bdea; }
+.line-svg .pen { fill: #fff; stroke: var(--accent); stroke-width: 1.6; pointer-events: none; }
+.line-svg .start { fill: none; stroke: var(--gold); stroke-width: 1.6; transform-box: fill-box; transform-origin: center; animation: pulse 1.3s ease-in-out infinite; pointer-events: none; }
+.line-svg.shake .shape { animation: lineshake 0.45s ease-in-out; }
+@keyframes pulse { 50% { transform: scale(1.35); opacity: 0.45; } }
+@keyframes lineshake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
