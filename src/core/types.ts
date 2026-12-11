@@ -1,3 +1,5 @@
+import type { Weeks } from "./stats";
+
 /** Age bands pick the starting difficulty, pacing and (for the youngest) how forgiving a game is. */
 export type Band = "tiny" | "kid" | "teen" | "adult";
 export const BANDS: Band[] = ["tiny", "kid", "teen", "adult"];
@@ -9,6 +11,8 @@ export interface GameStats {
   best: number;
   rounds: number;
   stars: number;
+  /** Fastest result per level in ms, for games that are about speed. */
+  bests: Record<number, number>;
 }
 
 export interface Profile {
@@ -19,6 +23,8 @@ export interface Profile {
   created: number;
   stars: number;
   games: Record<string, GameStats>;
+  /** Activity per calendar week (Monday key) and game; see core/stats.ts. */
+  weeks: Weeks;
 }
 
 export interface SaveData {

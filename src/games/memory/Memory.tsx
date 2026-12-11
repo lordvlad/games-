@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Stars as StarRating } from "../../core/adaptive";
 import { t } from "../../core/i18n";
 import { buzz, sound } from "../../core/sound";
+import type { RoundDetail } from "../../core/stats";
 import type { Band, Profile } from "../../core/types";
 import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
@@ -29,7 +30,7 @@ function makeBurst(left: number, top: number): Burst {
 interface RoundProps {
   cfg: MemoryLevel;
   band: Band;
-  onDone: (stars: StarRating) => void;
+  onDone: (stars: StarRating, detail?: RoundDetail) => void;
 }
 
 /** One board. Remounted (via key) for every new deal, so all state starts clean. */
@@ -94,7 +95,7 @@ function Round({ cfg, band, onDone }: RoundProps) {
         burst(b);
         if (s.pairs === pairsTotal) {
           sound.celebrate();
-          later(() => onDone(starsForRound(pairsTotal, s.attempts)), 750);
+          later(() => onDone(starsForRound(pairsTotal, s.attempts), { tries: s.attempts, mistakes: s.attempts - pairsTotal }), 750);
         } else s.locked = false;
       }, 260);
     } else {

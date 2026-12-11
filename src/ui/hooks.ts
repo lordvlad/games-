@@ -48,3 +48,25 @@ export function goBack() {
     dispatchEvent(new Event(ROUTE_EVENT));
   }
 }
+
+/** Stopwatch of active time: pauses while the page is hidden, so a phone left in a pocket does not count as playing. */
+export function useStopwatch() {
+  const w = useRef({ acc: 0, since: document.hidden ? null : performance.now() as number | null });
+  useEffect(() => {
+    const on = () => {
+      const s = w.current;
+      if (document.hidden && s.since !== null) {
+        s.acc += performance.now() - s.since;
+        s.since = null;
+      } else if (!document.hidden && s.since === null) s.since = performance.now();
+    };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+  return useRef({
+    read: () => w.current.acc + (w.current.since === null ? 0 : performance.now() - w.current.since),
+    reset: () => {
+      w.current = { acc: 0, since: document.hidden ? null : performance.now() };
+    },
+  }).current;
+}

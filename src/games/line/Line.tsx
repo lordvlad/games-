@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Stars as StarRating } from "../../core/adaptive";
 import { t } from "../../core/i18n";
 import { buzz, sound } from "../../core/sound";
+import type { RoundDetail } from "../../core/stats";
 import type { Band, Profile } from "../../core/types";
 import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
@@ -28,7 +29,7 @@ function partial(o: Oriented, s: number): Pt[] {
 }
 
 /** One figure to trace. Lifting the finger costs an attempt (young players may lift and carry on); the solution can be watched once for 1 star. */
-function Round({ level, band, onDone }: { level: number; band: Band; onDone: (stars: StarRating) => void }) {
+function Round({ level, band, onDone }: { level: number; band: Band; onDone: (stars: StarRating, detail?: RoundDetail) => void }) {
   const shape = useMemo<Shape>(() => {
     const s = pickShape(level, lastShape);
     lastShape = s.id;
@@ -65,7 +66,7 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
       busy.current = true;
       setSolved(true);
       sound.celebrate();
-      later(() => onDone(starsForAttempts(attempts, peeked)), 1000);
+      later(() => onDone(starsForAttempts(attempts, peeked), { tries: attempts, mistakes: attempts - 1 }), 1000);
     } else if (tracer.status === "failed") {
       busy.current = true;
       dragging.current = false;

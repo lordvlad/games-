@@ -1,12 +1,13 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { levelOf, type Stars as StarRating, type StartLevels } from "../core/adaptive";
 import { t } from "../core/i18n";
 import { sound } from "../core/sound";
 import { store } from "../core/store";
 import type { Profile } from "../core/types";
 import { LevelBadge, SoundButton, StarCount } from "./Chrome";
-import { goBack } from "./hooks";
+import type { RoundDetail } from "../core/stats";
+import { goBack, useStopwatch } from "./hooks";
 import { Icon } from "./Icon";
 import { Stars } from "./Stars";
 
@@ -24,20 +25,31 @@ interface Result {
 
 /**
  * Everything around a round that games share: header, restart button, the win dialog and the adaptive level loop.
- * `children` renders one round at the given level; it is remounted for every deal and calls `onDone` with the star result.
+ * `children` renders one round at the given level; it is remounted for every deal and calls `onDone` with the star result and
+ * what happened (tries, mistakes, result time). The shell keeps time: active time per round, and abandoned rounds.
  */
-export function GameShell({ profile, game, children }: { profile: Profile; game: GameInfo; children: (round: { level: number; onDone: (stars: StarRating) => void }) => ComponentChildren }) {
+export function GameShell({ profile, game, children }: { profile: Profile; game: GameInfo; children: (round: { level: number; onDone: (stars: StarRating, detail?: RoundDetail) => void }) => ComponentChildren }) {
   const startRating = game.start[profile.band];
   const current = levelOf(profile.games[game.id]?.rating ?? startRating, game.maxLevel);
 
   const [round, setRound] = useState({ id: 0, level: current });
   const [result, setResult] = useState<Result | null>(null);
 
-  const finish = (stars: StarRating) => {
-    const to = store.recordResult(game.id, { level: round.level, stars, maxLevel: game.maxLevel, startRating });
+  const watch = useStopwatch();
+  const open = useRef(true); // a round is on screen and not finished
+  const gameId = game.id;
+  // Leaving mid-round (back button) counts the time as an abandoned round.
+  useEffect(() => () => { if (open.current) store.recordAbandoned(gameId, watch.read()); }, []);
+
+  const finish = (stars: StarRating, detail?: RoundDetail) => {
+    open.current = false;
+    const to = store.recordResult(game.id, { level: round.level, stars, maxLevel: game.maxLevel, startRating, ms: watch.read(), detail });
     setResult({ stars, from: round.level, to });
   };
   const deal = (level: number) => {
+    if (open.current) store.recordAbandoned(game.id, watch.read());
+    open.current = true;
+    watch.reset();
     setResult(null);
     setRound(r => ({ id: r.id + 1, level }));
   };

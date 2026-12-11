@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Stars as StarRating } from "../../core/adaptive";
 import { buzz, sound } from "../../core/sound";
+import type { RoundDetail } from "../../core/stats";
 import type { Band, Profile } from "../../core/types";
 import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
@@ -12,7 +13,7 @@ import { buildDeal, GAME_ID, LEVELS, MAX_LEVEL, START_LEVELS, starsForTime, WRON
 const now = () => performance.now() / 1000;
 
 /** One table of numbered tiles. Each colour is a ladder tapped in its own order; the clock stops with the last tile, wrong taps cost time. */
-function Round({ cfg, band, onDone }: { cfg: LadderLevel; band: Band; onDone: (stars: StarRating) => void }) {
+function Round({ cfg, band, onDone }: { cfg: LadderLevel; band: Band; onDone: (stars: StarRating, detail?: RoundDetail) => void }) {
   const deal = useMemo(() => buildDeal(cfg), [cfg]);
   const [areaRef, { w, h }] = useSize<HTMLDivElement>();
   const table = layoutTable(w, h, deal.tiles.length);
@@ -53,7 +54,7 @@ function Round({ cfg, band, onDone }: { cfg: LadderLevel; band: Band; onDone: (s
         const total = now() - s.start + s.penalty;
         setElapsed(now() - s.start);
         sound.celebrate();
-        later(() => onDone(starsForTime(cfg, band, total)), 700);
+        later(() => onDone(starsForTime(cfg, band, total), { tries: deal.tiles.length + s.penalty / WRONG_PENALTY_S, mistakes: s.penalty / WRONG_PENALTY_S, resultMs: total * 1000 }), 700);
       }
     } else {
       sound.miss();

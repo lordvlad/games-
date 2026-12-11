@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Stars as StarRating } from "../../core/adaptive";
 import { t } from "../../core/i18n";
 import { buzz, sound } from "../../core/sound";
+import type { RoundDetail } from "../../core/stats";
 import type { Band, Profile } from "../../core/types";
 import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
@@ -12,7 +13,7 @@ import { buildTokens, GAME_ID, layoutTable, LEVELS, MAX_LEVEL, placeToken, START
 const now = () => performance.now() / 1000;
 
 /** One table with a few pairs hidden among one-off cards. The clock starts when the cards appear and stops with the last pair; wrong taps cost time. */
-function Round({ cfg, band, onDone }: { cfg: PairsLevel; band: Band; onDone: (stars: StarRating) => void }) {
+function Round({ cfg, band, onDone }: { cfg: PairsLevel; band: Band; onDone: (stars: StarRating, detail?: RoundDetail) => void }) {
   const tokens = useMemo(() => buildTokens(cfg), [cfg]);
   const [areaRef, { w, h }] = useSize<HTMLDivElement>();
   const table = layoutTable(w, h, tokens.length);
@@ -68,7 +69,7 @@ function Round({ cfg, band, onDone }: { cfg: PairsLevel; band: Band; onDone: (st
         const total = now() - s.start + s.penalty;
         setElapsed(now() - s.start);
         sound.celebrate();
-        later(() => onDone(starsForTime(cfg, band, total)), 900);
+        later(() => onDone(starsForTime(cfg, band, total), { tries: cfg.pairs + s.penalty / WRONG_PENALTY_S, mistakes: s.penalty / WRONG_PENALTY_S, resultMs: total * 1000 }), 900);
       }
     } else {
       sound.miss();

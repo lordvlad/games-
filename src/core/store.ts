@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { levelOf, nextRating, type Stars } from "./adaptive";
 import { setLang, type Lang } from "./i18n";
+import { addAbandoned, addRound, dayIndex, prune, weekKey, type RoundDetail } from "./stats";
 import type { Band, GameStats, Profile, SaveData } from "./types";
 
 const KEY = "games:v1";
@@ -9,13 +10,19 @@ function fresh(): SaveData {
   return { v: 1, activeId: null, sound: true, lang: null, profiles: [] };
 }
 
+/** Profiles saved before time keeping existed gain empty stats. */
+function migrate(p: Profile): Profile {
+  const games = Object.fromEntries(Object.entries(p.games ?? {}).map(([id, g]) => [id, { ...g, bests: g.bests ?? {} }]));
+  return { ...p, games, weeks: p.weeks ?? {} };
+}
+
 function load(): SaveData {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
     const d = JSON.parse(raw) as SaveData;
     if (d?.v !== 1 || !Array.isArray(d.profiles)) return fresh();
-    return { ...fresh(), ...d };
+    return { ...fresh(), ...d, profiles: d.profiles.map(migrate) };
   } catch {
     return fresh();
   }
@@ -49,7 +56,7 @@ export const store = {
   },
 
   addProfile(name: string, avatar: string, band: Band): Profile {
-    const p: Profile = { id: newId(), name: name.trim(), avatar, band, created: Date.now(), stars: 0, games: {} };
+    const p: Profile = { id: newId(), name: name.trim(), avatar, band, created: Date.now(), stars: 0, games: {}, weeks: {} };
     commit({ ...data, profiles: [...data.profiles, p], activeId: p.id });
     return p;
   },
@@ -72,21 +79,39 @@ export const store = {
     commit({ ...data, sound: on });
   },
 
-  /** Stores a finished round for the active profile and returns the level played next. */
-  recordResult(gameId: string, played: { level: number; stars: Stars; maxLevel: number; startRating: number }): number {
+  /** Stores a finished round for the active profile and returns the level played next. `ms` is the active time spent on the round. */
+  recordResult(
+    gameId: string,
+    played: { level: number; stars: Stars; maxLevel: number; startRating: number; ms: number; detail?: RoundDetail },
+    at = new Date(),
+  ): number {
     const p = store.active();
     if (!p) return played.level;
-    const prev: GameStats = p.games[gameId] ?? { rating: played.startRating, best: 1, rounds: 0, stars: 0 };
+    const prev: GameStats = p.games[gameId] ?? { rating: played.startRating, best: 1, rounds: 0, stars: 0, bests: {} };
     const rating = nextRating(prev.rating, played.stars, played.maxLevel);
+    const result = played.detail?.resultMs;
     const stats: GameStats = {
       rating,
       best: Math.max(prev.best, played.level),
       rounds: prev.rounds + 1,
       stars: prev.stars + played.stars,
+      bests: result === undefined || result >= (prev.bests[played.level] ?? Infinity) ? prev.bests : { ...prev.bests, [played.level]: Math.round(result) },
     };
-    const updated: Profile = { ...p, stars: p.stars + played.stars, games: { ...p.games, [gameId]: stats } };
+    const key = weekKey(at);
+    const week = addRound(p.weeks[key]?.[gameId], { ...played, ...played.detail }, dayIndex(at));
+    const weeks = prune({ ...p.weeks, [key]: { ...p.weeks[key], [gameId]: week } });
+    const updated: Profile = { ...p, stars: p.stars + played.stars, games: { ...p.games, [gameId]: stats }, weeks };
     commit({ ...data, profiles: data.profiles.map(x => (x.id === p.id ? updated : x)) });
     return levelOf(rating, played.maxLevel);
+  },
+
+  /** Time spent on a round that was left unfinished (restart, back button). */
+  recordAbandoned(gameId: string, ms: number, at = new Date()) {
+    const p = store.active();
+    if (!p || ms <= 0) return;
+    const key = weekKey(at);
+    const weeks = prune({ ...p.weeks, [key]: { ...p.weeks[key], [gameId]: addAbandoned(p.weeks[key]?.[gameId], ms, dayIndex(at)) } });
+    commit({ ...data, profiles: data.profiles.map(x => (x.id === p.id ? { ...p, weeks } : x)) });
   },
 };
 
