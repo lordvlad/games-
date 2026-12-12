@@ -25,48 +25,52 @@ const weekLabel = (key: string) => {
 
 const Cells = ({ w }: { w: WeekStats }) => (
   <>
-    <span>{fmtDuration(w.ms)}</span>
-    <span>{w.rounds}</span>
-    <span>
-      {w.stars} <Icon name="star" size={13} />
-    </span>
-    <span>{Math.round(accuracy(w) * 100)}%</span>
-    <span>{daysPlayed(w)}/7</span>
+    <td>{fmtDuration(w.ms)}</td>
+    <td>{w.rounds}</td>
+    <td>{w.stars}</td>
+    <td>{Math.round(accuracy(w) * 100)}%</td>
+    <td>{daysPlayed(w)}/7</td>
   </>
 );
 
-/** Week-to-week activity of one profile: a bar per week for time played, and the per-game split of the opened week. */
+/** Week-to-week activity of one profile: one row per week (newest first, bar = time relative to the busiest week); tap a week for its per-game split. */
 function Stats({ profile }: { profile: Profile }) {
   const rows = weekRows(profile, 12);
   const [open, setOpen] = useState<string | null>(rows[0]?.key ?? null);
   if (!rows.length) return <p class="muted">{t("noStats")}</p>;
   const peak = Math.max(...rows.map(r => r.total.ms), 1);
   return (
-    <div class="stats">
-      <div class="stats-row head">
-        <span>{t("weekOf")}</span>
-        <span>{t("time")}</span>
-        <span>{t("rounds")}</span>
-        <span>{t("stars")}</span>
-        <span>{t("accuracy")}</span>
-        <span>{t("daysPlayed")}</span>
-      </div>
-      {rows.map(r => (
-        <div key={r.key}>
-          <button class={`stats-row ${open === r.key ? "open" : ""}`} onClick={() => setOpen(open === r.key ? null : r.key)} aria-expanded={open === r.key}>
-            <span>{weekLabel(r.key)}</span>
-            <Cells w={r.total} />
-            <i class="bar" style={{ width: `${Math.max(3, (r.total.ms / peak) * 100)}%` }} />
-          </button>
-          {open === r.key &&
-            r.games.map(([id, w]) => (
-              <div class="stats-row sub" key={id}>
-                <span>{gameName(id)}</span>
-                <Cells w={w} />
-              </div>
-            ))}
-        </div>
-      ))}
+    <div class="stats-wrap">
+      <table class="stats">
+        <thead>
+          <tr>
+            <th scope="col">{t("weekOf")}</th>
+            <th scope="col">{t("time")}</th>
+            <th scope="col">{t("rounds")}</th>
+            <th scope="col">{t("stars")} ★</th>
+            <th scope="col">{t("accuracy")}</th>
+            <th scope="col">{t("daysPlayed")}</th>
+          </tr>
+        </thead>
+        {rows.map(r => (
+          <tbody key={r.key} class={open === r.key ? "open" : ""}>
+            <tr class="week" onClick={() => setOpen(open === r.key ? null : r.key)} aria-expanded={open === r.key}>
+              <th scope="row">
+                {weekLabel(r.key)}
+                <i class="bar" style={{ width: `${Math.max(6, (r.total.ms / peak) * 100)}%` }} />
+              </th>
+              <Cells w={r.total} />
+            </tr>
+            {open === r.key &&
+              r.games.map(([id, w]) => (
+                <tr class="game" key={id}>
+                  <th scope="row">{gameName(id)}</th>
+                  <Cells w={w} />
+                </tr>
+              ))}
+          </tbody>
+        ))}
+      </table>
     </div>
   );
 }
