@@ -1,10 +1,34 @@
 Brain Train ist eine kleine Sammlung ruhiger Denkspiele für die ganze Familie, vom Vorschulalter bis zum Erwachsenen.
 
 MEMORY
-Finde alle passenden Paare. Jedes Brett beginnt mit einem kurzen Blick auf alle Karten, dann werden sie umgedreht. Zehn Stufen wachsen von einem kleinen 2x2-Brett bis zu einem 7x6-Raster, mit kürzeren Vorschauzeiten und ähnlich aussehenden Bildern in den oberen Stufen.
+Finde alle passenden Paare. Zehn Stufen wachsen von einem kleinen 2x2-Brett bis zu einem 7x6-Raster, mit kürzeren Vorschauzeiten und ähnlich aussehenden Bildern oben.
 
 PAARE
-Auf einem Tisch liegen runde Karten. Nur wenige Bilder gibt es doppelt, alle anderen sind Einzelstücke. Finde die Paare und tippe sie an, so schnell du kannst. Falsche Treffer kosten Zeit. Von 6 Karten mit einem Paar wächst der Tisch bis zu 24 Karten mit sieben Paaren, später mit gedrehten und ähnlichen Bildern.
+Runde Karten liegen auf einem Tisch, nur wenige Bilder gibt es doppelt. Finde die Paare und tippe sie so schnell du kannst an; falsche Treffer kosten Zeit.
+
+LINIE
+Zeichne die Figur in einem Zug, ohne abzusetzen und ohne eine Linie doppelt zu ziehen: Fisch, Haus, Schnecke, Zug. Über hundert Figuren aus dem Alltag; Kreuzungen sind erlaubt.
+
+ZAHLENLEITER
+Tippe die Zahlen der Reihe nach an, so schnell du kannst. Später mit mehreren Farben, jede eine eigene Leiter, manche rückwärts.
+
+WORTSUCHE
+Finde die versteckten Wörter, von 5x5 mit drei kurzen Wörtern bis 14x14 mit Wörtern in jede Richtung. Zuerst Nomen, später Adjektive und Verben. Die Wörter passen zum Alter, und ältere Spieler können die Wortsprache zwischen Deutsch und Englisch wechseln.
+
+WECHSELGELD
+Wie viel kosten die Sachen, und wie viel Rückgeld bekommst du? Von ganzen Euro bis auf den Cent.
+
+EINKAUFEN
+Tippe die Produkte an, die zusammen genau das Geld in deinem Geldbeutel ergeben.
+
+LABYRINTH
+Führe einen kleinen Freund durchs Labyrinth ins Ziel und sammle unterwegs Sterne. Vom winzigen Labyrinth für die Kleinen bis zum großen mit mehreren Wegen.
+
+GEGENTEILE (ab 6 Jahren)
+Ein Wort wird gezeigt, wähle das Gegenteil aus mehreren Möglichkeiten. Hunderte Wortpaare auf Deutsch und Englisch, von heiß und kalt bis flüchtig und beständig.
+
+WAS PASST NICHT?
+Welches gehört nicht dazu? Bilder, Wörter und Rätselfiguren, von drei leichten Bildern bis zu sechs kniffligen.
 
 PASST SICH JEDEM SPIELER AN
 Jeder Spieler bekommt ein eigenes Profil mit Name, Avatar und Altersgruppe (3-5, 6-9, 10-15, 16+). Das Spiel startet auf einer passenden Stufe und folgt dir dann: saubere Runden bringen dich nach oben, schwere Runden zurück, so bleibt es immer fordernd, aber nie frustrierend.

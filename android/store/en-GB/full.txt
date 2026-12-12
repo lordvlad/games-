@@ -1,10 +1,34 @@
 Brain Train is a small library of calm brain-jogging games for the whole family, from preschool to adulthood.
 
 MEMORY
-Find all the matching pairs. Every board starts with a short peek, then the cards flip face down. Ten levels grow from a tiny 2x2 board to a 7x6 grid, with shorter previews and look-alike pictures at the top end.
+Find all the matching pairs. Ten levels grow from a tiny 2x2 board to a 7x6 grid, with shorter previews and look-alike pictures at the top end.
 
 PAIRS
-Round cards lie on a table. Only a few pictures appear twice, the rest are one-offs. Find the pairs and tap them as fast as you can; wrong guesses cost time. The table grows from 6 cards with one pair to 24 cards with seven pairs, later with turned and look-alike pictures.
+Round cards lie on a table and only a few pictures appear twice. Find the pairs and tap them as fast as you can; wrong guesses cost time.
+
+LINE
+Draw the shape in one stroke without lifting your finger or going over a line twice: a fish, a house, a snail, a train. Over a hundred everyday figures; crossings are allowed.
+
+NUMBER LADDER
+Tap the numbered tokens in order, fast. Later with several colours, each its own ladder, and some counting down.
+
+WORD SEARCH
+Find the hidden words, from 5x5 grids with three short words up to 14x14 with words in every direction. Starts with nouns, adds adjectives and verbs. The words match the player's age, and older players can switch the word language between English and German.
+
+CHANGE
+How much do the things cost, and how much change do you get back? From whole dollars to every cent.
+
+SHOPPING
+Tap the products that add up to exactly the money in your wallet.
+
+LABYRINTH
+Guide a little friend through the maze to the goal, collecting stars on the way. From a tiny maze for little ones to a big one with several routes.
+
+OPPOSITES (ages 6+)
+One word is shown: pick its opposite from several choices. Hundreds of word pairs in English and German, from hot and cold to ephemeral and permanent.
+
+ODD ONE OUT
+Which one does not belong? Pictures, words and puzzle figures, from three easy pictures to six tricky look-alikes.
 
 ADAPTS TO EACH PLAYER
 Every player gets their own profile with a name, an avatar and an age group (3-5, 6-9, 10-15, 16+). The game starts at a sensible level for that age and then follows you: clean rounds move you up, tough rounds ease you back down, so it always stays challenging but never frustrating.

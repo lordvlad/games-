@@ -162,7 +162,7 @@ export function fitBoard(w: number, h: number, choices: number, longestOption: n
   const wide = h < 320 && w > h * 1.6;
   const cols = !wide && h > w ? (choices <= 3 ? 1 : 2) : choices === 2 || choices === 4 ? 2 : 3;
   const rows = Math.ceil(choices / cols);
-  const promptSize = wide ? clamp(Math.min(56, (w * 0.34) / (promptLength * 0.68), h * 0.34), 22, 56) : clamp(Math.min(64, (w * 0.82) / (promptLength * 0.68), h * 0.16), 26, 64);
+  const promptSize = wide ? clamp(Math.min(56, (w * 0.34) / (promptLength * 0.9), h * 0.34), 22, 56) : clamp(Math.min(64, (w * 0.82) / (promptLength * 0.9), h * 0.16), 18, 64);
   // the card is about 1.85 lines tall; the arrow between card and options takes 30 px
   const free = wide ? h : h - promptSize * 1.85 - 30 - 20;
   const rowHeight = clamp((free - (rows - 1) * gap) / rows, wide ? 44 : 46, 92);
