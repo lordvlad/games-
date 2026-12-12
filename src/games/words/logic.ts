@@ -109,28 +109,35 @@ export function pickWords(cfg: WordsLevel, band: Band, lang: Lang, rng: () => nu
 
 const key = (c: number, r: number) => `${c},${r}`;
 
+/** Share of words that are laid across an existing word when a crossing is possible. Real puzzles interlock; pure random placement almost never does. */
+const CROSS_SHARE = 0.7;
+
 function place(words: Word[], size: number, dirs: number, rng: () => number): Puzzle | null {
   const grid: string[][] = Array.from({ length: size }, () => Array(size).fill(""));
   const placed: Placed[] = [];
   for (const word of [...words].sort((a, b) => b.w.length - a.w.length)) {
     const letters = [...word.w.toUpperCase()];
-    let ok = false;
-    for (let attempt = 0; attempt < 300 && !ok; attempt++) {
-      const [dx, dy] = DIRS[Math.floor(rng() * dirs)];
-      const c0 = Math.floor(rng() * size);
-      const r0 = Math.floor(rng() * size);
-      const c1 = c0 + dx * (letters.length - 1);
-      const r1 = r0 + dy * (letters.length - 1);
-      if (c1 < 0 || c1 >= size || r1 < 0 || r1 >= size) continue;
-      const cells = letters.map((_, i) => [c0 + dx * i, r0 + dy * i] as [number, number]);
-      if (!cells.every(([c, r], i) => grid[r][c] === "" || grid[r][c] === letters[i])) continue;
-      // a word lying entirely on top of others would not be a new find
-      if (cells.every(([c, r]) => grid[r][c] !== "")) continue;
-      cells.forEach(([c, r], i) => (grid[r][c] = letters[i]));
-      placed.push({ word, cells });
-      ok = true;
+    // every legal spot: letters fit, and the word is not just lying on top of others
+    const fits: { cells: [number, number][]; shared: number }[] = [];
+    for (let d = 0; d < dirs; d++) {
+      const [dx, dy] = DIRS[d];
+      for (let r0 = 0; r0 < size; r0++)
+        for (let c0 = 0; c0 < size; c0++) {
+          const c1 = c0 + dx * (letters.length - 1);
+          const r1 = r0 + dy * (letters.length - 1);
+          if (c1 < 0 || c1 >= size || r1 < 0 || r1 >= size) continue;
+          const cells = letters.map((_, i) => [c0 + dx * i, r0 + dy * i] as [number, number]);
+          if (!cells.every(([c, r], i) => grid[r][c] === "" || grid[r][c] === letters[i])) continue;
+          const shared = cells.filter(([c, r]) => grid[r][c] !== "").length;
+          if (shared < cells.length) fits.push({ cells, shared });
+        }
     }
-    if (!ok) return null;
+    if (!fits.length) return null;
+    const crossing = fits.filter(f => f.shared > 0);
+    const pool = crossing.length && rng() < CROSS_SHARE ? crossing : fits;
+    const { cells } = pool[Math.floor(rng() * pool.length)];
+    cells.forEach(([c, r], i) => (grid[r][c] = letters[i]));
+    placed.push({ word, cells });
   }
   return { size, grid, words: placed };
 }
