@@ -1,7 +1,7 @@
 import type { ComponentType } from "preact";
 import type { StartLevels } from "../core/adaptive";
 import type { Key } from "../core/i18n";
-import type { Profile } from "../core/types";
+import { BANDS, type Band, type Profile } from "../core/types";
 import { Ladder } from "./ladder/Ladder";
 import * as ladder from "./ladder/logic";
 import { Words } from "./words/Words";
@@ -16,6 +16,12 @@ import { Memory } from "./memory/Memory";
 import * as memory from "./memory/logic";
 import { Pairs } from "./pairs/Pairs";
 import * as pairs from "./pairs/logic";
+import { Maze } from "./maze/Maze";
+import * as maze from "./maze/logic";
+import { Opposites } from "./opposites/Opposites";
+import * as opposites from "./opposites/logic";
+import { OddOne } from "./oddone/OddOne";
+import * as oddone from "./oddone/logic";
 
 /** A game in the library. Add one entry here to get a tile on the home screen and per-profile adaptive difficulty. */
 export interface GameDef {
@@ -26,6 +32,8 @@ export interface GameDef {
   icon: string;
   /** Soft tile colour. */
   tint: string;
+  /** Youngest age band that sees the game (reading-heavy games are gated). */
+  minBand?: Band;
   maxLevel: number;
   start: StartLevels;
   Component: ComponentType<{ profile: Profile }>;
@@ -102,6 +110,40 @@ export const GAMES: GameDef[] = [
     start: shopping.START_LEVELS,
     Component: Shopping,
   },
+  {
+    id: maze.GAME_ID,
+    name: "maze",
+    hint: "mazeHint",
+    icon: "🧭",
+    tint: "#e3f0e1",
+    maxLevel: maze.MAX_LEVEL,
+    start: maze.START_LEVELS,
+    Component: Maze,
+  },
+  {
+    id: opposites.GAME_ID,
+    name: "opposites",
+    hint: "oppositesHint",
+    icon: "↔️",
+    tint: "#ece4fb",
+    minBand: "kid",
+    maxLevel: opposites.MAX_LEVEL,
+    start: opposites.START_LEVELS,
+    Component: Opposites,
+  },
+  {
+    id: oddone.GAME_ID,
+    name: "oddone",
+    hint: "oddoneHint",
+    icon: "🔍",
+    tint: "#fde9d5",
+    maxLevel: oddone.MAX_LEVEL,
+    start: oddone.START_LEVELS,
+    Component: OddOne,
+  },
 ];
+
+/** Games shown to a profile of this age band. */
+export const gamesFor = (band: Band) => GAMES.filter(g => !g.minBand || BANDS.indexOf(band) >= BANDS.indexOf(g.minBand));
 
 export const gameById = (id: string) => GAMES.find(g => g.id === id);

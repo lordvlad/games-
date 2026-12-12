@@ -54,6 +54,13 @@ const en = {
   matched: "Matched",
   firstRun: "Let's set up your first player",
   language: "Language",
+  oddone: "Odd one out",
+  oddoneHint: "Tap the one that does not belong",
+  maze: "Labyrinth",
+  mazeHint: "Find the way from start to goal",
+  opposites: "Opposites",
+  oppositesHint: "Pick the opposite word",
+  oppositeOf: "Opposite of",
 };
 const de: typeof en = {
   app: "Brain Train",
@@ -111,6 +118,13 @@ const de: typeof en = {
   matched: "Gefunden",
   firstRun: "Legen wir den ersten Spieler an",
   language: "Sprache",
+  oddone: "Was passt nicht?",
+  oddoneHint: "Tippe auf das, was nicht dazugehört",
+  maze: "Labyrinth",
+  mazeHint: "Finde den Weg vom Start zum Ziel",
+  opposites: "Gegenteile",
+  oppositesHint: "Finde das Gegenteil",
+  oppositeOf: "Gegenteil von",
 };
 
 export type Key = keyof typeof en;

@@ -1,0 +1,29 @@
+/* ---- odd one out ---- */
+.odd-area { position: relative; }
+.odd-grid { position: relative; }
+.pips { display: flex; align-items: center; gap: clamp(5px, 1.6vmin, 10px); }
+.pip { display: block; width: clamp(12px, 3.4vmin, 18px); height: clamp(12px, 3.4vmin, 18px); border-radius: 50%; background: #ffffffb3; box-shadow: inset 0 0 0 2px var(--line); transition: background 0.2s, transform 0.2s; }
+.pip.now { background: #fff; box-shadow: inset 0 0 0 3px var(--accent); transform: scale(1.2); }
+.pip.ok { background: var(--good); box-shadow: none; }
+.pip.miss { background: var(--warn); box-shadow: none; }
+
+.odd-tile {
+  position: absolute; display: flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 22%; background: #fff; line-height: 1; touch-action: manipulation;
+  box-shadow: 0 5px 14px rgb(84 98 160 / 0.18), inset 0 0 0 4px #f1f3fb;
+  transition: transform 0.15s, box-shadow 0.2s, opacity 0.3s;
+  animation: odd-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+}
+.odd-tile.word { border-radius: 26px; }
+.odd-tile.pattern { border-radius: 18%; }
+.odd-tile:active { transform: scale(0.96); }
+.odd-tile .glyph, .odd-tile .word { display: block; pointer-events: none; }
+.odd-tile .word { font-weight: 700; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
+.odd-tile .figure { display: block; width: 100%; height: 100%; padding: 6%; pointer-events: none; }
+.odd-tile.dim { opacity: 0.35; box-shadow: inset 0 0 0 4px #f6c3b6; }
+.odd-tile.wobble { animation: odd-wobble 0.45s ease-in-out; }
+.odd-tile.yes { transform: scale(1.08); box-shadow: 0 8px 20px rgb(124 207 160 / 0.5), inset 0 0 0 5px var(--good); z-index: 2; }
+.odd-tile.rest { opacity: 0.4; }
+
+@keyframes odd-in { from { opacity: 0; transform: scale(0.7); } }
+@keyframes odd-wobble { 25% { transform: translateX(-7px) rotate(-5deg); } 75% { transform: translateX(7px) rotate(5deg); } }

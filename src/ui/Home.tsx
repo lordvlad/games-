@@ -1,6 +1,6 @@
 import { levelOf } from "../core/adaptive";
 import { t } from "../core/i18n";
-import { GAMES } from "../games/registry";
+import { gamesFor } from "../games/registry";
 import type { Profile } from "../core/types";
 import { LangButton, LevelPips, SoundButton, StarCount } from "./Chrome";
 import { go } from "./hooks";
@@ -30,7 +30,7 @@ export function Home({ profile, index, onSwitch }: { profile: Profile; index: nu
       </div>
 
       <div class="game-grid">
-        {GAMES.map(g => {
+        {gamesFor(profile.band).map(g => {
           const stats = profile.games[g.id];
           const level = levelOf(stats?.rating ?? g.start[profile.band], g.maxLevel);
           return (
