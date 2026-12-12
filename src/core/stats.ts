@@ -111,3 +111,24 @@ export function weekTotals(p: Pick<Profile, "weeks">, key: string, gameId?: stri
       emptyWeek(),
     );
 }
+
+export interface WeekRow {
+  /** Monday of the week, "YYYY-MM-DD". */
+  key: string;
+  total: WeekStats;
+  games: [string, WeekStats][];
+}
+
+/** The newest `n` weeks with activity, newest first: totals and the per-game split, ready for a stats screen. */
+export function weekRows(p: Pick<Profile, "weeks">, n = 12): WeekRow[] {
+  return Object.keys(p.weeks)
+    .sort()
+    .reverse()
+    .slice(0, n)
+    .map(key => ({ key, total: weekTotals(p, key), games: Object.entries(p.weeks[key]).sort((a, b) => b[1].ms - a[1].ms) }));
+}
+
+/** Share of attempts that were right, 0..1 (1 when nothing was attempted). */
+export const accuracy = (w: Pick<WeekStats, "tries" | "mistakes">) => (w.tries ? Math.max(0, 1 - w.mistakes / w.tries) : 1);
+
+export const daysPlayed = (w: Pick<WeekStats, "days">) => [0, 1, 2, 3, 4, 5, 6].filter(d => w.days & (1 << d)).length;

@@ -284,3 +284,26 @@ input { user-select: text; -webkit-user-select: text; }
 .product .emoji { font-size: 40px; }
 .product.in { background: #dbe4ff; transform: translateY(-3px); box-shadow: 0 0 0 3px var(--accent), var(--shadow-sm); }
 .product.ok { background: #d9f2e2; box-shadow: 0 0 0 3px var(--good); }
+
+/* ---- settings ---- */
+.title.small { font-size: clamp(22px, 4.5vmin, 30px); }
+.screen.settings { gap: 14px; }
+.settings-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 2px 2px 24px; }
+.settings-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.settings-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.settings-head .btn.round { width: 44px; height: 44px; }
+.settings-name { font-weight: 700; font-size: 20px; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.danger { background: var(--warn); color: #fff; }
+.rename { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.rename input { flex: 1; min-width: 0; height: 44px; border-radius: 14px; border: 2px solid var(--accent); padding: 0 12px; font-size: 18px; background: #fff; color: var(--ink); outline: none; }
+.muted { color: var(--ink-soft); margin: 4px 0; text-align: center; }
+.stats { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.stats-row { position: relative; display: grid; grid-template-columns: 1.3fr 1fr 0.8fr 0.9fr 0.9fr 0.7fr; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 12px; text-align: left; width: 100%; overflow: hidden; }
+.stats-row > span { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 3px; }
+.stats-row.head { color: var(--ink-soft); font-weight: 600; font-size: 12px; padding-bottom: 2px; }
+.stats-row.open { background: #f3f5fc; }
+.stats-row .bar { position: absolute; left: 0; bottom: 0; height: 4px; border-radius: 4px; background: var(--accent); opacity: 0.55; }
+.stats-row.sub { padding-left: 22px; color: var(--ink-soft); background: transparent; }
+.stats .icon { color: var(--gold); }
+.stats-row > span { white-space: nowrap; }
+.stats-row.sub { grid-template-columns: 1.6fr 1.1fr 0.7fr 0.9fr 0.9fr 0.6fr; padding-left: 10px; font-size: 13px; }

@@ -66,6 +66,16 @@ export const store = {
     commit({ ...data, profiles, activeId: data.activeId === id ? (profiles[0]?.id ?? null) : data.activeId });
   },
 
+  renameProfile(id: string, name: string) {
+    const clean = name.trim();
+    if (clean) commit({ ...data, profiles: data.profiles.map(p => (p.id === id ? { ...p, name: clean } : p)) });
+  },
+
+  /** Clears levels, stars and all stats; name, avatar, age group and word language stay. */
+  resetProfile(id: string) {
+    commit({ ...data, profiles: data.profiles.map(p => (p.id === id ? { ...p, stars: 0, games: {}, weeks: {} } : p)) });
+  },
+
   setActive(id: string) {
     commit({ ...data, activeId: id });
   },

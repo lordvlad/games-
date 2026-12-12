@@ -4,11 +4,7 @@ import { gamesFor } from "../games/registry";
 import type { Profile } from "../core/types";
 import { LangButton, LevelPips, SoundButton, StarCount } from "./Chrome";
 import { go } from "./hooks";
-import { Icon } from "./Icon";
-import { Donate } from "./Donate";
 import { Avatar } from "./Profiles";
-
-const isApp = !!(window as any).AndroidBridge;
 
 export function Home({ profile, index, onSwitch }: { profile: Profile; index: number; onSwitch: () => void }) {
   return (
@@ -44,12 +40,6 @@ export function Home({ profile, index, onSwitch }: { profile: Profile; index: nu
         })}
       </div>
 
-      {!isApp && (
-        <a class="btn round corner" href="guide.html" aria-label={t("apk")} title={t("apk")}>
-          <Icon name="download" />
-        </a>
-      )}
-      <Donate />
     </section>
   );
 }

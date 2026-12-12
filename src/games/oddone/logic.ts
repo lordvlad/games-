@@ -31,12 +31,9 @@ const IQ_FILLS = ["corner", "skewCorner", "slice", "halfWedge", "band", "diag", 
 const CHIRAL_FILLS = ["skewCorner", "halfWedge", "diag"] as const;
 const ALL_SHAPES = ["circle", "square", "triangle", "hexagon", "pentagon", "star"] as const;
 
-/** Rules for the figure questions of levels 5-10 (see patterns.ts). */
+/** Rules for the figure questions of levels 5-10 (plain colour/size/shape differences appear at level 5 only) (see patterns.ts). */
 const P5: Variant[] = [{ group: "any", spin: false, shapes: ["circle", "square", "triangle", "hexagon"], fills: [...SOLID], breaks: ["color", "size"], noise: [] }];
-const P6: Variant[] = [
-  { group: "any", spin: false, shapes: [...ALL_SHAPES], fills: [...SOLID], breaks: ["color", "size", "shape"], noise: [] },
-  { group: "any", spin: false, shapes: [...ALL_SHAPES], fills: ["none"], breaks: ["line", "size", "shape"], noise: ["color"] },
-];
+const P6: Variant[] = [{ group: "none", spin: false, shapes: ["triangle", "square"], fills: ["corner", "band", "inner", "slice"], breaks: ["fill"], noise: [] }];
 const P7: Variant[] = [{ group: "none", spin: false, shapes: ["triangle", "square"], fills: [...IQ_FILLS], breaks: ["fill", "pose"], noise: [] }];
 const P8: Variant[] = [
   { group: "none", spin: false, shapes: ["triangle", "square", "pentagon"], fills: [...IQ_FILLS], breaks: ["fill", "pose"], noise: ["color"] },

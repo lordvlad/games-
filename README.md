@@ -108,3 +108,7 @@ Wrong options must never be a second valid answer. Every word is excluded from s
 | 5-6 | 4 | words (concrete categories), pictures, figures that differ in colour, size, shape or outline |
 | 7-8 | 4-5 | abstract word groups (colours, feelings, verbs, materials, units), figures that differ in fill or its orientation, or in the number of dots |
 | 9-10 | 5-6 | sibling words (synonyms vs antonyms, positive vs negative feelings), turned figures with a mirror image or another fill among colour/outline/size noise |
+
+## Settings (grown-ups)
+
+The player picker (reached from the avatar on the home screen) carries the download and donate buttons and a gear that opens the settings after the same multiplication question the donate heart uses (`src/ui/Gate.tsx`). Settings lists every profile with: week-to-week stats (time, rounds, stars, accuracy, days played, newest first with the per-game split of an opened week), rename, reset (clears levels, stars and stats; keeps name, avatar, age group and word language) and delete; reset and delete need a second tap. The home screen itself no longer shows the download or donate buttons.

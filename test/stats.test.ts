@@ -62,3 +62,34 @@ test("profiles saved before time keeping load with empty stats", async () => {
   expect(p.games.memory.bests).toEqual({});
   expect(p.stars).toBe(9);
 });
+
+import { accuracy, daysPlayed, weekRows } from "../src/core/stats";
+
+test("rename trims and ignores empty names; reset clears levels, stars and stats but keeps the player", () => {
+  mem.clear();
+  const p = store.addProfile("Old", "🦊", "teen");
+  store.setWordLang("de");
+  store.recordResult("pairs", { level: 3, stars: 2, maxLevel: 10, startRating: 2, ms: 9000 }, new Date(2026, 11, 9));
+  store.renameProfile(p.id, "  New  ");
+  expect(store.active()!.name).toBe("New");
+  store.renameProfile(p.id, "   ");
+  expect(store.active()!.name).toBe("New");
+  store.resetProfile(p.id);
+  const r = store.active()!;
+  expect(r).toMatchObject({ name: "New", band: "teen", avatar: "🦊", stars: 0, games: {}, weeks: {}, wordLang: "de" });
+});
+
+test("week rows come newest first with the per-game split, and derived numbers behave on empty weeks", () => {
+  mem.clear();
+  store.addProfile("A", "🐼", "kid");
+  store.recordResult("pairs", { level: 2, stars: 3, maxLevel: 10, startRating: 2, ms: 10_000, detail: { tries: 4, mistakes: 1 } }, new Date(2026, 11, 8));
+  store.recordResult("line", { level: 2, stars: 1, maxLevel: 10, startRating: 2, ms: 50_000 }, new Date(2026, 11, 8));
+  store.recordResult("pairs", { level: 2, stars: 3, maxLevel: 10, startRating: 2, ms: 5_000 }, new Date(2026, 11, 15));
+  const rows = weekRows(store.active()!, 12);
+  expect(rows.map(r => r.key)).toEqual(["2026-12-14", "2026-12-07"]);
+  expect(rows[1].games.map(([id]) => id)).toEqual(["line", "pairs"]); // most time first
+  expect(rows[1].total).toMatchObject({ rounds: 2, ms: 60_000 });
+  expect(accuracy(rows[1].total)).toBeCloseTo(1 - 1 / 5);
+  expect(accuracy({ tries: 0, mistakes: 0 })).toBe(1);
+  expect(daysPlayed(rows[1].total)).toBe(1);
+});

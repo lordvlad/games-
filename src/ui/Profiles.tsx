@@ -3,6 +3,8 @@ import { t, type Key } from "../core/i18n";
 import { store } from "../core/store";
 import { BANDS, type Band, type Profile } from "../core/types";
 import { LangButton } from "./Chrome";
+import { Donate } from "./Donate";
+import { GateDialog } from "./Gate";
 import { Icon } from "./Icon";
 
 const AVATARS = ["🦊", "🐼", "🐸", "🦄", "🐙", "🦉", "🐯", "🐨", "🐰", "🐻", "🦁", "🐧"];
@@ -17,21 +19,11 @@ export function Avatar({ profile, index = 0, size = 56 }: { profile: Profile; in
   );
 }
 
-/** "Who is playing?" grid, with an edit mode for removing players. */
-export function ProfilePicker({ profiles, onPick, onNew }: { profiles: Profile[]; onPick: (p: Profile) => void; onNew: () => void }) {
-  const [editing, setEditing] = useState(false);
-  const [armed, setArmed] = useState<string | null>(null);
+const isApp = !!(window as any).AndroidBridge;
 
-  const remove = (p: Profile) => {
-    if (armed !== p.id) {
-      setArmed(p.id);
-      setTimeout(() => setArmed(a => (a === p.id ? null : a)), 3000);
-    } else {
-      setArmed(null);
-      store.removeProfile(p.id);
-    }
-  };
-
+/** "Who is playing?" grid. Download, donate and the (grown-up gated) settings live here, away from the games. */
+export function ProfilePicker({ profiles, onPick, onNew, onSettings }: { profiles: Profile[]; onPick: (p: Profile) => void; onNew: () => void; onSettings: () => void }) {
+  const [gate, setGate] = useState(false);
   return (
     <section class="screen center">
       <LangButton float />
@@ -39,32 +31,32 @@ export function ProfilePicker({ profiles, onPick, onNew }: { profiles: Profile[]
       <div class="profile-grid">
         {profiles.map((p, i) => (
           <div class="profile-tile-wrap" key={p.id}>
-            <button class="profile-tile" onClick={() => (editing ? remove(p) : onPick(p))} aria-label={p.name}>
+            <button class="profile-tile" onClick={() => onPick(p)} aria-label={p.name}>
               <Avatar profile={p} index={i} size={88} />
               <span class="profile-name">{p.name}</span>
               <span class="profile-stars">
                 <Icon name="star" size={16} /> {p.stars}
               </span>
             </button>
-            {editing && (
-              <button class={`badge-btn ${armed === p.id ? "danger" : ""}`} onClick={() => remove(p)} aria-label={armed === p.id ? t("delConfirm") : t("del")} title={armed === p.id ? t("delConfirm") : t("del")}>
-                <Icon name={armed === p.id ? "check" : "trash"} size={20} />
-              </button>
-            )}
           </div>
         ))}
-        {!editing && (
-          <button class="profile-tile add" onClick={onNew} aria-label={t("newPlayer")}>
-            <span class="avatar add-avatar">
-              <Icon name="plus" size={36} />
-            </span>
-            <span class="profile-name">{t("newPlayer")}</span>
-          </button>
-        )}
+        <button class="profile-tile add" onClick={onNew} aria-label={t("newPlayer")}>
+          <span class="avatar add-avatar">
+            <Icon name="plus" size={36} />
+          </span>
+          <span class="profile-name">{t("newPlayer")}</span>
+        </button>
       </div>
-      <button class="btn ghost" onClick={() => { setEditing(e => !e); setArmed(null); }} aria-label={editing ? t("done") : t("edit")} title={editing ? t("done") : t("edit")}>
-        <Icon name={editing ? "check" : "edit"} />
+      <button class="btn ghost" onClick={() => setGate(true)} aria-label={t("settings")} title={t("settings")}>
+        <Icon name="gear" />
       </button>
+      {!isApp && (
+        <a class="btn round corner" href="guide.html" aria-label={t("apk")} title={t("apk")}>
+          <Icon name="download" />
+        </a>
+      )}
+      <Donate />
+      {gate && <GateDialog onClose={() => setGate(false)} onSolved={() => { setGate(false); onSettings(); }} />}
     </section>
   );
 }
