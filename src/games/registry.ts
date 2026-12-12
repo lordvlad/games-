@@ -6,6 +6,10 @@ import { Ladder } from "./ladder/Ladder";
 import * as ladder from "./ladder/logic";
 import { Words } from "./words/Words";
 import * as words from "./words/logic";
+import { Change } from "./change/Change";
+import * as change from "./change/logic";
+import { Shopping } from "./shopping/Shopping";
+import * as shopping from "./shopping/logic";
 import { Line } from "./line/Line";
 import * as line from "./line/logic";
 import { Memory } from "./memory/Memory";
@@ -77,6 +81,26 @@ export const GAMES: GameDef[] = [
     maxLevel: words.MAX_LEVEL,
     start: words.START_LEVELS,
     Component: Words,
+  },
+  {
+    id: change.GAME_ID,
+    name: "change",
+    hint: "changeHint",
+    icon: "💶",
+    tint: "#e0f3e8",
+    maxLevel: change.MAX_LEVEL,
+    start: change.START_LEVELS,
+    Component: Change,
+  },
+  {
+    id: shopping.GAME_ID,
+    name: "shopping",
+    hint: "shoppingHint",
+    icon: "🛒",
+    tint: "#ffe9e3",
+    maxLevel: shopping.MAX_LEVEL,
+    start: shopping.START_LEVELS,
+    Component: Shopping,
   },
 ];
 

@@ -13,6 +13,8 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Game | Levels | Adapts |
 |---|---|---|
 | Memory | 10 (2x2 up to 7x6, shorter previews, look-alike faces from level 8) | grid size, preview time, flip-back delay |
+| Change | 10 (one item with whole-dollar prices, pick from 3 answers; then keypad, cents, up to 5 items, and from level 5 also "how much in total?") | basket size, price precision (1.00 down to 0.01), total, answer mode; 5 questions per round, stars from answers right first time |
+| Shopping | 10 (pick 2 of 4 products that cost exactly your money, up to 5 of 12 with cent prices) | products to pick and on the shelf, price precision; 3 lists per round, going over the money counts as a mistake |
 | Word search | 10 (5x5 with 3 short words across only, up to 14x14 with 14 words in all 8 directions; nouns, adjectives from level 5, verbs from level 7) | grid size, word count and length, directions; word tiers by age band; stars from speed |
 | Number ladder | 10 (4 tokens up to 9, then up to 99; 2-3 colours, each its own ladder; from level 8 some colours count down, marked with a small arrow) | tokens, number range, colours, direction; stars from speed, wrong taps cost 2 s |
 | Line | 10 (116 everyday figures sorted by effort: a heart, a fish, a house, a snail, a butterfly, a train ...) | which figure; start hint and vertex dots fade out; stars from attempts (lifting the finger ends an attempt; ages 3-5 may lift and carry on); an outline can be started anywhere on its line |
@@ -75,3 +77,7 @@ Active time comes from a stopwatch in `GameShell` that pauses while the page is 
 ## Word search vocabulary
 
 `src/games/words/vocab.ts` has English and German lists per part of speech in four tiers: 1 (ages 3-5: short picturable nouns, shown with an emoji), 2 (6-9), 3 (10-15), 4 (16+). The age band sets a vocabulary floor (tiny 1, kid 2, teen 3, adult 3) that holds at every level, so a teenager never gets "cat"; tiers reach up one more step from level 5, and lists relax step by step if a length range runs out. Older bands also get a larger minimum grid (5/6/8/8). The level table follows puzzle-maker and teacher guidance (no formal norms exist): pre-K 5x5 across only, 6-8 year olds across/down on about 10x10, diagonals from 7-8, backward words from about 10, grid size as the main difficulty dial. Teens, adults and anyone from level 6 can switch the word language (EN/DE, saved per profile) in the game; younger players get words in the UI language. Letters are a-z plus ä ö ü, no ß. Add words to the lists in `vocab.ts`; the tests check letters, duplicates and minimum counts per tier.
+
+## Money games
+
+Change and Shopping share `src/games/money.ts`: amounts are whole cents, the currency follows the UI language (USD for English, EUR for German; the arithmetic is the same), products are emoji with random play-money prices on the level's step. Change asks for the change (and from level 5 first for the total); Shopping generates a budget from a hidden subset of the shelf, so a solution always exists.
