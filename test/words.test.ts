@@ -61,15 +61,19 @@ test("language choice opens for teens and adults, or from level 6; par and stars
   expect([starsForTime(LEVELS[4], "kid", par), starsForTime(LEVELS[4], "kid", par * 1.8), starsForTime(LEVELS[4], "kid", par * 4)]).toEqual([3, 2, 1]);
 });
 
-test("words interlock: most puzzles have words sharing letters, never one word lying wholly on others", () => {
+test("words interlock, and no word ever loses all its own letters to others", () => {
   let crossed = 0;
-  const N = 100;
-  for (let i = 0; i < N; i++) {
-    const p = buildPuzzle(LEVELS[7], "adult", "en");
+  let big = 0;
+  for (let i = 0; i < 600; i++) {
+    const level = i % 10;
+    const p = buildPuzzle(LEVELS[level], "adult", i % 2 ? "en" : "de");
     const uses = new Map<string, number>();
     for (const { cells } of p.words) cells.forEach(([c, r]) => uses.set(`${c},${r}`, (uses.get(`${c},${r}`) ?? 0) + 1));
-    if ([...uses.values()].some(n => n > 1)) crossed++;
+    if (level >= 4) {
+      big++;
+      if ([...uses.values()].some(n => n > 1)) crossed++;
+    }
     for (const { cells } of p.words) expect(cells.some(([c, r]) => uses.get(`${c},${r}`) === 1)).toBe(true);
   }
-  expect(crossed).toBeGreaterThan(N * 0.9);
+  expect(crossed).toBeGreaterThan(big * 0.9);
 });

@@ -115,6 +115,8 @@ const CROSS_SHARE = 0.7;
 function place(words: Word[], size: number, dirs: number, rng: () => number): Puzzle | null {
   const grid: string[][] = Array.from({ length: size }, () => Array(size).fill(""));
   const placed: Placed[] = [];
+  /** How many placed words use each cell. */
+  const uses: number[][] = Array.from({ length: size }, () => Array(size).fill(0));
   for (const word of [...words].sort((a, b) => b.w.length - a.w.length)) {
     const letters = [...word.w.toUpperCase()];
     // every legal spot: letters fit, and the word is not just lying on top of others
@@ -129,14 +131,23 @@ function place(words: Word[], size: number, dirs: number, rng: () => number): Pu
           const cells = letters.map((_, i) => [c0 + dx * i, r0 + dy * i] as [number, number]);
           if (!cells.every(([c, r], i) => grid[r][c] === "" || grid[r][c] === letters[i])) continue;
           const shared = cells.filter(([c, r]) => grid[r][c] !== "").length;
-          if (shared < cells.length) fits.push({ cells, shared });
+          if (shared === cells.length) continue;
+          // no earlier word may lose its last cell of its own to this one
+          const mine = new Set(cells.map(([c, r]) => `${c},${r}`));
+          const smothers = placed.some(
+            p => p.cells.some(([c, r]) => mine.has(`${c},${r}`)) && !p.cells.some(([c, r]) => !mine.has(`${c},${r}`) && uses[r][c] === 1),
+          );
+          if (!smothers) fits.push({ cells, shared });
         }
     }
     if (!fits.length) return null;
     const crossing = fits.filter(f => f.shared > 0);
     const pool = crossing.length && rng() < CROSS_SHARE ? crossing : fits;
     const { cells } = pool[Math.floor(rng() * pool.length)];
-    cells.forEach(([c, r], i) => (grid[r][c] = letters[i]));
+    cells.forEach(([c, r], i) => {
+      grid[r][c] = letters[i];
+      uses[r][c]++;
+    });
     placed.push({ word, cells });
   }
   return { size, grid, words: placed };
