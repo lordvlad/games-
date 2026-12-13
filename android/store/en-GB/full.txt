@@ -30,8 +30,22 @@ One word is shown: pick its opposite from several choices. Hundreds of word pair
 ODD ONE OUT
 Which one does not belong? Pictures, words and puzzle figures, from three easy pictures to six tricky look-alikes.
 
+NUMBER PYRAMID
+Fill in the bricks: two bricks side by side add up to the brick above. From three rows with small numbers up to six rows, with difference and multiplication pyramids at the top.
+
+SUDOKU
+Colourful dots on a tiny 4x4 board for the youngest, then 6x6 and classic 9x9 with digits. Every puzzle has exactly one solution, and hints are there when you need them.
+
+BINERO
+Fill the grid with discs and rings: never three alike in a row, equal numbers in every line, no two identical lines. From 4x4 to 12x12.
+
+WORD PIECES (ages 6+)
+Connect the word halves to form new words, like moon + light, in English and German.
+
 ADAPTS TO EACH PLAYER
 Every player gets their own profile with a name, an avatar and an age group (3-5, 6-9, 10-15, 16+). The game starts at a sensible level for that age and then follows you: clean rounds move you up, tough rounds ease you back down, so it always stays challenging but never frustrating.
+
+Games come in short sessions of a few rounds with a summary at the end, so there is always a good moment to pick something new.
 
 MADE FOR SHARING A TABLET
 - Several local profiles on one device, each with its own stars and progress
