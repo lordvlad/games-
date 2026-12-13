@@ -1,0 +1,77 @@
+/* ---- dice walk ---- */
+.dice { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.5vmin, 14px); }
+.dice-stage { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; }
+
+/* The scene is the board seen from the south-east above: orthographic, so cubes keep a true isometric look. */
+.dice-scene { position: absolute; transform-style: preserve-3d; pointer-events: none; }
+.dice-floor { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.dice-floor .base { fill: #d9e1fa; }
+.dice-floor .cell { fill: #f8f9ff; }
+.dice-floor .cell.alt { fill: #eef1fd; }
+.dice-floor .cell.start { fill: #e1ecff; }
+.dice-floor .cell.end { fill: #ffd8c0; }
+.dice-floor .goal { fill: none; stroke: #ee9c78; stroke-width: 0.06; stroke-dasharray: 0.1 0.08; }
+.dice-floor .trail { fill: none; stroke: #e8766d; stroke-width: 0.1; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
+.dice-floor .trail.walked { stroke: #c9443e; opacity: 1; }
+.dice-floor .arrow { fill: #e8766d; stroke: #fff; stroke-width: 0.035; stroke-linejoin: round; }
+.dice-floor .arrow.walked { fill: #c9443e; }
+
+/* One cube: zero-size wrappers carry position and roll, the faces sit around the origin. */
+.d-pos, .d-roll, .d3, .hero-scene { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.hero-scene { left: 50%; top: 50%; }
+.f {
+  position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s);
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: calc(var(--s) * 0.15); box-sizing: border-box;
+  border-radius: calc(var(--s) * 0.14); background: #fbf6e9; box-shadow: inset 0 0 0 calc(var(--s) * 0.035) #e2d8bf;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: filter 0.45s linear;
+}
+.f1 { transform: translateZ(calc(var(--s) / 2)); }
+.f6 { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.f2 { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+.f5 { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
+.f3 { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.f4 { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.f.blank { background: #e6e3f4; color: #8f98c8; }
+.f.blank b { grid-area: 1 / 1 / 4 / 4; display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * 0.6); line-height: 1; }
+.pip { display: block; place-self: center; width: 76%; height: 76%; border-radius: 50%; background: #5b6aa8; box-shadow: inset 0 -1px 2px #0002; }
+.pip.one { width: 100%; height: 100%; background: #e8766d; }
+
+.dice-panel { flex: none; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vmin, 14px); }
+.dice-info { display: flex; align-items: center; justify-content: center; gap: clamp(18px, 6vmin, 44px); }
+.dice-hero { --s: clamp(58px, 17vmin, 92px); position: relative; width: calc(var(--s) * 1.9); height: calc(var(--s) * 1.9); flex: none; }
+.dice-ask { width: clamp(70px, 22vmin, 112px); height: clamp(70px, 22vmin, 112px); flex: none; overflow: visible; }
+.ak { stroke-linejoin: round; stroke-width: 0.035; fill: none; }
+.ak.back { stroke: #aab4de; stroke-dasharray: 0.06 0.05; }
+.ak.back.on { fill: #7f9cf5; fill-opacity: 0.5; stroke: #5b7be0; }
+.ak.front { fill: #fff; fill-opacity: 0.7; stroke: #8f9bc9; }
+.ak.front.on { fill: #7f9cf5; fill-opacity: 1; stroke: #5b7be0; }
+.ak.mark { stroke: #4f6fd6; stroke-width: 0.05; stroke-dasharray: 0.07 0.05; }
+
+.dice-answers { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(6px, 1.8vmin, 10px); width: min(100%, 420px); }
+.dice-ans {
+  aspect-ratio: 1; min-width: 0; padding: 0; display: flex; border-radius: 18%; background: #fbf6e9;
+  box-shadow: var(--shadow-sm), inset 0 0 0 2px #e6dcc3; touch-action: manipulation; transition: transform 0.12s, background 0.2s, opacity 0.3s;
+}
+.dice-ans:active { transform: scale(0.94); }
+.dice-ans:focus-visible { outline: 3px solid #7f9cf5aa; outline-offset: 3px; }
+.dice-ans.off { opacity: 0.35; filter: grayscale(1); }
+.dice-ans.bad { animation: diceshake 0.45s ease-in-out; }
+.dice-ans.good { background: #d9f2e2; box-shadow: 0 0 0 3px var(--good), var(--shadow-sm); transform: translateY(-3px); }
+.pipface { flex: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 17%; pointer-events: none; }
+@keyframes diceshake { 20% { transform: translateX(-6px) rotate(-4deg); } 60% { transform: translateX(6px) rotate(4deg); } }
+
+@media (orientation: landscape) {
+  /* Board on the left over the full height; stars, die, question and answers stacked on the right. */
+  .dice { display: grid; grid-template-columns: minmax(0, 1fr) min(40%, 280px); grid-template-rows: auto minmax(0, 1fr); column-gap: clamp(12px, 3vmin, 28px); }
+  .dice > .clock { grid-column: 2; grid-row: 1; }
+  .dice > .dice-stage { grid-column: 1; grid-row: 1 / span 2; }
+  .dice > .dice-panel { grid-column: 2; grid-row: 2; justify-content: center; }
+  .dice-answers { grid-template-columns: repeat(3, 1fr); width: min(100%, 220px); }
+  .dice-hero { --s: clamp(36px, 10vmin, 62px); }
+  .dice-ask { width: clamp(52px, 15vmin, 84px); height: clamp(52px, 15vmin, 84px); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .dice > .clock .star svg { width: 20px; height: 20px; }
+  .dice > .clock .btn.round { width: 40px; height: 40px; min-height: 0; min-width: 0; }
+  .dice-answers { width: min(100%, 190px); gap: 5px; }
+}

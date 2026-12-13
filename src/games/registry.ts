@@ -30,6 +30,8 @@ import { Sudoku } from "./sudoku/Sudoku";
 import * as sudoku from "./sudoku/logic";
 import { Wordsplit } from "./wordsplit/Wordsplit";
 import * as wordsplit from "./wordsplit/logic";
+import { Dice } from "./dice/Dice";
+import * as dice from "./dice/logic";
 
 /** A game in the library. Add one entry here to get a tile on the home screen and per-profile adaptive difficulty. */
 export interface GameDef {
@@ -189,6 +191,16 @@ export const GAMES: GameDef[] = [
     maxLevel: wordsplit.MAX_LEVEL,
     start: wordsplit.START_LEVELS,
     Component: Wordsplit,
+  },
+  {
+    id: dice.GAME_ID,
+    name: "dice",
+    hint: "diceHint",
+    icon: "🎲",
+    tint: "#fdebd3",
+    maxLevel: dice.MAX_LEVEL,
+    start: dice.START_LEVELS,
+    Component: Dice,
   },
 ];
 

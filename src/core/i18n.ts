@@ -100,6 +100,16 @@ const en = {
   sudokuErase: "Erase notes",
   sudokuTip: "Hint",
   sudokuHelp: "Highlights",
+  dice: "Dice walk",
+  diceHint: "Roll the die along the path: which number shows?",
+  diceTop: "Top",
+  diceBottom: "Bottom",
+  diceFrontLeft: "Front left",
+  diceFrontRight: "Front right",
+  diceBackLeft: "Back left",
+  diceBackRight: "Back right",
+  diceUnknown: "Hidden face",
+  diceYourDie: "Your die",
 };
 const de: typeof en = {
   app: "Brain Train",
@@ -203,6 +213,16 @@ const de: typeof en = {
   sudokuErase: "Notizen löschen",
   sudokuTip: "Tipp",
   sudokuHelp: "Hervorhebungen",
+  dice: "Würfelweg",
+  diceHint: "Rolle den Würfel den Weg entlang: welche Zahl zeigt er?",
+  diceTop: "Oben",
+  diceBottom: "Unten",
+  diceFrontLeft: "Vorne links",
+  diceFrontRight: "Vorne rechts",
+  diceBackLeft: "Hinten links",
+  diceBackRight: "Hinten rechts",
+  diceUnknown: "Verdeckte Seite",
+  diceYourDie: "Dein Würfel",
 };
 
 export type Key = keyof typeof en;

@@ -26,6 +26,7 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Number pyramid | 10 (3 rows with sums up to 10, picking one of 3 numbers, up to 6 rows with sums into the hundreds and fewer given bricks; from level 7 difference pyramids, product pyramids and one more tall sum pyramid) | rows, number range, blanks, rule, typing instead of picking; one pyramid per round, any blank in any order, wrong numbers are mistakes and the brick stays open; stars from mistakes and time against a par from blanks, digits, rule and age band |
 | Sudoku | 10 (4x4 with colour dots, each with its own mark inside, then 4x4 and 6x6 with dots for ages 3-5 and digits for the rest, then 9x9 from easy to hard) | grid size, clues (11 of 16 down to 22 of 81), hardest technique needed (naked single, hidden single, locked candidates, naked pair), highlights on/off; one puzzle per round, stars from wrong placements (a wrong symbol is shown for a moment and taken back), hints (1 hint caps at 2 stars, 2+ at 1) and time against a par per empty cell and age band |
 | Word pieces (Bruchstücke) | 10 (ages 6+: join two words of two columns into a new word, 3 pairs up to 8; extra words that fit nothing from level 4, look-alike links from level 6, the second piece on the left from level 7; levels 9-10 chain three columns into words of three pieces) | pairs, extra words, look-alike links, order, linking elements (German), compound tier by age band; stars from mistakes and speed against a par scaled per band; English or German (shared in-game EN/DE toggle) |
+| Dice walk (Würfelweg) | 10 (1 roll on a 3x3 board up to 20-25 rolls with revisits on 6x6; top face only, then top / bottom / front, then any of the six places; from level 5 any of the 24 start positions, on level 10 only two faces are shown) | board size, path length, turns, crossings, which place is asked, shown faces; one puzzle per round, tap the pip face you expect (wrong taps are mistakes and grey out), the eye button rolls the die along the path and caps the stars at 1; stars from mistakes (first try 3, second 2, then 1) and time against a par that grows with the rolls, scaled per age band |
 
 ## How adaptation works
 
@@ -167,6 +168,31 @@ Touch scheme: a palette below the board holds the two symbols (the chosen one is
 | 10 | 6 | sum | 999 | 11-15 |
 
 A pyramid with n bottom bricks needs at least n shown bricks (the generator takes what it can get). The first blank is selected; a correct number moves to the next blank (bottom row first, then up), a tap picks any other blank. Levels 1-2 offer three numbers to tap, later levels a keypad (the keyboard works too). The player's own numbers are drawn in a handwriting face on pale paper so they differ from the printed givens.
+
+## Dice walk
+
+Modelled on the puzzle-book page "Logikrätsel - Der Würfel": a die stands on a square board, a red path with arrows leads over it to a shaded end cell, and the die is tipped 90 degrees in the direction of every arrow (rolled over its edge like a real die, not slid). Which number is on top at the end? Everything is generated (no third-party data).
+
+- **The die** (`src/games/dice/logic.ts`): a standard die, opposite faces add up to 7, with one fixed handedness: 1, 2, 3 run counterclockwise round their corner seen from outside (a "right-handed" die, the usual Western one; the mirror die is never used). `Orient` says which pip count lies on each of the six places (up, down, N, E, S, W); `roll` moves the values round a four-cycle per direction. There are 24 legal positions (`ALL_ORIENTS`). `matrixOf` turns an orientation into the CSS `matrix3d` of the cube, so the 3D die on screen is rigid: pips, hand and all.
+- **The view** is the book's: the board turned 45 degrees and tilted 52 degrees (`rotateX(52deg) rotateZ(45deg)`, no perspective, so it is isometric), the NW corner at the top, north up-right, east down-right. A die at rest shows top, front-left (south) and front-right (east). Below the board the start position is shown again as a large die, next to a small see-through die with the asked place painted (top, bottom, front-left, front-right, back-left, back-right) and the six pip faces to tap. Rolling is a CSS 3D animation: the cube turns 90 degrees about the bottom edge it tips over (the cube is smaller than the cell, so it slides the rest), and at the end of each roll the finished pose replaces the animation, so no pop. "Show me" (eye) reveals every face and rolls the die along the path (about 0.6 s per step), capping the round at 1 star; after a correct answer a quick replay runs, unless "show me" already was used.
+- **Puzzles**: a random walk over grid lines that never uses a line twice (so arrows never overlap; cells may be crossed again and again) and never ends on its start cell, then a random start position and a random question; rejected until the level's turns and revisits are met.
+
+| Level | Board | Rolls | Path | Asked | Start |
+|---|---|---|---|---|---|
+| 1 | 3x3 | 1 | straight | top; the answer is one of the numbers shown | smallest visible number on top |
+| 2 | 3x3 | 2 | straight or one turn | top | smallest visible number on top |
+| 3 | 3x3 | 3-4 | 1+ turn | top | smallest visible number on top |
+| 4 | 4x4 | 4-5 | 2+ turns | top | smallest visible number on top |
+| 5 | 4x4 | 6-7 | 3+ turns | top, bottom, front | any of the 24 |
+| 6 | 5x5 | 7-9 | 3+ turns | top, bottom, front | any |
+| 7 | 5x5 | 10-12 | winding, 1+ cell crossed again | any of the six places | any |
+| 8 | 5x5 | 12-14 | 2+ cells crossed again | any | any |
+| 9 | 5x5 | 15-19 | 3+ cells crossed again | any | any |
+| 10 | 6x6 | 20-25 | 4+ cells crossed again | any | any, only two faces shown (the third shows "?") |
+
+Level 10 hides one of the three visible faces. The two shown faces plus the opposite-sum rule leave the die fixed only up to its mirror image, so the generator re-runs the path on the mirror die (the hidden pair swapped) and keeps the puzzle only if the answer is the same: the player never has to know which hand a die has. Level 1 needs no opposite-sum reasoning at all for a 5-year-old.
+
+Stars: mistakes (first try 3, second 2, then 1), and time against a par of `(4 + 2 * rolls + 2 if the asked place is not the top) * pace` seconds with pace 3 / 1.8 / 1.25 / 1 for the bands 3-5 / 6-9 / 10-15 / 16+: at par or better costs nothing, about twice par drops to 2 stars, well beyond to 1. The lower of the two counts; "show me" caps at 1. `test/dice.test.ts` checks the generator against an independent re-implementation of the die (3x3 rotation matrices), opposite sums and hand in every position, path adjacency and step ranges, turns and revisits, the question sets per level, the mirror check of level 10 and the star rules.
 
 ## Settings (grown-ups)
 
