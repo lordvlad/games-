@@ -25,6 +25,7 @@ export const CATEGORY_OF: Record<string, Category> = {
   change: "numbers",
   shopping: "numbers",
   pyramid: "numbers",
+  numpath: "numbers",
 };
 
 export const categoryOf = (gameId: string): Category => CATEGORY_OF[gameId] ?? "logic";

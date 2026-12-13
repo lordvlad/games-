@@ -32,6 +32,8 @@ import { Wordsplit } from "./wordsplit/Wordsplit";
 import * as wordsplit from "./wordsplit/logic";
 import { Dice } from "./dice/Dice";
 import * as dice from "./dice/logic";
+import { NumPath } from "./numpath/NumPath";
+import * as numpath from "./numpath/logic";
 
 /** A game in the library. Add one entry here to get a tile on the home screen and per-profile adaptive difficulty. */
 export interface GameDef {
@@ -201,6 +203,16 @@ export const GAMES: GameDef[] = [
     maxLevel: dice.MAX_LEVEL,
     start: dice.START_LEVELS,
     Component: Dice,
+  },
+  {
+    id: numpath.GAME_ID,
+    name: "numpath",
+    hint: "numpathHint",
+    icon: "🔗",
+    tint: "#e1f1f5",
+    maxLevel: numpath.MAX_LEVEL,
+    start: numpath.START_LEVELS,
+    Component: NumPath,
   },
 ];
 

@@ -110,6 +110,11 @@ const en = {
   diceBackRight: "Back right",
   diceUnknown: "Hidden face",
   diceYourDie: "Your die",
+  numpath: "Number path",
+  numpathHint: "Follow the numbers along the lines",
+  numpathTip: "Hint",
+  numpathNext: "Next number",
+  numpathBoard: "Network of numbers",
 };
 const de: typeof en = {
   app: "Brain Train",
@@ -223,6 +228,11 @@ const de: typeof en = {
   diceBackRight: "Hinten rechts",
   diceUnknown: "Verdeckte Seite",
   diceYourDie: "Dein Würfel",
+  numpath: "Zahlenpfad",
+  numpathHint: "Folge den Zahlen entlang der Linien",
+  numpathTip: "Tipp",
+  numpathNext: "Nächste Zahl",
+  numpathBoard: "Netz aus Zahlen",
 };
 
 export type Key = keyof typeof en;

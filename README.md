@@ -27,6 +27,7 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Sudoku | 10 (4x4 with colour dots, each with its own mark inside, then 4x4 and 6x6 with dots for ages 3-5 and digits for the rest, then 9x9 from easy to hard) | grid size, clues (11 of 16 down to 22 of 81), hardest technique needed (naked single, hidden single, locked candidates, naked pair), highlights on/off; one puzzle per round, stars from wrong placements (a wrong symbol is shown for a moment and taken back), hints (1 hint caps at 2 stars, 2+ at 1) and time against a par per empty cell and age band |
 | Word pieces (Bruchstücke) | 10 (ages 6+: join two words of two columns into a new word, 3 pairs up to 8; extra words that fit nothing from level 4, look-alike links from level 6, the second piece on the left from level 7; levels 9-10 chain three columns into words of three pieces) | pairs, extra words, look-alike links, order, linking elements (German), compound tier by age band; stars from mistakes and speed against a par scaled per band; English or German (shared in-game EN/DE toggle) |
 | Dice walk (Würfelweg) | 10 (1 roll on a 3x3 board up to 20-25 rolls with revisits on 6x6; top face only, then top / bottom / front, then any of the six places; from level 5 any of the 24 start positions, on level 10 only two faces are shown) | board size, path length, turns, crossings, which place is asked, shown faces; one puzzle per round, tap the pip face you expect (wrong taps are mistakes and grey out), the eye button rolls the die along the path and caps the stars at 1; stars from mistakes (first try 3, second 2, then 1) and time against a par that grows with the rolls, scaled per age band |
+| Number path (Zahlenpfad) | 10 (12 circles, route 1 to 5, up to 60 circles, route 1 to 20; level 9 counts down or in twos / fives, level 10 also in twos) | circles, how far to count, the counting rule, how deep wrong routes run; one puzzle per round, drag or tap from a 1 along the lines to the next number, wrong neighbours are mistakes, a hint caps the stars at 2; stars from mistakes and time against a par that grows with steps and circles, scaled per age band |
 
 ## How adaptation works
 
@@ -193,6 +194,29 @@ Modelled on the puzzle-book page "Logikrätsel - Der Würfel": a die stands on a
 Level 10 hides one of the three visible faces. The two shown faces plus the opposite-sum rule leave the die fixed only up to its mirror image, so the generator re-runs the path on the mirror die (the hidden pair swapped) and keeps the puzzle only if the answer is the same: the player never has to know which hand a die has. Level 1 needs no opposite-sum reasoning at all for a 5-year-old.
 
 Stars: mistakes (first try 3, second 2, then 1), and time against a par of `(4 + 2 * rolls + 2 if the asked place is not the top) * pace` seconds with pace 3 / 1.8 / 1.25 / 1 for the bands 3-5 / 6-9 / 10-15 / 16+: at par or better costs nothing, about twice par drops to 2 stars, well beyond to 1. The lower of the two counts; "show me" caps at 1. `test/dice.test.ts` checks the generator against an independent re-implementation of the die (3x3 rotation matrices), opposite sums and hand in every position, path adjacency and step ranges, turns and revisits, the question sets per level, the mirror check of level 10 and the star rules.
+
+## Number path
+
+Modelled on the "Hidden Number Path" puzzle (Math = Love, printable in many versions; "Zahlen verbinden" for pre-schoolers is a different, dot-to-dot puzzle): circles holding numbers are joined by lines and exactly one route leads from a 1 along the lines to a neighbouring 2, then a 3, and so on up to N, each circle used once. Everything is generated (no third-party data), in `src/games/numpath/logic.ts`:
+
+- **Circles:** blue-noise scatter (best-candidate sampling, then repulsion until no two centres are closer than 2.7 radii) inside a board shape |x|^p + |y|^p = 1: a circle (p = 2) up to level 5, bending towards a rounded square (p = 3.6 at level 10) so that 60 circles stay big (diameter 8.4 of 100 board units, about 28 px on a 360 px phone, 33 px on 390 px; level 1 has 16 units).
+- **Lines:** the Gabriel graph of the points (an edge stays if no third point lies in the circle on its diameter), which is planar by construction and only has short lines, then the longest lines go while both ends keep 3+ lines and the network stays in one piece (mean 3.0 lines per circle at level 1, 3.9 at level 10). `bun test` checks that no two lines cross and none runs through a circle.
+- **Numbers:** a random self-avoiding route of N circles is planted, then every other circle gets a number such that the number of complete routes stays at exactly one. The solver is a dynamic programme over (circle, step): numbers strictly follow the rule, so a walk can never reuse a circle and counting walks is counting routes; it is cheap enough to try every candidate number of every circle (about 40 ms for the biggest puzzle). Candidates that would continue a wrong route are preferred, as are neighbours in the sequence and equal numbers side by side (`twins`), so wrong turns run deep and end in dead ends (`decoy` = longest wrong route, kept between `minDecoy` and `maxDecoy`). Each number occurs at most `ceil(circles / N) + 1` times. Rules that skip numbers (twos, fives) also scatter numbers the rule never visits (24, 41 ...).
+
+| Level | Circles | Route | Wrong route at most |
+|---|---|---|---|
+| 1 | 12 | 1 to 5 | 3 circles |
+| 2 | 16 | 1 to 6 | 4 |
+| 3 | 20 | 1 to 7 | 5 |
+| 4 | 26 | 1 to 8 | 6 |
+| 5 | 32 | 1 to 9 | 8 |
+| 6 | 40 | 1 to 10 (the printed puzzle) | 9 |
+| 7 | 48 | 1 to 12 | 11 |
+| 8 | 54 | 1 to 15 | 14 |
+| 9 | 50 | 14 down to 1, or 2 to 24 in twos, or 5 to 50 in fives | 13 |
+| 10 | 60 | 1 to 20, 20 down to 1, or 2 to 30 in twos | 19 |
+
+The rule is one instruction: the first and the last number, an arrow with the step (+1, -1, +2, +5) and the number the pen needs next in a big bubble. Touch: press and drag from a first number (or tap circle by circle); a circle is accepted for the right number within 1.55 radii, a neighbour with the wrong number counts as a mistake only when the finger is on the circle itself, two slips within 0.6 s are one mistake, and the finger's path is walked in small steps so a fast swipe cannot skip a circle. Lifting keeps the route; dragging back over the previous circle or tapping any earlier circle steps back (the way out of a dead end); tapping another first number replaces a route that is only its start. The bulb lights the next circle of the solution (or, after a wrong turn, the last circle still on it) and caps the round at 2 stars. Stars: 0 mistakes 3, up to `2 + floor((level - 1) / 3)` mistakes 2, more 1, against time par `(5 + 2.2 * N + 0.2 * circles) * pace` seconds with pace 3 / 1.8 / 1.25 / 1 for the bands 3-5 / 6-9 / 10-15 / 16+; the lower of the two counts.
 
 ## Settings (grown-ups)
 
