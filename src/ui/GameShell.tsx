@@ -8,6 +8,7 @@ import type { Profile } from "../core/types";
 import { LevelBadge, SoundButton, StarCount } from "./Chrome";
 import type { RoundDetail } from "../core/stats";
 import { goBack, useStopwatch } from "./hooks";
+import { fmtDuration, roundsFor, summarize, type RoundLog } from "./session";
 import { Icon } from "./Icon";
 import { Stars } from "./Stars";
 
@@ -15,6 +16,8 @@ export interface GameInfo {
   id: string;
   maxLevel: number;
   start: StartLevels;
+  /** Rounds per session; defaults per game in session.ts. */
+  rounds?: number;
 }
 
 interface Result {
@@ -24,7 +27,8 @@ interface Result {
 }
 
 /**
- * Everything around a round that games share: header, restart button, the win dialog and the adaptive level loop.
+ * Everything around a round that games share: header, restart button, the result dialog, the adaptive level loop and the session:
+ * a handful of rounds, then a summary where the player plays again or goes back to pick another game.
  * `children` renders one round at the given level; it is remounted for every deal and calls `onDone` with the star result and
  * what happened (tries, mistakes, result time). The shell keeps time: active time per round, and abandoned rounds.
  */
@@ -34,6 +38,8 @@ export function GameShell({ profile, game, children }: { profile: Profile; game:
 
   const [round, setRound] = useState({ id: 0, level: current });
   const [result, setResult] = useState<Result | null>(null);
+  const total = roundsFor(game.id, game.rounds);
+  const [log, setLog] = useState<RoundLog[]>([]);
 
   const watch = useStopwatch();
   const open = useRef(true); // a round is on screen and not finished
@@ -45,6 +51,11 @@ export function GameShell({ profile, game, children }: { profile: Profile; game:
     open.current = false;
     const to = store.recordResult(game.id, { level: round.level, stars, maxLevel: game.maxLevel, startRating, ms: watch.read(), detail });
     setResult({ stars, from: round.level, to });
+    setLog(l => [...l, { level: round.level, next: to, stars, ms: watch.read(), tries: detail?.tries ?? 1, mistakes: detail?.mistakes ?? 0 }]);
+  };
+  const again = () => {
+    setLog([]);
+    deal(current);
   };
   const deal = (level: number) => {
     if (open.current) store.recordAbandoned(game.id, watch.read());
@@ -71,12 +82,15 @@ export function GameShell({ profile, game, children }: { profile: Profile; game:
       </div>
 
       <footer class="bottombar">
+        <div class="dots session-dots" aria-label={`${Math.min(log.length + 1, total)}/${total}`}>
+          {Array.from({ length: total }, (_, i) => <i key={i} class={i < log.length ? "done" : i === log.length ? "now" : ""} />)}
+        </div>
         <button class="btn primary round big" onClick={() => deal(current)} aria-label={t("restart")} title={t("restart")}>
           <Icon name="refresh" size={30} />
         </button>
       </footer>
 
-      {result && (
+      {result && log.length < total && (
         <div class="overlay" role="dialog" aria-modal="true">
           <div class="dialog">
             <Stars earned={result.stars} pop />
@@ -92,6 +106,47 @@ export function GameShell({ profile, game, children }: { profile: Profile; game:
           </div>
         </div>
       )}
+
+      {result && log.length >= total && <Summary log={log} onAgain={() => { sound.tap(); again(); }} onHome={() => { sound.tap(); goBack(); }} />}
     </section>
+  );
+}
+
+/** End of a session: the rounds at a glance, then play again or pick another game. */
+function Summary({ log, onAgain, onHome }: { log: RoundLog[]; onAgain: () => void; onHome: () => void }) {
+  const s = summarize(log);
+  return (
+    <div class="overlay" role="dialog" aria-modal="true">
+      <div class="dialog summary">
+        <div class="sum-total">
+          <Icon name="star" size={34} />
+          <b>{s.stars}</b>
+          <span>/{s.maxStars}</span>
+        </div>
+        <div class="sum-rounds">
+          {log.map((r, i) => (
+            <span class="sum-round" key={i}>
+              <small>{r.level}</small>
+              <Stars earned={r.stars} size={14} />
+            </span>
+          ))}
+        </div>
+        <div class="sum-facts">
+          <span><Icon name="clock" size={18} /> {fmtDuration(s.ms)}</span>
+          <span>{Math.round(s.accuracy * 100)}% {t("accuracy")}</span>
+          <span class={s.to > s.from ? "up" : s.to < s.from ? "down" : ""}>
+            {t("level")} {s.from}{s.to !== s.from && <> <Icon name={s.to > s.from ? "up" : "down"} size={16} /> {s.to}</>}
+          </span>
+        </div>
+        <div class="sum-actions">
+          <button class="btn" onClick={onHome} aria-label={t("newGame")}>
+            <Icon name="home" /> {t("newGame")}
+          </button>
+          <button class="btn success" autoFocus onClick={onAgain} aria-label={t("playAgain")}>
+            <Icon name="play" /> {t("playAgain")}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

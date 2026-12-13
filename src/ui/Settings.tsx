@@ -6,17 +6,12 @@ import type { Profile } from "../core/types";
 import { GAMES } from "../games/registry";
 import { Icon } from "./Icon";
 import { Avatar } from "./Profiles";
+import { fmtDuration } from "./session";
 
 const gameName = (id: string) => {
   const g = GAMES.find(x => x.id === id);
   return g ? `${g.icon} ${t(g.name)}` : id;
 };
-
-export function fmtDuration(ms: number): string {
-  const min = ms / 60000;
-  if (min < 1) return `${Math.round(ms / 1000)} s`;
-  return min < 10 ? `${min.toFixed(1)} min` : `${Math.round(min)} min`;
-}
 
 const weekLabel = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);

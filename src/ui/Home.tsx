@@ -1,8 +1,9 @@
 import { levelOf } from "../core/adaptive";
 import { t } from "../core/i18n";
+import { CATEGORIES, categoryOf } from "../games/categories";
 import { gamesFor } from "../games/registry";
 import type { Profile } from "../core/types";
-import { LangButton, LevelPips, SoundButton, StarCount } from "./Chrome";
+import { LangButton, SoundButton, StarCount } from "./Chrome";
 import { go } from "./hooks";
 import { Avatar } from "./Profiles";
 
@@ -25,21 +26,30 @@ export function Home({ profile, index, onSwitch }: { profile: Profile; index: nu
         <p class="sub">{t("tagline")}</p>
       </div>
 
-      <div class="game-grid">
-        {gamesFor(profile.band).map(g => {
-          const stats = profile.games[g.id];
-          const level = levelOf(stats?.rating ?? g.start[profile.band], g.maxLevel);
+      <div class="game-groups">
+        {CATEGORIES.map(cat => {
+          const games = gamesFor(profile.band).filter(g => categoryOf(g.id) === cat.id);
+          if (!games.length) return null;
           return (
-            <button key={g.id} class="game-tile" style={{ background: g.tint }} onClick={() => go(`g/${g.id}`)}>
-              <span class="game-icon">{g.icon}</span>
-              <span class="game-name">{t(g.name)}</span>
-              <span class="game-hint">{t(g.hint)}</span>
-              <LevelPips level={level} best={stats?.best ?? level} max={g.maxLevel} />
-            </button>
+            <section class="game-group" key={cat.id}>
+              <h2 class="group-title">{t(cat.title)}</h2>
+              <div class="game-grid">
+                {games.map(g => {
+                  const stats = profile.games[g.id];
+                  const level = levelOf(stats?.rating ?? g.start[profile.band], g.maxLevel);
+                  return (
+                    <button key={g.id} class="game-tile" style={{ background: g.tint }} onClick={() => go(`g/${g.id}`)} title={t(g.hint)}>
+                      <span class="game-icon">{g.icon}</span>
+                      <span class="game-name">{t(g.name)}</span>
+                      <span class="game-level" aria-label={`${t("level")} ${level}`}>{level}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>
-
     </section>
   );
 }

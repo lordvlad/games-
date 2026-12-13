@@ -1,0 +1,59 @@
+/* ---- binero ---- */
+.bin-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.bin-wrap.land { flex-direction: row; }
+
+.bin-info { display: flex; align-items: center; justify-content: center; gap: 12px; height: 48px; }
+.bin-info .pill { gap: 10px; color: var(--ink-soft); }
+.bin-info .time { min-width: 3ch; font-size: 20px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.bin-left b { font-size: 20px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.bin-dots { width: 16px; height: 16px; border-radius: 5px; background: #cfd6ee; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 8px #cfd6ee; }
+
+.bin-board {
+  display: grid; gap: var(--gap); padding: var(--inset); flex: none;
+  border-radius: 20px; background: #ffffffb8; box-shadow: var(--shadow-sm);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.bin-cell {
+  position: relative; display: flex; align-items: center; justify-content: center; padding: 0;
+  width: var(--cell); height: var(--cell); border-radius: 24%;
+  background: #e9edf8; transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+}
+.bin-cell:not(:disabled):active { transform: scale(0.9); }
+.bin-cell:disabled { cursor: default; }
+.bin-cell.given { background: #d8ddef; }
+.bin-cell.tip { background: #fff2cc; }
+.bin-cell.tip::after { content: ""; position: absolute; top: 12%; right: 12%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: var(--gold); }
+.bin-cell.bad { background: #fde3dc; box-shadow: inset 0 0 0 2px #f3a894; }
+.bin-cell.pulse { animation: binpulse 0.6s ease-in-out 2; z-index: 1; }
+.bin-board.won .sym { animation: binwin 0.6s ease-in-out; }
+.bin-board.won .bin-cell { background: #e6f6ec; box-shadow: none; }
+
+/* Two symbols that differ in colour and shape: a filled dark disc and a light ring. */
+.sym { display: block; flex: none; width: 68%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
+.bin-board.dense .sym { width: 78%; }
+.sym.s0 { background: radial-gradient(circle at 35% 30%, #6c76b0, #3f497d); box-shadow: 0 1px 2px rgb(54 64 107 / 0.35); }
+.sym.s1 { background: #fff; box-shadow: inset 0 0 0 calc(var(--cell, 56px) * 0.115) #f0a35e; }
+
+.bin-tools { display: flex; align-items: center; justify-content: center; gap: 12px; height: 64px; }
+.bin-tool {
+  --cell: 56px;
+  width: 60px; height: 60px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-sm); color: var(--ink-soft);
+  transition: transform 0.1s, box-shadow 0.15s, background 0.15s;
+}
+.bin-tool:active { transform: scale(0.94); }
+.bin-tool:disabled { opacity: 0.4; pointer-events: none; }
+.bin-tool.on { background: #fff; box-shadow: 0 0 0 3px var(--accent), var(--shadow-sm); }
+.bin-tool.eye.on { color: var(--accent); }
+.bin-tool.bulb { font-size: 28px; line-height: 1; }
+
+.bin-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100px; flex: none; }
+.bin-wrap.land .bin-info { flex-direction: column; gap: 6px; height: auto; }
+.bin-wrap.land .bin-info .pill { height: 38px; padding: 0 12px; gap: 8px; }
+.bin-wrap.land .bin-info .time, .bin-wrap.land .bin-left b { font-size: 18px; min-width: 0; }
+.bin-wrap.land .bin-tools { display: grid; grid-template-columns: repeat(2, 46px); gap: 6px; height: auto; }
+.bin-wrap.land .bin-tool { --cell: 42px; width: 46px; height: 46px; border-radius: 16px; }
+.bin-wrap.land .bin-tool.bulb { font-size: 24px; }
+
+@keyframes binpulse { 50% { transform: scale(1.2); box-shadow: 0 0 0 4px #f6c45399; } }
+@keyframes binwin { 50% { transform: scale(1.15); } }

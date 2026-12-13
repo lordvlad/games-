@@ -22,6 +22,10 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Labyrinth | 10 (4x3 rooms with wide corridors, up to ~17x13; from level 4 loops give a second route, from level 5 stars must be collected before the goal opens) | rooms, dead-end length, loops, stars; stars from time against par and from steps beyond the shortest tour, by age band |
 | Opposites | 10 (ages 6+: pick the antonym of one word among 2 up to 6 options; adjectives first, nouns from level 4, verbs from level 6; look-alike wrong options from level 7) | options, word tier, parts of speech, wrong-option similarity; 8 words per round, stars from first-try answers (weighs most) and speed against a par that tightens per option; wrong picks are mistakes; English or German words (the in-game EN/DE toggle is shared with Word search) |
 | Odd one out | 10 (3 pictures of far apart categories up to 6 words or turned figures with a mirror image among noise; words from level 5; figures from level 5) | items per question, kind of question, how close the odd one's category is, noise attributes; 8 questions per round, stars from questions right at the first tap (weighs most) and speed; wrong taps are mistakes |
+| Binero | 10 (4x4 with 9 givens up to 12x12 with 38; dark discs and light rings, no three alike in a row, equal counts, no equal lines; one unique solution each) | grid size, givens, and the dearest deduction needed (no-three, counting, lookahead, then uniqueness from level 8); one puzzle per round, paint with a palette brush, rule breaks tinted on levels 1-6 (a switch later), optional hint caps the stars; stars from mistakes (against the unique solution) and speed against a par per level and age band |
+| Number pyramid | 10 (3 rows with sums up to 10, picking one of 3 numbers, up to 6 rows with sums into the hundreds and fewer given bricks; from level 7 difference pyramids, product pyramids and one more tall sum pyramid) | rows, number range, blanks, rule, typing instead of picking; one pyramid per round, any blank in any order, wrong numbers are mistakes and the brick stays open; stars from mistakes and time against a par from blanks, digits, rule and age band |
+| Sudoku | 10 (4x4 with colour dots, each with its own mark inside, then 4x4 and 6x6 with dots for ages 3-5 and digits for the rest, then 9x9 from easy to hard) | grid size, clues (11 of 16 down to 22 of 81), hardest technique needed (naked single, hidden single, locked candidates, naked pair), highlights on/off; one puzzle per round, stars from wrong placements (a wrong symbol is shown for a moment and taken back), hints (1 hint caps at 2 stars, 2+ at 1) and time against a par per empty cell and age band |
+| Word pieces (Bruchstücke) | 10 (ages 6+: join two words of two columns into a new word, 3 pairs up to 8; extra words that fit nothing from level 4, look-alike links from level 6, the second piece on the left from level 7; levels 9-10 chain three columns into words of three pieces) | pairs, extra words, look-alike links, order, linking elements (German), compound tier by age band; stars from mistakes and speed against a par scaled per band; English or German (shared in-game EN/DE toggle) |
 
 ## How adaptation works
 
@@ -77,6 +81,10 @@ Every profile keeps activity counters per **calendar week** (local time, Monday 
 
 Active time comes from a stopwatch in `GameShell` that pauses while the page is hidden. Time on a round that is restarted or left via back counts as time and, past 3 s, as an abandoned round. Games report `{ tries, mistakes, resultMs }` through `onDone(stars, detail)`. Profiles saved before this existed migrate to empty stats on load. No stats screen yet: read the data through `store.active().weeks`.
 
+## Sudoku puzzles
+
+`src/games/sudoku/logic.ts` makes every puzzle: a random full grid (randomised backtracking), then holes are dug in random order and a hole is kept only while a person's technique solver can still finish the puzzle with the level's techniques (naked single, hidden single, locked candidates = pointing and claiming, naked pair; always the easiest one that makes progress). That also proves the solution unique; `generate` double-checks with the exact backtracking solver (`countSolutions`, counted up to 2) and re-rolls unless the clue count and the hardest technique needed fall inside the level's range (`LEVELS`). Levels 1-4 are 4x4 (2x2 boxes), 5-6 are 6x6 (2x3 boxes), 7-10 are 9x9; ratings: levels 1-5 and 7 need naked singles only, 6 and 8 need hidden singles, 9 locked candidates, 10 a naked pair. Clue counts alone do not set the difficulty (full pencil marks make even 24 clues solvable by singles), so the technique is the main axis and the clues the second. Notes (pencil marks) exist on 9x9 only; highlights (row, column, box, same symbol, what a wrong symbol clashes with) start on up to level 8 and off on 9-10, and can be toggled. `bun test` checks unique solutions at every level over many seeds, the clue and technique ranges, solver results on known grids and the star rules. Method background: the usual technique order and the "hardest technique needed" rating used by sudoku sites and the SE rating; no third-party puzzle data is used.
+
 ## Word search vocabulary
 
 `src/games/words/vocab.ts` has English and German lists per part of speech in four tiers: 1 (ages 3-5: short picturable nouns, shown with an emoji), 2 (6-9), 3 (10-15), 4 (16+). The age band sets a vocabulary floor (tiny 1, kid 2, teen 3, adult 3) that holds at every level, so a teenager never gets "cat"; tiers reach up one more step from level 5, and lists relax step by step if a length range runs out. Older bands also get a larger minimum grid (5/6/8/8). The level table follows puzzle-maker and teacher guidance (no formal norms exist): pre-K 5x5 across only, 6-8 year olds across/down on about 10x10, diagonals from 7-8, backward words from about 10, grid size as the main difficulty dial. Teens, adults and anyone from level 6 can switch the word language (EN/DE, saved per profile) in the game; younger players get words in the UI language. Letters are a-z plus ä ö ü, no ß. Add words to the lists in `vocab.ts`; the tests check letters, duplicates and minimum counts per tier.
@@ -88,6 +96,19 @@ Change and Shopping share `src/games/money.ts`: amounts are whole cents, the cur
 ## Labyrinth
 
 `src/games/maze/logic.ts` generates every maze procedurally (no data, no third-party material): a growing-tree carver where `bias` is the chance to extend the newest room (long winding dead ends, like a recursive backtracker) versus any room (many short stubs, like Prim), then a double sweep picks start and goal as the two ends of the longest corridor. Loops open walls whose rooms are far apart through the maze and whose cycle crosses the solution, so there really are two routes; stars sit off every shortest route, dead ends first. The grid shape follows the board (a portrait phone gets the maze turned 90 degrees). The pen is a point on the corridor centre lines, so walls stop it instead of failing the round, and a lifted pen can be grabbed again where it stopped. Stars: time against par (looking time plus ~0.45 s per room of the shortest tour, scaled 3x/1.8x/1.2x/1x for ages 3-5/6-9/10-15/16+) times an efficiency factor for steps beyond the shortest tour; tries are 1 plus detours (turning back) and wall bumps, mistakes the detours and bumps.
+
+## Word pieces
+
+A sheet is a page of the puzzle book "Bruchstücke": words in two columns (three at levels 9-10), join a left word with a right word so that a new word appears (BRIEF + KASTEN = Briefkasten). Drag from one card to the other or tap one and then the other; a good link stays drawn in a soft colour and the new word shows below, a wrong one shakes and counts as a mistake, tapping a joined card loosens it again. Short windows (a phone held sideways) move the formed words into the scrolling sheet.
+
+`src/games/wordsplit/data-en.ts` and `data-de.ts` hold the compounds, written by hand (no third-party data), in tiers like the word search: 2 (6-9), 3 (10-15), 4 (16+); about 100-150 pairs and 20-25 chains of three per language and tier set. `a+b` is "ab", `a+b+c` a chain. Bands use floor/ceiling 2-3 (kid) and 3-4 (teen, adult); levels reach up one tier from level 4 and two from level 7.
+
+- **Validity lookup, not the intended pairing:** two cards fit when the dataset has their compound in either order (`joinWords`; Haus + Tür and Tür + Haus both work, the finished word shown is the dataset's). Sheets are built so that a complete assignment exists. Levels 1-5 have no other valid link at all (checked against the dataset); from level 6 some left words also make a word with a second right word (a look-alike). Those are fine to link, but if the choice leaves another word without any partner (`completable` runs a matching) it counts as one mistake, the cards turn amber and a hint says to tap a joined card to undo.
+- **Extra words** (levels 4+) sit in the right column and make no word with anything on the left.
+- **German linking elements** are part of the join, never of a card: `arbeit/s+zimmer` shows the plain cards ARBEIT and ZIMMER and the finished word "Arbeitszimmer" with the -s- coloured; `schule/-e+hof` drops the e (Schulhof); `sonne/n+blume`, `hund/e+hütte`, `friede/ns+taube`. The linked or cut forms (`arbeits`, `schul`) are no cards and no words (`joinWords("de","arbeits","zimmer")` is null). From level 4 sheets contain 1-3 such compounds.
+- Cards are shown in capitals by CSS, so German `ß` becomes SS on screen only; the data keeps real spelling (`fuß`). Pieces are lower case; finished German words are shown with their capital.
+- **Chains** (levels 9-10): a link is accepted when it belongs to some chain of three; once the middle word is tied to one neighbour, the other link must close exactly that chain. `bun test` checks that no sheet has a link that belongs to two chains and that every sheet can be finished.
+- Stars: mistakes weigh `0.34 / sqrt(pairs / 3)` each (a stranded word counts like a wrong word) and speed against a par of about 2.4 s per pair (4 s per chain) plus 3 s, times 1.6 / 1.2 / 1 for the bands 6-9, 10-15, 16+.
 
 ## Opposites word list
 
@@ -109,6 +130,48 @@ Wrong options must never be a second valid answer. Every word is excluded from s
 | 7-8 | 4-5 | abstract word groups (colours, feelings, verbs, materials, units), figures that differ in fill or its orientation, or in the number of dots |
 | 9-10 | 5-6 | sibling words (synonyms vs antonyms, positive vs negative feelings), turned figures with a mirror image or another fill among colour/outline/size noise |
 
+## Binero
+
+`src/games/binero/logic.ts` (Binero / Binairo / Takuzu, no third-party data): fill the grid with dark discs and light rings so that no more than two alike touch in a row or column, every row and column has as many discs as rings, and no two rows and no two columns are equal. Symbols differ in colour and shape (filled vs hollow), so colour blindness is no obstacle. Puzzles are generated: a random complete grid (rows drawn from the table of balanced, triple-free lines, checked against the columns), then cells are emptied in random order for as long as the rest can still be solved by a *person-style* solver without guessing; `solutions()` (propagation over all lines plus branching, counting up to 2) double-checks that exactly one solution is left, and `bun test` repeats that over 30 seeds per level, against a brute-force solver on small boards. The solver rates a puzzle by the dearest technique it needed: 1 no three alike (pairs and gaps), 2 counting (a line with all its n/2 of one symbol), 3 lookahead (list every way to finish one line, keep what they share), 4 uniqueness (ways that would copy a finished line are crossed out too; this is where the "no equal lines" rule is used as a deduction). The generator accepts a level's puzzle only if it needs at least the level's floor and at most its ceiling.
+
+| Level | Grid | Givens (empty) | Technique needed |
+|---|---|---|---|
+| 1 | 4x4 | 9 (7) | no three alike only |
+| 2 | 4x4 | 6 (10) | up to counting |
+| 3 | 6x6 | 16 (20) | up to counting |
+| 4 | 6x6 | 12 (24) | counting, lookahead |
+| 5 | 8x8 | 26 (38) | counting, lookahead |
+| 6 | 8x8 | 20 (44) | lookahead |
+| 7 | 10x10 | 34 (66) | lookahead |
+| 8 | 10x10 | 28 (72) | uniqueness |
+| 9 | 12x12 | 50 (94) | uniqueness |
+| 10 | 12x12 | 38 (106) | uniqueness |
+
+Touch scheme: a palette below the board holds the two symbols (the chosen one is the brush); a tap on a cell paints it, a tap on a cell that already holds the brush's symbol clears it. Cycling empty, disc, ring on every tap was rejected because passing through the wrong symbol would count as a mistake. Given cells and hint cells are fixed. Rule breaks (three alike, too many of a symbol in a line, two equal finished lines) are tinted as they appear on levels 1-6; from level 7 they are off and an eye button switches them on (a full board that is wrong always shows them). A placement that differs from the unique solution is a mistake, silently: the board only ever says which rules are broken, never which cell is wrong. The bulb fills the first cell a person could deduce from the correct cells on the board (wrong cells count as empty); one or two hints cap the round at two stars, more at one. Stars: mistakes weigh more on small boards (`1 / (1 + mistakes / (2 + empty / 16))`), time counts only beyond a par of `(4 + empty * (1.2 + 0.15 * level))` seconds scaled per age band (3 / 1.8 / 1.2 / 1), down to a factor 0.5 at three times par. Grid cells stay near 28 px on a 390 px wide phone at 12x12 (the gaps shrink, not the cells).
+
+## Number pyramid
+
+`src/games/pyramid/logic.ts` (Zahlenmauer, no third-party data; level steps follow German primary-school practice: 3 rows to 10/20 in year 1, 4 rows to 100 in year 3, 5 rows to 1000): a brick is the sum of the two bricks under it. Puzzles are generated from a random complete pyramid whose bottom neighbours differ, then bricks are hidden one at a time in a random (or bottom-first, or apex-first) order and a hiding is kept only if the rest can still be **worked out by deduction** (`deduce`): starting from the shown bricks, any triple "brick + its two supports" with two members known (or narrowed to a few candidates, which is how difference pyramids need a second look) tells the third. If every brick ends with one candidate the solution is unique among whole numbers >= 0 and every blank is a step-by-step deduction, never a guess. `bun test` cross-checks this against an independent brute force over all bottom rows, the rank of the shown bricks for sum pyramids, and a random soundness test.
+
+| Level | Rows | Rule | Largest brick | Blanks |
+|---|---|---|---|---|
+| 1 | 3 | sum, bottom row shown, pick of 3 | 10 | 3 |
+| 2 | 3 | sum, pick of 3 | 20 | 3 |
+| 3 | 4 | sum | 40 | 4-5 |
+| 4 | 4 | sum | 100 | 5-6 |
+| 5 | 5 | sum | 200 | 7-9 |
+| 6 | 5 | sum, apex shown, bottom row mostly hidden | 300 | 8-10 |
+| 7 | 4 | difference (sign-free) | 40 | 5-6 |
+| 8 | 4 | product, factors 2-4 | 2500 | 4-6 |
+| 9 | 5 | difference | 50 | 6-9 |
+| 10 | 6 | sum | 999 | 11-15 |
+
+A pyramid with n bottom bricks needs at least n shown bricks (the generator takes what it can get). The first blank is selected; a correct number moves to the next blank (bottom row first, then up), a tap picks any other blank. Levels 1-2 offer three numbers to tap, later levels a keypad (the keyboard works too). The player's own numbers are drawn in a handwriting face on pale paper so they differ from the printed givens.
+
 ## Settings (grown-ups)
 
 The player picker (reached from the avatar on the home screen) carries the download and donate buttons and a gear that opens the settings after the same multiplication question the donate heart uses (`src/ui/Gate.tsx`). Settings lists every profile with: week-to-week stats (time, rounds, stars, accuracy, days played, newest first with the per-game split of an opened week), rename, reset (clears levels, stars and stats; keeps name, avatar, age group and word language) and delete; reset and delete need a second tap. The home screen itself no longer shows the download or donate buttons.
+
+## Sessions and home screen
+
+Every game runs as a short session: six rounds by default (fewer where one round already holds several questions or is long; see `src/ui/session.ts`), with dots in the footer for progress, then a summary (stars out of the maximum, each round's level and stars, total time, accuracy, level journey) where the player plays again or goes back to pick another game. Restarting a board does not use up a round. The home screen groups the games by category (`src/games/categories.ts`: memory and attention, logic and puzzles, words, numbers and money) in small tiles, three across on a phone and more on a tablet, each with the player's current level in the corner.

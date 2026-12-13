@@ -1,0 +1,62 @@
+/* ---- number pyramid ---- */
+.pyr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 2vmin, 18px); }
+.pyr-area { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; }
+.pyr-svg {
+  position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; max-width: 720px; max-height: 720px; display: block; overflow: visible;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+
+.pill.rule { padding: 0 12px; color: var(--ink-soft); }
+.rb { fill: #fff; stroke: #c4cdee; stroke-width: 0.08; }
+.rb.top { fill: #fff3c9; stroke: #f0d57c; }
+.rs { fill: var(--ink); font-size: 0.95px; font-weight: 800; text-anchor: middle; dominant-baseline: central; font-family: system-ui, sans-serif; }
+
+/* bricks: given numbers are printed, the player's own are written by hand */
+.brick .shadow { fill: #5462a0; opacity: 0.16; stroke: none; }
+.brick .face { fill: #fff; stroke: #c4cdee; stroke-width: 0.045; transition: fill 0.25s, stroke 0.25s; }
+.brick text { text-anchor: middle; dominant-baseline: central; pointer-events: none; font-variant-numeric: tabular-nums; }
+.brick.given text { fill: var(--ink); font-weight: 800; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.brick.blank { cursor: pointer; }
+.brick.blank .face { fill: #f1f4ff; stroke: #a9b9ee; stroke-dasharray: 0.12 0.1; }
+.brick.mine .face { fill: #fffbe8; stroke: #ecd98f; }
+.brick.blank text, .brick.mine text {
+  fill: #3f68c9; font-weight: 500;
+  font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", "Marker Felt", "Noto Sans Display", cursive;
+}
+.brick.blank text.unk { fill: #a9b9ee; }
+.brick.sel .face { fill: #fff; stroke: var(--accent); stroke-width: 0.085; stroke-dasharray: none; animation: pyrglow 1.5s ease-in-out infinite; }
+.brick .caret { fill: var(--accent); stroke: none; animation: pyrcaret 1s steps(1) infinite; }
+.brick.wrong { transform-box: fill-box; transform-origin: center; animation: pyrshake 0.4s; }
+.brick.wrong .face { fill: #fdeee9; stroke: var(--warn); transition: none; }
+.pyr-svg.won .brick .face { fill: #d9f2e2; stroke: var(--good); }
+.pyr-svg.won .brick { transform-box: fill-box; transform-origin: center; animation: pyrhop 0.55s ease-in-out 2; }
+@keyframes pyrglow { 50% { stroke-opacity: 0.45; } }
+@keyframes pyrcaret { 50% { opacity: 0; } }
+@keyframes pyrshake { 25% { transform: translateX(-0.06px); } 75% { transform: translateX(0.06px); } }
+@keyframes pyrhop { 50% { transform: translateY(-0.12px); } }
+
+/* keypad and suggestions */
+.pyr-pad { display: grid; gap: 8px; align-self: center; width: min(100%, 420px); flex: none; }
+.pyr-pad.keys { grid-template-columns: repeat(6, 1fr); }
+.pyr-pad.keys .btn { min-height: 52px; min-width: 0; padding: 0; font-size: 24px; font-weight: 700; border-radius: 18px; }
+.pyr-pad.opts { grid-template-columns: repeat(3, 1fr); width: min(100%, 360px); }
+.pyr-pad.opts .btn { min-height: 68px; min-width: 0; padding: 0; font-size: 32px; font-weight: 700; border-radius: 22px; font-variant-numeric: tabular-nums; }
+
+@media (orientation: landscape) {
+  /* Pyramid on the left over the full height, clock + keys stacked in a column on the right. */
+  .pyr { display: grid; grid-template-columns: minmax(0, 1fr) min(38%, 250px); grid-template-rows: auto minmax(0, 1fr); column-gap: clamp(12px, 3vmin, 28px); align-items: start; }
+  .pyr > .clock { grid-column: 2; grid-row: 1; gap: 6px; }
+  .pyr > .clock .pill { padding: 0 10px; gap: 6px; }
+  .pyr > .clock .star svg { width: 20px; height: 20px; }
+  .pyr > .pyr-area { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; height: 100%; }
+  .pyr > .pyr-pad { grid-column: 2; grid-row: 2; width: 100%; align-self: center; }
+  .pyr-pad.keys, .pyr-pad.opts { grid-template-columns: repeat(3, 1fr); }
+  .pyr-pad.keys .btn { min-height: 46px; }
+  .pyr-pad.opts { grid-template-columns: 1fr; }
+  .pyr-pad.opts .btn { min-height: 60px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .pyr-pad.keys { gap: 5px; }
+  .pyr-pad.keys .btn { min-height: 38px; font-size: 21px; }
+  .pyr > .clock .pill { height: 40px; }
+}

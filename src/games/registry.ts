@@ -22,6 +22,14 @@ import { Opposites } from "./opposites/Opposites";
 import * as opposites from "./opposites/logic";
 import { OddOne } from "./oddone/OddOne";
 import * as oddone from "./oddone/logic";
+import { Binero } from "./binero/Binero";
+import * as binero from "./binero/logic";
+import { Pyramid } from "./pyramid/Pyramid";
+import * as pyramid from "./pyramid/logic";
+import { Sudoku } from "./sudoku/Sudoku";
+import * as sudoku from "./sudoku/logic";
+import { Wordsplit } from "./wordsplit/Wordsplit";
+import * as wordsplit from "./wordsplit/logic";
 
 /** A game in the library. Add one entry here to get a tile on the home screen and per-profile adaptive difficulty. */
 export interface GameDef {
@@ -140,6 +148,47 @@ export const GAMES: GameDef[] = [
     maxLevel: oddone.MAX_LEVEL,
     start: oddone.START_LEVELS,
     Component: OddOne,
+  },
+  {
+    id: binero.GAME_ID,
+    name: "binero",
+    hint: "bineroHint",
+    icon: "⚫",
+    tint: "#e6e9f3",
+    maxLevel: binero.MAX_LEVEL,
+    start: binero.START_LEVELS,
+    Component: Binero,
+  },
+  {
+    id: pyramid.GAME_ID,
+    name: "pyramid",
+    hint: "pyramidHint",
+    icon: "🔺",
+    tint: "#fde7ef",
+    maxLevel: pyramid.MAX_LEVEL,
+    start: pyramid.START_LEVELS,
+    Component: Pyramid,
+  },
+  {
+    id: sudoku.GAME_ID,
+    name: "sudoku",
+    hint: "sudokuHint",
+    icon: "🧩",
+    tint: "#e8f0dc",
+    maxLevel: sudoku.MAX_LEVEL,
+    start: sudoku.START_LEVELS,
+    Component: Sudoku,
+  },
+  {
+    id: wordsplit.GAME_ID,
+    name: "wordsplit",
+    hint: "wordsplitHint",
+    icon: "✂️",
+    tint: "#e6f3fb",
+    minBand: "kid",
+    maxLevel: wordsplit.MAX_LEVEL,
+    start: wordsplit.START_LEVELS,
+    Component: Wordsplit,
   },
 ];
 
