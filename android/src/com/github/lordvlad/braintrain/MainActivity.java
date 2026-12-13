@@ -19,6 +19,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -50,13 +51,17 @@ public class MainActivity extends Activity {
             });
             web.setHapticFeedbackEnabled(false);
         }
-        setContentView(web);
+        // The WebView sits in a frame: a WebView ignores its own padding when drawing the page, so the system-bar insets go on the frame.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(android.graphics.Color.parseColor("#eaf1ff"));
+        root.addView(web);
+        setContentView(root);
         // Targeting API 35+ (required by Google Play) makes Android draw edge-to-edge: keep the page out from under the status/navigation
-        // bars and the cutout. Not needed when the bars are hidden (IMMERSIVE): the page then fills the screen.
+        // bars, the cutout and the keyboard. Not needed when the bars are hidden (IMMERSIVE): the page then fills the screen.
         if (!IMMERSIVE && Build.VERSION.SDK_INT >= 35 && getApplicationInfo().targetSdkVersion >= 35) {
-            web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                    android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                     v.setPadding(i.left, i.top, i.right, i.bottom);
                     return WindowInsets.CONSUMED;
                 }
