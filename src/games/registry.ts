@@ -34,6 +34,8 @@ import { Dice } from "./dice/Dice";
 import * as dice from "./dice/logic";
 import { NumPath } from "./numpath/NumPath";
 import * as numpath from "./numpath/logic";
+import { Friends } from "./friends/Friends";
+import * as friends from "./friends/logic";
 
 /** A game in the library. Add one entry here to get a tile on the home screen and per-profile adaptive difficulty. */
 export interface GameDef {
@@ -213,6 +215,16 @@ export const GAMES: GameDef[] = [
     maxLevel: numpath.MAX_LEVEL,
     start: numpath.START_LEVELS,
     Component: NumPath,
+  },
+  {
+    id: friends.GAME_ID,
+    name: "friends",
+    hint: "friendsHint",
+    icon: "🐾",
+    tint: "#e6f4e1",
+    maxLevel: friends.MAX_LEVEL,
+    start: friends.START_LEVELS,
+    Component: Friends,
   },
 ];
 

@@ -1,0 +1,47 @@
+/* ---- maze friends ---- */
+.fr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.5vmin, 14px); }
+.fr-panel { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 0 4px; }
+.fr-board { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+
+.fr-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.fr-chip { --c: #ccc; position: relative; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 3px var(--c), var(--shadow-sm); font-size: 20px; line-height: 1; font-family: system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; transition: background 0.3s, transform 0.3s; }
+.fr-chip.on { background: color-mix(in srgb, var(--c) 55%, #fff); transform: scale(0.9); }
+.fr-chip.on::after { content: "✓"; position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--good); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+.fr-tools { display: inline-flex; align-items: center; gap: 10px; }
+.fr-tip { font-size: 22px; line-height: 1; }
+.fr-tip:disabled { opacity: 0.4; }
+
+.fr-svg { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; display: block; overflow: visible; }
+.fr-field { fill: #ffffffc8; stroke: #d6dff0; stroke-width: 0.03; }
+.fr-dot { fill: #eaf0fb; transition: fill 0.25s; pointer-events: none; }
+.fr-path { fill: none; stroke-width: 0.46; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.8; pointer-events: none; transition: stroke-opacity 0.3s; }
+.fr-path.joined { stroke-opacity: 1; }
+.fr-svg.solved .fr-path { animation: frwave 0.9s ease-in-out; }
+.fr-svg.gap .fr-dot.empty { animation: frgap 0.7s ease-in-out 2; }
+.fr-flash { fill: none; stroke: var(--gold); stroke-width: 0.07; transform-box: fill-box; transform-origin: center; animation: frpulse 0.7s ease-in-out infinite; pointer-events: none; }
+
+.fr-friend { pointer-events: none; transform-box: fill-box; transform-origin: center; }
+.fr-disc { fill: #fff; }
+.fr-tint { fill-opacity: 0.22; stroke-width: 0.09; stroke-opacity: 0.95; transition: fill-opacity 0.3s; }
+.fr-friend.joined .fr-tint { fill-opacity: 0.6; }
+.fr-friend.pop { animation: frpop 0.5s ease-out; }
+.fr-emoji { text-anchor: middle; dominant-baseline: central; font-family: system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; pointer-events: none; }
+.fr-svg.solved .fr-friend { animation: frhop 0.5s ease-in-out 2; }
+
+@keyframes frpop { 40% { transform: scale(1.28); } }
+@keyframes frhop { 50% { transform: translateY(-0.12px); } }
+@keyframes frpulse { 50% { transform: scale(1.2); opacity: 0.45; } }
+@keyframes frgap { 50% { fill: #fbd9d0; } }
+@keyframes frwave { 50% { stroke-width: 0.56; } }
+
+@media (orientation: landscape) {
+  /* Board on the left over the full height; friends, stars and hint stacked on the right. */
+  .fr { display: grid; grid-template-columns: minmax(0, 1fr) min(34%, 230px); grid-template-rows: minmax(0, 1fr); column-gap: clamp(12px, 3vmin, 28px); }
+  .fr-board { grid-column: 1; grid-row: 1; }
+  .fr-panel { grid-column: 2; grid-row: 1; flex-direction: column; justify-content: center; align-items: center; gap: clamp(10px, 3vmin, 24px); }
+  .fr-chips { justify-content: center; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .fr-chip { width: 30px; height: 30px; font-size: 17px; }
+  .fr-tools .btn.round { width: 40px; height: 40px; min-height: 0; min-width: 0; }
+}

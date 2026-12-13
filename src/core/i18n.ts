@@ -115,6 +115,10 @@ const en = {
   numpathTip: "Hint",
   numpathNext: "Next number",
   numpathBoard: "Network of numbers",
+  friends: "Maze friends",
+  friendsHint: "Bring each pair of friends together",
+  friendsTip: "Hint",
+  friendsBoard: "Grid with friends to connect",
 };
 const de: typeof en = {
   app: "Brain Train",
@@ -233,6 +237,10 @@ const de: typeof en = {
   numpathTip: "Tipp",
   numpathNext: "Nächste Zahl",
   numpathBoard: "Netz aus Zahlen",
+  friends: "Freunde verbinden",
+  friendsHint: "Führe jedes Freundespaar zusammen",
+  friendsTip: "Tipp",
+  friendsBoard: "Feld mit Freunden zum Verbinden",
 };
 
 export type Key = keyof typeof en;
