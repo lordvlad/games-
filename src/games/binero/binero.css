@@ -20,7 +20,8 @@
 }
 .bin-cell:not(:disabled):active { transform: scale(0.9); }
 .bin-cell:disabled { cursor: default; }
-.bin-cell.given { background: #d8ddef; }
+.bin-cell.given { background: #c6cad6; box-shadow: inset 0 0 0 1px #b4b9c8; }
+.bin-cell.given .sym { opacity: 0.88; }
 .bin-cell.tip { background: #fff2cc; }
 .bin-cell.tip::after { content: ""; position: absolute; top: 12%; right: 12%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: var(--gold); }
 .bin-cell.bad { background: #fde3dc; box-shadow: inset 0 0 0 2px #f3a894; }

@@ -18,12 +18,14 @@ const INFO_H = 48;
 const TOOLS_H = 64;
 const SIDE_W = 96;
 const GAP = 14;
+/** A wrong symbol that stays this long on its cell counts as a mistake. */
+const SETTLE_MS = 900;
 
 /**
- * One Binero puzzle. Pick a brush (dark disc or light ring) and tap cells to paint them; tapping a cell that already holds the
- * brush's symbol clears it. Given cells and revealed hints are fixed. Rule breaks (three alike in a row, too many of a symbol in a
- * line, two equal lines) are tinted as they appear - always on the early levels, a switch on the later ones. Every placement that
- * differs from the unique solution is a mistake (silently: the board never says which cell is wrong, only which rules are broken).
+ * One Binero puzzle. Tapping a cell cycles it: empty, dark disc, light ring, empty. Given cells (grey) and revealed hints are fixed. Rule breaks (three alike in a row, too many of a symbol in a
+ * line, two equal lines) are tinted as they appear - always on the early levels, a switch on the later ones. A symbol that differs
+ * from the unique solution is a mistake once it has stayed on the cell for a moment (cycling past the wrong symbol on the way to the
+ * right one does not count); the board never says which cell is wrong, only which rules are broken.
  * One or two hints cap the round at two stars, more at one.
  */
 function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (stars: StarRating, detail?: RoundDetail) => void }) {
@@ -34,7 +36,6 @@ function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (s
   const par = useMemo(() => parSeconds(cfg.level, open, band), [cfg, open, band]);
 
   const [grid, setGrid] = useState<Grid>(puzzle.grid);
-  const [brush, setBrush] = useState<0 | 1>(0);
   const [marks, setMarks] = useState(cfg.marks);
   const [revealed, setRevealed] = useState<number[]>([]);
   const [pulse, setPulse] = useState(-1);
@@ -42,6 +43,9 @@ function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (s
   const [elapsed, setElapsed] = useState(0);
 
   const g = useRef({ start: now(), tries: 0, mistakes: 0, hints: 0, over: false });
+  const gridRef = useRef<Grid>(puzzle.grid);
+  /** Pending "this symbol stayed" checks, per cell. */
+  const settle = useRef<Map<number, number>>(new Map());
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => void timers.current.push(window.setTimeout(fn, ms));
   useEffect(() => {
@@ -49,6 +53,7 @@ function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (s
     return () => {
       clearInterval(tick);
       timers.current.forEach(clearTimeout);
+      settle.current.forEach(clearTimeout);
     };
   }, []);
 
@@ -65,15 +70,27 @@ function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (s
   const place = (c: number) => {
     const s = g.current;
     if (s.over || puzzle.grid[c] >= 0 || revealed.includes(c)) return;
-    const v = grid[c] === brush ? EMPTY : brush;
+    const v = grid[c] < 0 ? 0 : grid[c] === 0 ? 1 : EMPTY;
+    clearTimeout(settle.current.get(c));
+    settle.current.delete(c);
     if (v !== EMPTY) {
       s.tries++;
-      if (v !== solution[c]) s.mistakes++;
+      if (v !== solution[c]) {
+        // a wrong symbol only counts once it is left standing: the next tap may just be passing through it
+        settle.current.set(
+          c,
+          window.setTimeout(() => {
+            settle.current.delete(c);
+            if (gridRef.current[c] === v && !g.current.over) g.current.mistakes++;
+          }, SETTLE_MS),
+        );
+      }
     }
     sound.tap();
     buzz(6);
     const next = grid.slice();
     next[c] = v;
+    gridRef.current = next;
     setGrid(next);
     if (isSolved(next, n)) finish();
   };
@@ -86,6 +103,9 @@ function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (s
     s.hints++;
     const next = grid.slice();
     next[c] = solution[c];
+    clearTimeout(settle.current.get(c));
+    settle.current.delete(c);
+    gridRef.current = next;
     setGrid(next);
     setRevealed([...revealed, c]);
     setPulse(c);
@@ -123,11 +143,6 @@ function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (s
 
   const tools = (
     <div class="bin-tools">
-      {([0, 1] as const).map(v => (
-        <button key={v} class={`bin-tool ${brush === v ? "on" : ""}`} onClick={() => setBrush(v)} aria-pressed={brush === v} aria-label={t(v === 0 ? "bineroDark" : "bineroLight")}>
-          <i class={`sym s${v}`} />
-        </button>
-      ))}
       <button class="bin-tool bulb" onClick={tip} disabled={done} aria-label={t("bineroTip")} title={t("bineroTip")}>
         <span aria-hidden="true">💡</span>
       </button>
@@ -154,7 +169,7 @@ function Round({ cfg, band, onDone }: { cfg: BineroLevel; band: Band; onDone: (s
               const fixed = puzzle.grid[c] >= 0 || revealed.includes(c);
               const cls = `bin-cell ${puzzle.grid[c] >= 0 ? "given" : ""} ${revealed.includes(c) ? "tip" : ""} ${bad?.[c] ? "bad" : ""} ${pulse === c ? "pulse" : ""}`;
               return (
-                <button key={c} class={cls} onClick={() => place(c)} disabled={fixed || done} aria-label={label(c)}>
+                <button key={c} class={cls} onClick={() => place(c)} disabled={fixed || done} aria-disabled={fixed || done} aria-label={label(c)}>
                   {v >= 0 && <i class={`sym s${v}`} />}
                 </button>
               );
