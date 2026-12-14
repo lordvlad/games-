@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { levelOf, type Stars as StarRating, type StartLevels } from "../core/adaptive";
+import { levelOf, THREES_TO_LEVEL_UP, threesOf, type Stars as StarRating, type StartLevels } from "../core/adaptive";
 import { t } from "../core/i18n";
 import { sound } from "../core/sound";
 import { store } from "../core/store";
@@ -39,6 +39,8 @@ export function GameShell({ profile, game, children }: { profile: Profile; game:
   const [round, setRound] = useState({ id: 0, level: current });
   const [result, setResult] = useState<Result | null>(null);
   const total = roundsFor(game.id, game.rounds);
+  /** 3-star rounds collected towards the next level (profile is already updated when the dialog shows). */
+  const threes = threesOf(profile.games[game.id]?.rating ?? startRating, game.maxLevel);
   const [log, setLog] = useState<RoundLog[]>([]);
 
   const watch = useStopwatch();
@@ -94,10 +96,16 @@ export function GameShell({ profile, game, children }: { profile: Profile; game:
         <div class="overlay" role="dialog" aria-modal="true">
           <div class="dialog">
             <Stars earned={result.stars} pop />
-            {result.to !== result.from && (
+            {result.to !== result.from ? (
               <span class={`delta ${result.to > result.from ? "up" : "down"}`} aria-label={`${t("level")} ${result.to}`}>
                 <Icon name={result.to > result.from ? "up" : "down"} size={22} />
                 <b>{result.to}</b>
+              </span>
+            ) : (
+              <span class="climb" role="img" aria-label={`${threes}/${THREES_TO_LEVEL_UP}`}>
+                {Array.from({ length: THREES_TO_LEVEL_UP }, (_, i) => (
+                  <i key={i} class={i < threes ? "on" : ""} />
+                ))}
               </span>
             )}
             <button class="btn success round huge" autoFocus onClick={() => { sound.tap(); deal(result.to); }} aria-label={t("next")} title={t("next")}>

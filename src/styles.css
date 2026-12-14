@@ -356,3 +356,7 @@ input { user-select: text; -webkit-user-select: text; }
   .topbar .btn.round { width: 42px; height: 42px; }
   .topbar .pill { height: 42px; }
 }
+
+.climb { display: inline-flex; gap: 8px; align-items: center; }
+.climb i { width: 14px; height: 14px; border-radius: 50%; background: #e3e7f5; }
+.climb i.on { background: var(--gold); }

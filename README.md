@@ -32,7 +32,7 @@ English and German. The UI follows the browser language on first launch; the EN/
 
 ## How adaptation works
 
-Each profile keeps a `rating` per game. A round scores 1-3 stars from its efficiency; 3 stars = +1 level, 2 = +0.5, 1 = -0.75. `floor(rating)` is the next level, so players settle where they win most rounds but still have to think. The age band chosen when creating a profile (3-5, 6-9, 10-15, 16+) only sets the starting level and pacing. See `src/core/adaptive.ts`.
+Each profile keeps a `rating` per game: `level + threes / 3`, where the fraction counts 3-star rounds collected at the current level. A level is left upwards only after three 3-star rounds there; 2 stars change nothing, 1 star takes one collected round back, and with none collected drops a level (landing one 3-star round short of climbing again). The result dialog shows the three collection dots. The age band chosen when creating a profile (3-5, 6-9, 10-15, 16+) only sets the starting level and pacing. See `src/core/adaptive.ts`.
 
 ## Adding a game
 

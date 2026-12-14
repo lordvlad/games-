@@ -3,15 +3,30 @@ import { levelOf, nextRating, starsFor } from "../src/core/adaptive";
 import { bestFit, buildDeck, LEVELS, MAX_LEVEL } from "../src/games/memory/logic";
 import { POOLS } from "../src/games/symbols";
 
-test("rating climbs on clean rounds, drops on struggles, stays within bounds", () => {
+test("a level is only left upwards after three 3-star rounds; 2 stars hold; 1 star takes one back, then drops a level", () => {
+  const step = (r: number, ...stars: (1 | 2 | 3)[]) => stars.reduce((x, s) => nextRating(x, s, 10), r);
+  expect(levelOf(step(3, 3, 3), 10)).toBe(3);
+  expect(levelOf(step(3, 3, 3, 3), 10)).toBe(4);
+  expect(levelOf(step(3, 3, 2, 3, 2, 3), 10)).toBe(4); // 2 stars neither count nor reset
+  expect(levelOf(step(3, 2, 2, 2, 2), 10)).toBe(3);
+  // lucky streak is undone by a struggle before it pays off
+  expect(levelOf(step(3, 3, 3, 1, 3), 10)).toBe(3);
+  // at no collected threes a struggle drops a level, landing one short of climbing back
+  const dropped = step(4, 1);
+  expect(levelOf(dropped, 10)).toBe(3);
+  expect(levelOf(nextRating(dropped, 3, 10), 10)).toBe(4);
+  // after climbing, the count starts again
+  expect(levelOf(step(3, 3, 3, 3, 3, 3), 10)).toBe(4);
+  expect(levelOf(step(3, 3, 3, 3, 3, 3, 3), 10)).toBe(5);
+});
+
+test("rating stays within bounds at both ends", () => {
   let r = 1;
-  for (let i = 0; i < 20; i++) r = nextRating(r, 3, 10);
+  for (let i = 0; i < 60; i++) r = nextRating(r, 3, 10);
   expect(levelOf(r, 10)).toBe(10);
-  for (let i = 0; i < 40; i++) r = nextRating(r, 1, 10);
-  expect(levelOf(r, 10)).toBe(1);
-  // two decent rounds earn one level; one struggle after a level-up costs it back
-  expect(levelOf(nextRating(nextRating(3, 2, 10), 2, 10), 10)).toBe(4);
-  expect(levelOf(nextRating(4, 1, 10), 10)).toBe(3);
+  expect(r).toBeLessThan(11);
+  for (let i = 0; i < 80; i++) r = nextRating(r, 1, 10);
+  expect(r).toBe(1);
 });
 
 test("star thresholds", () => {
