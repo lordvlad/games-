@@ -19,7 +19,7 @@ const TOOLS_H = 64;
 const SIDE_W = 96;
 const GAP = 14;
 /** A wrong symbol that stays this long on its cell counts as a mistake. */
-const SETTLE_MS = 900;
+const SETTLE_MS = 1200;
 
 /**
  * One Binero puzzle. Tapping a cell cycles it: empty, dark disc, light ring, empty. Given cells (grey) and revealed hints are fixed. Rule breaks (three alike in a row, too many of a symbol in a
