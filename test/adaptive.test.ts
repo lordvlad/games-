@@ -89,3 +89,34 @@ test("pairs: par grows with table size and age-band pace; stars follow time", ()
   const par = parSeconds(PAIR_LEVELS[3], "kid");
   expect([starsForTime(PAIR_LEVELS[3], "kid", par), starsForTime(PAIR_LEVELS[3], "kid", par * 1.8), starsForTime(PAIR_LEVELS[3], "kid", par * 4)]).toEqual([3, 2, 1]);
 });
+
+import { buildTokens as pairTokens, driftRadius, MAX_LEVEL as PAIRS_MAX, TABLE_FILL } from "../src/games/pairs/logic";
+
+test("pairs: the moving tiers move what they say, level by level, and get harder", () => {
+  expect(PAIRS_MAX).toBe(16);
+  const eff = (l: number) => PAIR_LEVELS[l - 1];
+  expect([11, 12, 13, 14, 15, 16].map(l => [!!eff(l).spin, !!eff(l).blink, !!eff(l).drift])).toEqual([
+    [true, false, false], [false, true, false], [false, false, true], [true, true, false], [true, true, true], [true, true, true],
+  ]);
+  for (const cfg of PAIR_LEVELS) {
+    const toks = pairTokens(cfg);
+    expect(toks.every(t => (t.spin !== 0) === !!cfg.spin && (t.blink !== 0) === !!cfg.blink && (t.drift !== 0) === !!cfg.drift)).toBe(true);
+    if (cfg.blink) expect(new Set(toks.map(t => t.blinkDelay)).size).toBeGreaterThan(toks.length / 3); // out of step
+    if (cfg.spin) expect(toks.some(t => t.spin < 0) && toks.some(t => t.spin > 0)).toBe(true);
+  }
+  for (let l = 11; l <= 16; l++) expect(parSeconds(eff(l), "adult")).toBeGreaterThan(parSeconds(eff(10), "adult") * (l === 13 ? 0.9 : 1));
+  expect(parSeconds(eff(15), "adult")).toBeGreaterThan(parSeconds(eff(14), "adult"));
+});
+
+test("pairs: drifting cards stay a card apart at the worst point of their laps, on any table shape", () => {
+  for (const cfg of PAIR_LEVELS.filter(c => c.drift))
+    for (const [w, h] of [[340, 480], [900, 420], [420, 420], [320, 560]]) {
+      const table = layoutTable(w, h, cfg.tokens, 120, TABLE_FILL.drift);
+      const r = driftRadius(table);
+      expect(r).toBeGreaterThan(6);
+      const toks = pairTokens(cfg);
+      const at = toks.map((t, i) => placeToken(table, i, toks.length, t));
+      for (let i = 0; i < at.length; i++)
+        for (let j = i + 1; j < at.length; j++) expect(Math.hypot(at[i].x - at[j].x, at[i].y - at[j].y) - 2 * r).toBeGreaterThanOrEqual(table.d - 0.5);
+    }
+});

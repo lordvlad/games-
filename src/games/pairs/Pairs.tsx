@@ -8,7 +8,8 @@ import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
 import { Icon } from "../../ui/Icon";
 import { Stars } from "../../ui/Stars";
-import { buildTokens, GAME_ID, layoutTable, LEVELS, MAX_LEVEL, placeToken, START_LEVELS, starsForTime, WRONG_PENALTY_S, type PairsLevel } from "./logic";
+import { buildTokens, driftRadius, GAME_ID, layoutTable, LEVELS, MAX_LEVEL, placeToken, START_LEVELS, starsForTime, TABLE_FILL, WRONG_PENALTY_S, type PairsLevel } from "./logic";
+import "./pairs.css";
 
 const now = () => performance.now() / 1000;
 
@@ -16,7 +17,8 @@ const now = () => performance.now() / 1000;
 function Round({ cfg, band, onDone }: { cfg: PairsLevel; band: Band; onDone: (stars: StarRating, detail?: RoundDetail) => void }) {
   const tokens = useMemo(() => buildTokens(cfg), [cfg]);
   const [areaRef, { w, h }] = useSize<HTMLDivElement>();
-  const table = layoutTable(w, h, tokens.length);
+  const table = layoutTable(w, h, tokens.length, 120, cfg.drift ? TABLE_FILL.drift : TABLE_FILL.still);
+  const lap = cfg.drift ? driftRadius(table) : 0;
 
   const [picked, setPicked] = useState<number | null>(null);
   const [gone, setGone] = useState<number[]>([]);
@@ -99,13 +101,29 @@ function Round({ cfg, band, onDone }: { cfg: PairsLevel; band: Band; onDone: (st
               return (
                 <button
                   key={tk.id}
-                  class={`token ${picked === i ? "picked" : ""} ${out ? "gone" : ""} ${done && !out ? "rest" : ""} ${shake.includes(i) ? "wobble" : ""}`}
-                  style={{ width: `${table.d}px`, height: `${table.d}px`, left: `${x}px`, top: `${y}px`, fontSize: `${table.d * 0.52}px` }}
+                  class={`token ${picked === i ? "picked" : ""} ${out ? "gone" : ""} ${done && !out ? "rest" : ""} ${shake.includes(i) ? "wobble" : ""} ${tk.drift ? "drifting" : ""}`}
+                  style={{
+                    width: `${table.d}px`,
+                    height: `${table.d}px`,
+                    left: `${x}px`,
+                    top: `${y}px`,
+                    fontSize: `${table.d * 0.52}px`,
+                    ...(tk.drift ? { "--r": `${lap}px`, "--lap": `${tk.drift}s`, "--lap-delay": `${tk.driftDelay}s`, "--lap-dir": tk.driftDir === 1 ? "normal" : "reverse" } : {}),
+                  }}
                   aria-label={tk.symbol}
                   disabled={out}
                   onPointerDown={e => { e.preventDefault(); press(i); }}
                 >
-                  <span class="symbol" style={{ transform: `rotate(${tk.rot}deg)` }}>{tk.symbol}</span>
+                  <span
+                    class={`symbol ${tk.spin ? "spins" : ""} ${tk.blink ? "blinks" : ""}`}
+                    style={{
+                      transform: `rotate(${tk.rot}deg)`,
+                      ...(tk.spin ? { "--turn": `${Math.abs(tk.spin)}s`, "--turn-dir": tk.spin < 0 ? "reverse" : "normal" } : {}),
+                      ...(tk.blink ? { "--blink": `${tk.blink}s`, "--blink-delay": `${tk.blinkDelay}s` } : {}),
+                    }}
+                  >
+                    {tk.symbol}
+                  </span>
                 </button>
               );
             })}

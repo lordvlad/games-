@@ -1,0 +1,25 @@
+/* ---- moving tiers of Pairs: symbols that turn, blink, and cards that wander ---- */
+.token .symbol.spins { animation: pairs-spin var(--turn) linear infinite; animation-direction: var(--turn-dir); }
+.token .symbol.blinks { animation: pairs-blink var(--blink) ease-in-out infinite; animation-delay: var(--blink-delay); }
+.token .symbol.spins.blinks { animation: pairs-spin var(--turn) linear infinite, pairs-blink var(--blink) ease-in-out infinite; animation-direction: var(--turn-dir), normal; animation-delay: 0s, var(--blink-delay); }
+
+/* Individual transform properties compose with the symbol's own inline rotation and the token's tap scale. */
+.token.drifting { animation: pairs-lap var(--lap) linear infinite; animation-direction: var(--lap-dir); animation-delay: var(--lap-delay); }
+.token.drifting.wobble { animation: tokwobble 0.45s ease-in-out, pairs-lap var(--lap) linear infinite; animation-direction: normal, var(--lap-dir); animation-delay: 0s, var(--lap-delay); }
+
+@keyframes pairs-spin { to { rotate: 360deg; } }
+@keyframes pairs-blink { 0%, 58% { opacity: 1; } 68%, 90% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes pairs-lap {
+  0%, 100% { translate: var(--r) 0; }
+  12.5% { translate: calc(var(--r) * 0.7071) calc(var(--r) * 0.7071); }
+  25% { translate: 0 var(--r); }
+  37.5% { translate: calc(var(--r) * -0.7071) calc(var(--r) * 0.7071); }
+  50% { translate: calc(var(--r) * -1) 0; }
+  62.5% { translate: calc(var(--r) * -0.7071) calc(var(--r) * -0.7071); }
+  75% { translate: 0 calc(var(--r) * -1); }
+  87.5% { translate: calc(var(--r) * 0.7071) calc(var(--r) * -0.7071); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token.drifting, .token .symbol.spins, .token .symbol.blinks { animation: none !important; }
+}

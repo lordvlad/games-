@@ -14,6 +14,12 @@ export interface PairsLevel {
   lookAlike: boolean;
   /** Every symbol is turned by a random angle. */
   rotate: boolean;
+  /** Seconds per full turn of a symbol (each card has its own speed and direction); 0 = symbols stand still. */
+  spin?: number;
+  /** Seconds per blink: the symbol fades out for a third of that, every card out of step with the others; 0 = never. */
+  blink?: number;
+  /** Seconds per lap: cards wander in a small circle round their place; 0 = cards stay put. */
+  drift?: number;
 }
 
 export const LEVELS: PairsLevel[] = [
@@ -27,6 +33,13 @@ export const LEVELS: PairsLevel[] = [
   { level: 8, tokens: 20, pairs: 5, lookAlike: true, rotate: true },
   { level: 9, tokens: 22, pairs: 6, lookAlike: true, rotate: true },
   { level: 10, tokens: 24, pairs: 7, lookAlike: true, rotate: true },
+  // Moving tiers: the table is the same, but it no longer holds still.
+  { level: 11, tokens: 24, pairs: 7, lookAlike: true, rotate: true, spin: 12 },
+  { level: 12, tokens: 24, pairs: 7, lookAlike: true, rotate: true, blink: 3.2 },
+  { level: 13, tokens: 22, pairs: 6, lookAlike: true, rotate: true, drift: 9 },
+  { level: 14, tokens: 26, pairs: 8, lookAlike: true, rotate: true, spin: 9, blink: 2.8 },
+  { level: 15, tokens: 26, pairs: 8, lookAlike: true, rotate: true, spin: 9, blink: 2.6, drift: 8 },
+  { level: 16, tokens: 28, pairs: 9, lookAlike: true, rotate: true, spin: 6, blink: 2.2, drift: 6 },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
@@ -42,7 +55,19 @@ export interface Token {
   /** Where the card sits inside its table cell, 0..1 each way. Fractions, so a resize never reshuffles the table. */
   jx: number;
   jy: number;
+  /** Seconds per turn, negative = anticlockwise; 0 = still. */
+  spin: number;
+  /** Blink period (s) and a negative delay so cards blink out of step; period 0 = never. */
+  blink: number;
+  blinkDelay: number;
+  /** Lap time (s), a negative delay so cards are at different points of their lap, and the direction; lap 0 = still. */
+  drift: number;
+  driftDelay: number;
+  driftDir: 1 | -1;
 }
+
+/** Spread around a nominal value so neighbours never move in lockstep. */
+const around = (v: number, rng: () => number, spread = 0.3) => v * (1 - spread + 2 * spread * rng());
 
 export function buildTokens(cfg: PairsLevel, rng: () => number = Math.random): Token[] {
   // pairs + one-offs, all different symbols; the first `pairs` of them are dealt twice
@@ -51,8 +76,15 @@ export function buildTokens(cfg: PairsLevel, rng: () => number = Math.random): T
     id,
     symbol,
     rot: cfg.rotate ? Math.round(rng() * 360) : Math.round((rng() - 0.5) * 16),
-    jx: rng(),
-    jy: rng(),
+    // drifting cards sit mid-cell: their lap stays inside the slack, so they can never touch a neighbour
+    jx: cfg.drift ? 0.5 : rng(),
+    jy: cfg.drift ? 0.5 : rng(),
+    spin: cfg.spin ? Math.round(around(cfg.spin, rng) * (rng() < 0.5 ? -1 : 1) * 10) / 10 : 0,
+    blink: cfg.blink ? Math.round(around(cfg.blink, rng, 0.2) * 10) / 10 : 0,
+    blinkDelay: cfg.blink ? -Math.round(rng() * cfg.blink * 10) / 10 : 0,
+    drift: cfg.drift ? Math.round(around(cfg.drift, rng, 0.25) * 10) / 10 : 0,
+    driftDelay: cfg.drift ? -Math.round(rng() * cfg.drift * 10) / 10 : 0,
+    driftDir: rng() < 0.5 ? 1 : -1,
   }));
 }
 
@@ -60,7 +92,8 @@ const bandPace: Record<Band, number> = { tiny: 2.2, kid: 1.5, teen: 1.15, adult:
 
 /** Time (s) for an excellent run: every pair means scanning the whole table, which costs more with more cards, look-alikes and turned symbols. */
 export function parSeconds(cfg: PairsLevel, band: Band): number {
-  const perPair = (2 + 0.15 * cfg.tokens) * (cfg.rotate ? 1.2 : 1) * (cfg.lookAlike ? 1.3 : 1);
+  const moving = (cfg.spin ? 1.15 : 1) * (cfg.blink ? 1.25 : 1) * (cfg.drift ? 1.3 : 1);
+  const perPair = (2 + 0.15 * cfg.tokens) * (cfg.rotate ? 1.2 : 1) * (cfg.lookAlike ? 1.3 : 1) * moving;
   return cfg.pairs * perPair * bandPace[band];
 }
 
@@ -80,15 +113,15 @@ export interface Table {
   oy: number;
 }
 
-/** Splits a w*h area into the grid whose square cells are largest for `n` cards, cards a little smaller than their cell. */
-export function layoutTable(w: number, h: number, n: number, maxD = 120): Table {
+/** Splits a w*h area into the grid whose square cells are largest for `n` cards, cards a little smaller than their cell (`fill` of it). */
+export function layoutTable(w: number, h: number, n: number, maxD = 120, fill = 0.84): Table {
   let best: Table = { cols: 1, rows: n, cell: 0, d: 0, ox: 0, oy: 0 };
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols);
     const cell = Math.floor(Math.min(w / cols, h / rows));
     if (cell > best.cell) best = { cols, rows, cell, d: 0, ox: (w - cols * cell) / 2, oy: (h - rows * cell) / 2 };
   }
-  best.d = Math.min(maxD, Math.floor(best.cell * 0.84));
+  best.d = Math.min(maxD, Math.floor(best.cell * fill));
   return best;
 }
 
@@ -103,3 +136,9 @@ export function placeToken(table: Table, index: number, n: number, tk: Pick<Toke
     y: table.oy + row * table.cell + tk.jy * slack,
   };
 }
+
+/** Cards that drift get a smaller face (more room to wander); the others use the usual size. */
+export const TABLE_FILL = { still: 0.84, drift: 0.68 };
+
+/** Radius (px) of a drifting card's lap: it stays inside its cell's slack, so two neighbours keep at least a card's width apart. */
+export const driftRadius = (table: Pick<Table, "cell" | "d">) => Math.max(0, ((table.cell - table.d) / 2) * 0.92);
