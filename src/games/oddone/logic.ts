@@ -31,42 +31,51 @@ const IQ_FILLS = ["corner", "skewCorner", "slice", "halfWedge", "band", "diag", 
 const CHIRAL_FILLS = ["skewCorner", "halfWedge", "diag"] as const;
 const ALL_SHAPES = ["circle", "square", "triangle", "hexagon", "pentagon", "star"] as const;
 
-/** Rules for the figure questions of levels 5-10 (plain colour/size/shape differences appear at level 5 only) (see patterns.ts). */
-const P5: Variant[] = [{ group: "any", spin: false, shapes: ["circle", "square", "triangle", "hexagon"], fills: [...SOLID], breaks: ["color", "size"], noise: [] }];
-const P6: Variant[] = [{ group: "none", spin: false, shapes: ["triangle", "square"], fills: ["corner", "band", "inner", "slice"], breaks: ["fill"], noise: [] }];
-const P7: Variant[] = [{ group: "none", spin: false, shapes: ["triangle", "square"], fills: [...IQ_FILLS], breaks: ["fill", "pose"], noise: [] }];
+/**
+ * Rules for the figure questions. Plain differences (colour, size, shape of a flat figure) belong to levels 1-2 only; from level 5 on
+ * the figures carry fill regions and their orientation (see patterns.ts).
+ */
+const P1: Variant[] = [{ group: "any", spin: false, shapes: ["circle", "square", "triangle"], fills: [...SOLID], breaks: ["color", "size"], noise: [] }];
+const P2: Variant[] = [{ group: "any", spin: false, shapes: ["circle", "square", "triangle", "hexagon"], fills: [...SOLID], breaks: ["color", "size", "shape"], noise: [] }];
+const FIGURES = ["triangle", "square", "pentagon"] as const;
+const P5: Variant[] = [{ group: "none", spin: false, shapes: ["triangle", "square"], fills: ["corner", "band", "inner", "slice"], breaks: ["fill"], noise: ["color"] }];
+const P6: Variant[] = [{ group: "none", spin: false, shapes: ["triangle", "square"], fills: [...IQ_FILLS], breaks: ["fill", "pose"], noise: ["color", "size"] }];
+const P7: Variant[] = [{ group: "none", spin: false, shapes: [...FIGURES], fills: [...IQ_FILLS], breaks: ["fill", "pose"], noise: ["color", "line", "size"] }];
 const P8: Variant[] = [
-  { group: "none", spin: false, shapes: ["triangle", "square", "pentagon"], fills: [...IQ_FILLS], breaks: ["fill", "pose"], noise: ["color"] },
-  { group: "none", spin: false, shapes: ["triangle", "square", "pentagon"], fills: [...IQ_FILLS], breaks: ["marks"], noise: ["color"] },
+  { group: "none", spin: false, shapes: [...FIGURES], fills: [...IQ_FILLS], breaks: ["fill", "pose"], noise: ["color", "line", "size"] },
+  { group: "none", spin: false, shapes: [...FIGURES], fills: [...IQ_FILLS], breaks: ["marks"], noise: ["color", "line", "size"] },
 ];
+/** Level 9 is where turned figures start; a mirror image is judged on one clearly one-handed fill, on squares and triangles only, in quarter turns. */
 const P9: Variant[] = [
-  { group: "rot", spin: true, rotStep: 90, shapes: ["triangle", "square", "pentagon"], fills: [...CHIRAL_FILLS], breaks: ["mirror"], noise: ["color", "line"] },
-  { group: "rot", spin: true, rotStep: 90, shapes: ["triangle", "square", "pentagon"], fills: [...IQ_FILLS], breaks: ["fill"], noise: ["color", "line"] },
+  { group: "rot", spin: true, rotStep: 90, shapes: ["triangle", "square"], fills: ["skewCorner"], breaks: ["mirror"], noise: ["color", "line"] },
+  { group: "rot", spin: true, rotStep: 90, shapes: [...FIGURES], fills: [...IQ_FILLS], breaks: ["fill"], noise: ["color", "line"] },
 ];
+/** Level 10: more tiles and figures turned in every direction, but every difference is a gross one (no mirror images, no hexagons, no near-identical fills). */
 const P10: Variant[] = [
-  { group: "rot", spin: true, rotStep: 30, shapes: ["triangle", "square", "pentagon", "hexagon"], fills: [...CHIRAL_FILLS], breaks: ["mirror"], noise: ["color", "line", "size"] },
-  { group: "any", spin: true, rotStep: 30, shapes: ["triangle", "square", "pentagon", "hexagon"], fills: [...IQ_FILLS], breaks: ["fill"], subtle: true, noise: ["color", "line", "size"] },
-  { group: "any", spin: true, rotStep: 30, shapes: ["triangle", "square", "pentagon", "hexagon"], fills: [...IQ_FILLS], breaks: ["marks"], noise: ["color", "line", "size"] },
+  { group: "rot", spin: true, rotStep: 45, shapes: ["triangle", "square"], fills: [...IQ_FILLS], breaks: ["fill"], noise: ["color", "line"] },
+  { group: "any", spin: true, rotStep: 90, shapes: [...FIGURES], fills: [...IQ_FILLS], breaks: ["fill"], noise: ["color", "line"] },
+  { group: "any", spin: true, rotStep: 90, shapes: [...FIGURES], fills: [...IQ_FILLS], breaks: ["marks"], noise: ["color", "line"] },
 ];
 
 /**
- * 1-2   3 pictures, three of a kind and one from a far-away category (animal among fruit); level 1 only uses what a 3-year-old names
+ * 1-2   3 items: pictures (three of a kind, one from a far-away category; level 1 only uses what a 3-year-old names) mixed with plain
+ *       figures that differ in colour, size (and shape from level 2)
  * 3-4   4 pictures, subtler categories (mammals with a bird, land vehicles with a plane)
- * 5-6   words (concrete categories) and pictures mixed, simple figures (colour, size, shape differ)
- * 7-8   abstract word groups (colours, feelings, verbs), figures with fill regions and their orientation
+ * 5-6   words (concrete categories) and pictures mixed, figures with a filled region (which one differs, how it is turned)
+ * 7-8   abstract word groups (colours, feelings, verbs), figures with more fills, marks and colour noise
  * 9-10  5-6 items, abstract relations (three positive feelings and a negative one), mirrored/turned figures hidden among noise
  */
 export const LEVELS: OddLevel[] = [
-  { level: 1, n: 3, mix: [{ kind: "emoji", rel: "far", easy: true, weight: 1 }], par: { emoji: 3, word: 0, pattern: 0 } },
-  { level: 2, n: 3, mix: [{ kind: "emoji", rel: "far", weight: 1 }], par: { emoji: 3, word: 0, pattern: 0 } },
-  { level: 3, n: 4, mix: [{ kind: "emoji", rel: "close", weight: 3 }, { kind: "emoji", rel: "far", weight: 1 }], par: { emoji: 3.5, word: 0, pattern: 0 } },
+  { level: 1, n: 3, mix: [{ kind: "emoji", rel: "far", easy: true, weight: 1 }, { kind: "pattern", variants: P1, weight: 1 }], par: { emoji: 3, word: 0, pattern: 3 } },
+  { level: 2, n: 3, mix: [{ kind: "emoji", rel: "far", weight: 1 }, { kind: "pattern", variants: P2, weight: 1 }], par: { emoji: 3, word: 0, pattern: 3.5 } },
+  { level: 3, n: 4, mix: [{ kind: "emoji", rel: "close", weight: 2 }, { kind: "emoji", rel: "far", weight: 2 }], par: { emoji: 3.5, word: 0, pattern: 0 } },
   { level: 4, n: 4, mix: [{ kind: "emoji", rel: "close", weight: 1 }], par: { emoji: 4, word: 0, pattern: 0 } },
-  { level: 5, n: 4, mix: [{ kind: "word", rel: "far", weight: 3 }, { kind: "emoji", rel: "close", weight: 2 }, { kind: "pattern", variants: P5, weight: 3 }], par: { emoji: 4, word: 4.5, pattern: 4.5 } },
-  { level: 6, n: 4, mix: [{ kind: "word", rel: "far", weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P6, weight: 4 }], par: { emoji: 4, word: 4.5, pattern: 5 } },
-  { level: 7, n: 4, mix: [{ kind: "word", rel: "far", abstract: true, weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P7, weight: 4 }], par: { emoji: 4, word: 5, pattern: 7 } },
-  { level: 8, n: 5, mix: [{ kind: "word", rel: "far", abstract: true, weight: 3 }, { kind: "word", rel: "close", weight: 1 }, { kind: "pattern", variants: P8, weight: 4 }], par: { emoji: 5, word: 6, pattern: 9 } },
-  { level: 9, n: 5, mix: [{ kind: "word", rel: "close", weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P9, weight: 4 }], par: { emoji: 5, word: 6.5, pattern: 12 } },
-  { level: 10, n: 6, mix: [{ kind: "word", rel: "close", weight: 4 }, { kind: "pattern", variants: P10, weight: 4 }], par: { emoji: 6, word: 7.5, pattern: 15 } },
+  { level: 5, n: 4, mix: [{ kind: "word", rel: "far", weight: 3 }, { kind: "emoji", rel: "close", weight: 2 }, { kind: "pattern", variants: P5, weight: 3 }], par: { emoji: 4, word: 4.5, pattern: 5 } },
+  { level: 6, n: 4, mix: [{ kind: "word", rel: "far", weight: 2 }, { kind: "word", rel: "close", weight: 2 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P6, weight: 3 }], par: { emoji: 4, word: 4.5, pattern: 5 } },
+  { level: 7, n: 4, mix: [{ kind: "word", rel: "far", abstract: true, weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P7, weight: 4 }], par: { emoji: 4, word: 5, pattern: 8 } },
+  { level: 8, n: 5, mix: [{ kind: "word", rel: "far", abstract: true, weight: 2 }, { kind: "word", rel: "close", weight: 2 }, { kind: "pattern", variants: P8, weight: 4 }], par: { emoji: 5, word: 6, pattern: 9 } },
+  { level: 9, n: 5, mix: [{ kind: "word", rel: "close", weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P9, weight: 4 }], par: { emoji: 5, word: 6.5, pattern: 10 } },
+  { level: 10, n: 6, mix: [{ kind: "word", rel: "close", weight: 4 }, { kind: "pattern", variants: P10, weight: 4 }], par: { emoji: 6, word: 7.5, pattern: 9 } },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };

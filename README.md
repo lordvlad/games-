@@ -21,7 +21,7 @@ English and German. The UI follows the browser language on first launch; the EN/
 | Pairs | 16 (1 pair among 6 cards up to 7 pairs among 24, then turned symbols and look-alikes; levels 11-16 move: symbols spin (11), blink out of step (12), cards wander in small circles (13), then combinations up to 9 pairs among 28 cards that spin, blink and wander (16); no motion with reduced-motion) | cards on the table, pairs to find, spin/blink/drift speeds; stars from speed, wrong taps cost 2 s |
 | Labyrinth | 10 (4x3 rooms with wide corridors, up to ~17x13; from level 4 loops give a second route, from level 5 stars must be collected before the goal opens) | rooms, dead-end length, loops, stars; stars from time against par and from steps beyond the shortest tour, by age band |
 | Opposites | 10 (ages 6+: pick the antonym of one word among 2 up to 6 options; adjectives first, nouns from level 4, verbs from level 6; look-alike wrong options from level 7) | options, word tier, parts of speech, wrong-option similarity; 8 words per round, stars from first-try answers (weighs most) and speed against a par that tightens per option; wrong picks are mistakes; English or German words (the in-game EN/DE toggle is shared with Word search) |
-| Odd one out | 10 (3 pictures of far apart categories up to 6 words or turned figures with a mirror image among noise; words from level 5; figures from level 5) | items per question, kind of question, how close the odd one's category is, noise attributes; 8 questions per round, stars from questions right at the first tap (weighs most) and speed; wrong taps are mistakes |
+| Odd one out | 10 (3 items up to 6: pictures and plain figures that differ in colour, size or shape at levels 1-2, closer picture categories at 3-4, words and figures with filled regions from level 5, turned figures and abstract word groups at the top) | items per question, kind of question, how close the odd one's category is, noise attributes; 8 questions per round, stars from questions right at the first tap (weighs most) and speed; wrong taps are mistakes |
 | Binero | 10 (4x4 with 9 givens up to 12x12 with 38; dark discs and light rings, no three alike in a row, equal counts, no equal lines; one unique solution each) | grid size, givens, and the dearest deduction needed (no-three, counting, lookahead, then uniqueness from level 8); one puzzle per round, tap a cell to cycle empty, dark disc, light ring (givens are grey and fixed), rule breaks tinted on levels 1-6 (a switch later), optional hint caps the stars; stars from mistakes (against the unique solution) and speed against a par per level and age band |
 | Number pyramid | 10 (3 rows with sums up to 10, picking one of 3 numbers, up to 6 rows with sums into the hundreds and fewer given bricks; from level 7 difference pyramids, product pyramids and one more tall sum pyramid) | rows, number range, blanks, rule, typing instead of picking; one pyramid per round, any blank in any order, wrong numbers are mistakes and the brick stays open; stars from mistakes and time against a par from blanks, digits, rule and age band |
 | Sudoku | 10 (4x4 with colour dots, each with its own mark inside, then 4x4 and 6x6 with dots for ages 3-5 and digits for the rest, then 9x9 from easy to hard) | grid size, clues (11 of 16 down to 22 of 81), hardest technique needed (naked single, hidden single, locked candidates, naked pair), highlights on/off; one puzzle per round, stars from wrong placements (a wrong symbol is shown for a moment and taken back), hints (1 hint caps at 2 stars, 2+ at 1) and time against a par per empty cell and age band |
@@ -45,7 +45,7 @@ Each profile keeps a `rating` per game: `level + threes / 3`, where the fraction
 ```bash
 bun install
 bun run dev        # build + serve on http://localhost:8790 (PORT to change)
-bun run check      # tsc
+bun run check      # bun --check (type check)
 bun test
 ```
 
@@ -157,6 +157,8 @@ Wrong options must never be a second valid answer. Every word is excluded from s
 | 5-6 | 4 | words (concrete categories), pictures, figures that differ in colour, size, shape or outline |
 | 7-8 | 4-5 | abstract word groups (colours, feelings, verbs, materials, units), figures that differ in fill or its orientation, or in the number of dots |
 | 9-10 | 5-6 | sibling words (synonyms vs antonyms, positive vs negative feelings), turned figures with a mirror image or another fill among colour/outline/size noise |
+
+Tuned from a playtest (an agent played all ten levels from screenshots, twice): plain colour/size/shape figures belong to levels 1-2 only; levels 5-8 climb through fill regions, colour/line/size noise and dot counts; mirror images appear only at level 9 on one clearly one-handed fill; level 10 uses only gross differences. Categories were cleaned of ambiguities the playtest found (farm animals are their own category, shoes and hats count as clothes, no toys, no farm birds among birds), and the figure palette is colour-blind safe (blue, orange, purple, teal, pink).
 
 ## Binero
 

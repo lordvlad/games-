@@ -33,9 +33,10 @@ export const WORD_CATS: WordCat[] = [
   w("fruit", "food", false, "apple pear plum banana cherry grape lemon peach melon mango strawberry", "Apfel Birne Pflaume Banane Kirsche Traube Zitrone Pfirsich Melone Mango Erdbeere"),
   w("vegetable", "food", false, "carrot potato onion cabbage spinach lettuce radish leek celery broccoli", "Karotte Kartoffel Zwiebel Kohl Spinat Salat Radieschen Lauch Sellerie Brokkoli"),
   w("drink", "food", false, "water juice milk tea coffee lemonade cocoa soda", "Wasser Saft Milch Tee Kaffee Limonade Kakao Cola"),
-  w("mammal", "animals", false, "dog cat horse cow pig sheep goat rabbit mouse fox bear lion tiger elephant", "Hund Katze Pferd Kuh Schwein Schaf Ziege Hase Maus Fuchs Bär Löwe Tiger Elefant"),
-  w("bird", "animals", false, "eagle owl duck goose swan sparrow parrot crow penguin robin hen", "Adler Eule Ente Gans Schwan Spatz Papagei Krähe Pinguin Storch Huhn"),
-  w("fish", "animals", false, "shark salmon trout tuna eel carp herring cod pike", "Hai Lachs Forelle Thunfisch Aal Karpfen Hering Kabeljau Hecht"),
+  w("mammal", "animals", false, "fox bear lion tiger elephant wolf deer giraffe zebra monkey squirrel hippo", "Fuchs Bär Löwe Tiger Elefant Wolf Hirsch Giraffe Zebra Affe Eichhörnchen Nilpferd"),
+  w("farm", "animals", false, "cow pig sheep goat horse donkey", "Kuh Schwein Schaf Ziege Pferd Esel"),
+  w("bird", "animals", false, "eagle owl swan sparrow parrot crow penguin robin", "Adler Eule Schwan Spatz Papagei Krähe Pinguin Storch"),
+  w("fish", "animals", false, "shark trout tuna eel carp herring cod pike", "Hai Forelle Thunfisch Aal Karpfen Hering Kabeljau Hecht"),
   w("insect", "animals", false, "ant bee fly wasp beetle mosquito butterfly ladybug grasshopper cricket", "Ameise Biene Fliege Wespe Käfer Mücke Schmetterling Marienkäfer Heuschrecke Grille"),
   w("landvehicle", "transport", false, "car bus train bicycle truck tram taxi motorbike tractor scooter", "Auto Bus Zug Fahrrad Lastwagen Straßenbahn Taxi Motorrad Traktor Roller"),
   w("aircraft", "transport", false, "airplane helicopter rocket glider jet drone airship", "Flugzeug Hubschrauber Rakete Segelflieger Jet Drohne Zeppelin"),
@@ -46,7 +47,7 @@ export const WORD_CATS: WordCat[] = [
   w("tool", "things", false, "hammer saw drill screwdriver wrench pliers axe shovel rake chisel", "Hammer Säge Bohrer Zange Axt Schaufel Rechen Spaten Feile Beil"),
   w("toy", "things", false, "ball doll puzzle teddy blocks robot rattle marbles", "Ball Puppe Puzzle Teddy Bauklötze Roboter Rassel Kreisel"),
   w("school", "things", false, "pencil pen chalk eraser book notebook crayon sharpener glue backpack", "Bleistift Stift Kreide Radiergummi Buch Heft Tafel Spitzer Kleber Ranzen"),
-  w("instrument", "things", false, "guitar piano drum violin flute trumpet harp cello accordion xylophone", "Gitarre Klavier Trommel Geige Flöte Trompete Harfe Cello Orgel Xylophon"),
+  w("instrument", "things", false, "guitar piano violin flute harp cello accordion xylophone organ saxophone", "Gitarre Klavier Geige Flöte Harfe Cello Orgel Xylophon Akkordeon Saxofon"),
   w("body", "people", false, "arm leg nose ear knee elbow hand finger shoulder neck eye mouth", "Arm Bein Nase Ohr Knie Ellbogen Hand Finger Schulter Hals Auge Mund"),
   w("job", "people", false, "teacher doctor baker pilot farmer nurse painter judge plumber singer", "Lehrer Arzt Bäcker Pilot Bauer Maler Richter Klempner Sänger Koch"),
   w("family", "people", false, "mother father sister brother uncle aunt cousin grandma grandpa daughter", "Mutter Vater Schwester Bruder Onkel Tante Cousin Oma Opa Tochter"),
@@ -60,23 +61,23 @@ export const WORD_CATS: WordCat[] = [
   w("move", "verbs", true, "run jump swim climb crawl hop walk sprint dive march", "rennen springen schwimmen klettern kriechen hüpfen laufen schleichen wandern rutschen", true),
   w("speak", "verbs", true, "say shout whisper ask answer mumble tell yell chat announce", "sagen rufen flüstern fragen antworten murmeln erzählen schreien brüllen plaudern", true),
   w("look", "verbs", true, "look watch stare glance peek gaze observe glare spot", "schauen starren blicken spähen beobachten gucken betrachten mustern", true),
-  w("eat", "verbs", true, "eat drink chew swallow bite sip gulp lick munch nibble", "essen trinken kauen schlucken beißen schlürfen lecken nippen", true),
+  w("eat", "verbs", true, "eat drink chew bite sip gulp lick munch nibble", "essen trinken kauen schlucken beißen schlürfen lecken nippen", true),
   w("big", "size", true, "big large huge giant enormous massive gigantic", "groß riesig gewaltig enorm mächtig gigantisch kolossal", true),
   w("tiny", "size", true, "tiny small little mini miniature", "winzig klein zierlich mini klitzeklein", true),
   w("fast", "speed", true, "fast quick rapid speedy hasty brisk", "schnell rasch flink zügig flott blitzschnell", true),
   w("slow", "speed", true, "slow sluggish leisurely gradual unhurried", "langsam gemächlich träge schleppend behäbig", true),
-  w("material", "stuff", true, "wood metal glass plastic stone paper wool leather cotton rubber silk", "Holz Metall Glas Plastik Stein Papier Wolle Leder Baumwolle Gummi Seide"),
+  w("material", "stuff", true, "wood metal glass plastic stone paper leather rubber iron clay", "Holz Metall Glas Plastik Stein Papier Leder Gummi Eisen Ton"),
   w("shape", "shapes", true, "circle square triangle rectangle oval cube sphere cone cylinder pyramid", "Kreis Quadrat Dreieck Rechteck Oval Würfel Kugel Kegel Zylinder Pyramide"),
   w("weather", "weather", true, "rain snow storm fog hail thunder wind drizzle frost sunshine", "Regen Schnee Sturm Nebel Hagel Donner Wind Nieselregen Frost Sonnenschein"),
   w("timeunit", "units", true, "second minute hour day week month year decade", "Sekunde Minute Stunde Tag Woche Monat Jahr Jahrzehnt"),
   w("lengthunit", "units", true, "meter mile inch yard kilometer centimeter millimeter", "Meter Meile Zoll Yard Kilometer Zentimeter Millimeter"),
-  w("weightunit", "units", true, "gram kilo ton pound ounce milligram kilogram", "Gramm Kilo Tonne Pfund Unze Milligramm Kilogramm"),
+  w("weightunit", "units", true, "gram ton pound ounce milligram kilogram", "Gramm Tonne Pfund Unze Milligramm Kilogramm"),
 ];
 
 /** Words that belong to two categories in everyday use; never put one into a table. */
 export const AMBIGUOUS: Record<Lang, string[]> = {
-  en: ["tomato", "avocado", "cucumber", "pepper", "olive", "pumpkin", "orange", "kiwi", "bat", "seal", "crane", "plane", "kite", "violet", "bank", "bark", "swift", "rose"],
-  de: ["tomate", "avocado", "gurke", "paprika", "olive", "kürbis", "orange", "kiwi", "fledermaus", "bank", "schloss", "kiefer", "drachen", "heiter"],
+  en: ["tomato", "avocado", "cucumber", "pepper", "olive", "pumpkin", "orange", "kiwi", "bat", "seal", "crane", "plane", "kite", "violet", "bank", "bark", "swift", "rose", "mouse", "swallow", "salmon", "duck", "goose", "hen", "trumpet", "drum"],
+  de: ["tomate", "avocado", "gurke", "paprika", "olive", "kürbis", "orange", "kiwi", "fledermaus", "bank", "schloss", "kiefer", "drachen", "heiter", "maus", "lachs", "ente", "gans", "huhn", "trompete", "trommel"],
 };
 
 /** The category table for one language, in the shape the question builder works with. */

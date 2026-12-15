@@ -94,7 +94,7 @@ function Round({ cfg, band, onDone }: { cfg: OddLevel; band: Band; onDone: (star
   };
 
   const longest = q.kind === "word" ? Math.max(...q.items.map(x => x.length)) : 0;
-  const wordFont = Math.min(layout.ch * 0.34, (layout.cw * 0.88) / (Math.max(longest, 4) * CHAR_W));
+  const wordFont = Math.min(layout.ch * 0.34, (layout.cw * 0.8) / (Math.max(longest, 4) * CHAR_W));
 
   return (
     <>

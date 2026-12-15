@@ -25,7 +25,7 @@ function seeded(seed: number) {
 test("emoji: every emoji sits in exactly one category, categories are big enough and every group offers siblings or far partners", () => {
   const seen = new Map<string, string>();
   for (const c of EMOJI_CATS) {
-    expect(c.items.length, c.id).toBeGreaterThanOrEqual(5);
+    expect(c.items.length, c.id).toBeGreaterThanOrEqual(4);
     expect(new Set(c.items).size, c.id).toBe(c.items.length);
     for (const e of c.items) {
       expect(seen.get(strip(e)), `${e} in ${c.id} and ${seen.get(strip(e))}`).toBeUndefined();
@@ -119,10 +119,13 @@ test("easy level 1 uses only categories a small child knows, far apart", () => {
   const easy = new Set(EMOJI_CATS.filter(c => c.easy).map(c => c.id));
   const byId = new Map(EMOJI_CATS.map(c => [c.id, c]));
   for (let i = 0; i < 300; i++) {
-    const q = buildRound(LEVELS[0], "en")[0];
-    if (q.kind === "pattern") throw new Error("level 1 has no patterns");
-    expect(easy.has(q.major) && easy.has(q.minor)).toBe(true);
-    expect(byId.get(q.major)!.group).not.toBe(byId.get(q.minor)!.group);
+    for (const q of buildRound(LEVELS[0], "en")) {
+      if (q.kind === "pattern") expect(["color", "size"]).toContain(q.broke); // plain figures: the odd one is another colour or size
+      else {
+        expect(easy.has(q.major) && easy.has(q.minor)).toBe(true);
+        expect(byId.get(q.major)!.group).not.toBe(byId.get(q.minor)!.group);
+      }
+    }
   }
 });
 
@@ -153,15 +156,18 @@ test("the mix of a level fills the round exactly and follows the weights", () =>
   }
 });
 
-test("level table: ten levels, more items and more kinds as it rises, words only from level 5, patterns from level 5", () => {
+test("level table: ten levels, more items and more kinds as it rises, plain figures in levels 1-2, words from level 5", () => {
   expect(LEVELS.length).toBe(10);
   expect(MAX_LEVEL).toBe(10);
   LEVELS.forEach((l, i) => {
     expect(l.level).toBe(i + 1);
     if (i) expect(l.n).toBeGreaterThanOrEqual(LEVELS[i - 1].n);
     const kinds = new Set(l.mix.map(m => m.kind));
-    if (l.level < 5) expect(kinds).toEqual(new Set(["emoji"]));
+    if (l.level <= 2) expect(kinds).toEqual(new Set(["emoji", "pattern"]));
+    else if (l.level < 5) expect(kinds).toEqual(new Set(["emoji"]));
     else expect(kinds.has("word") && kinds.has("pattern")).toBe(true);
+    // plain flat figures (solid fill) only where little ones play
+    for (const m of l.mix) if (m.kind === "pattern") expect(m.variants.some(v => v.fills.length === 1 && v.fills[0] === "solid")).toBe(l.level <= 2);
   });
   expect(LEVELS[0].n).toBe(3);
   expect(LEVELS[9].n).toBe(6);

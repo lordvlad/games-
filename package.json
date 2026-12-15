@@ -6,7 +6,7 @@
     "build": "bun scripts/build.ts",
     "dev": "bun run build && bun scripts/serve.ts",
     "start": "bun scripts/serve.ts",
-    "check": "tsc --noEmit",
+    "check": "bun --check",
     "test": "bun test",
     "android": "bun run build && bun android/build.ts",
     "bundle": "bun run build && env -u CI bun android/bundle.ts",

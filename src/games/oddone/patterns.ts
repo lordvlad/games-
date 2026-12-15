@@ -306,7 +306,8 @@ export function figureDiff(a: Tile, b: Tile, group: Group): number {
 
 // ---- generator --------------------------------------------------------------------------------------------------------------
 
-export const PALETTE = ["#4a6fd0", "#d9694f", "#3d9a68", "#8d5fc4", "#d49a1f"];
+/** Hues that stay apart for red-green colour blindness: blue, orange, purple, teal, pink. */
+export const PALETTE = ["#4a6fd0", "#e8873a", "#8d5fc4", "#2fa39b", "#d6568f"];
 export const BASE_SIZE = 0.72;
 export const SIZES = { small: 0.46, big: 1 };
 const NOISE_SIZES = [0.6, 0.8, 1];
