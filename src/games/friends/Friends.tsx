@@ -7,10 +7,14 @@ import type { Band, Profile } from "../../core/types";
 import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
 import { Stars } from "../../ui/Stars";
-import { drag, emptyPaths, GAME_ID, generate, hint, isJoined, MAX_LEVEL, nextCell, ownerMap, PALETTE, parSeconds, press, release, START_LEVELS, starsForRound, validate, type Paths, type Puzzle } from "./logic";
+import { cubeGeometry, nearestNode, pickNeighbour, type Pt } from "./graph";
+import { drag, emptyPaths, GAME_ID, generate, graphOf, hint, isJoined, MAX_LEVEL, nextCell, ownerMap, PALETTE, parSeconds, press, release, START_LEVELS, starsForRound, validate, type Paths, type Puzzle } from "./logic";
 import "./friends.css";
 
-const centre = (n: number, c: number) => `${(c % n) + 0.5},${Math.floor(c / n) + 0.5}`;
+/** Free space around the cube's outline, in cell edges. */
+const CUBE_MARGIN = 0.05;
+/** A touch this close to a dot's centre (in cell edges) grabs it; dots are 0.87-1 apart, so nearly the whole cube is a target. */
+const GRAB = 0.62;
 
 /**
  * One puzzle: press a friend and drag through the dots to its partner; every pair gets its own colour and all dots must be used.
@@ -20,7 +24,9 @@ const centre = (n: number, c: number) => `${(c % n) + 0.5},${Math.floor(c / n) +
 function Round({ level, band, onDone }: { level: number; band: Band; onDone: (stars: StarRating, detail?: RoundDetail) => void }) {
   const puzzle = useMemo<Puzzle>(() => generate(level), [level]);
   const { n, pairs } = puzzle;
-  const par = useMemo(() => parSeconds(n * n, pairs.length, band), [puzzle, band]);
+  const graph = useMemo(() => graphOf(puzzle), [puzzle]);
+  const geo = useMemo(() => (puzzle.cube ? cubeGeometry(n) : null), [puzzle]);
+  const par = useMemo(() => parSeconds(graph.size, pairs.length, band), [puzzle, band]);
 
   const [paths, setPaths] = useState<Paths>(() => emptyPaths(puzzle));
   const [mistakes, setMistakes] = useState(0);
@@ -31,7 +37,16 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
   const [gap, setGap] = useState(false);
   const [flash, setFlash] = useState<number[]>([]);
   const [areaRef, { w, h }] = useSize<HTMLDivElement>();
+  // the view box: the flat grid is n x n; the cube is its hexagon outline (about 1.73 n wide and 2 n high) plus a margin
+  const vb = geo
+    ? { x: geo.minX - CUBE_MARGIN, y: geo.minY - CUBE_MARGIN, w: geo.width + 2 * CUBE_MARGIN, h: geo.height + 2 * CUBE_MARGIN }
+    : { x: 0, y: 0, w: n, h: n };
+  const fit = Math.min(w / vb.w, h / vb.h);
   const size = Math.floor(Math.min(w, h));
+  const boxW = geo ? Math.floor(vb.w * fit) : size;
+  const boxH = geo ? Math.floor(vb.h * fit) : size;
+  /** Centre of a dot in view box units. */
+  const xy = (c: number): Pt => (geo ? geo.centres[c] : [(c % n) + 0.5, Math.floor(c / n) + 0.5]);
 
   const g = useRef({ paths, start: performance.now(), tries: 0, mistakes: 0, hints: 0, over: false, active: -1, tap: false, moved: false, cut: new Set<number>() });
   const svg = useRef<SVGSVGElement>(null);
@@ -74,7 +89,7 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
 
   const at = (e: PointerEvent): [number, number] => {
     const b = svg.current!.getBoundingClientRect();
-    return [((e.clientX - b.left) / b.width) * n, ((e.clientY - b.top) / b.height) * n];
+    return [vb.x + ((e.clientX - b.left) / b.width) * vb.w, vb.y + ((e.clientY - b.top) / b.height) * vb.h];
   };
 
   const onDown = (e: PointerEvent) => {
@@ -82,8 +97,11 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
     if (s.over) return;
     e.preventDefault();
     const [x, y] = at(e);
-    if (x < 0 || y < 0 || x >= n || y >= n) return;
-    const pr = press(puzzle, s.paths, Math.floor(y) * n + Math.floor(x));
+    let cell: number;
+    if (geo) cell = nearestNode(geo.centres, x, y, GRAB);
+    else cell = x < 0 || y < 0 || x >= n || y >= n ? -1 : Math.floor(y) * n + Math.floor(x);
+    if (cell < 0) return;
+    const pr = press(puzzle, s.paths, cell);
     if (!pr) return;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     s.active = pr.active;
@@ -100,9 +118,10 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
     const [x, y] = at(e);
     let paths = s.paths;
     // a fast finger crosses several dots between two events: follow it one dot at a time
-    for (let guard = 0; guard < n * 2; guard++) {
+    for (let guard = 0; guard < (geo ? 4 : 2) * n; guard++) {
       const k = s.active;
-      const c = nextCell(n, paths[k][paths[k].length - 1], x, y);
+      const tipCell = paths[k][paths[k].length - 1];
+      const c = geo ? pickNeighbour(graph, geo.centres, tipCell, x, y) : nextCell(n, tipCell, x, y);
       if (c < 0) break;
       const step = drag(puzzle, paths, k, c);
       if (step.kind === "none") break;
@@ -160,7 +179,8 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
   const live = starsForRound(mistakes, Math.max(elapsed, 0.1), par, hints, level);
   const owner = ownerMap(puzzle, paths);
   const joined = pairs.map((q, i) => isJoined(q, paths[i]));
-  const dotR = 0.3;
+  const dotR = geo ? 0.2 : 0.3;
+  const discR = 0.42;
 
   return (
     <div class="fr">
@@ -180,12 +200,12 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
         </div>
       </div>
       <div class="fr-board" ref={areaRef}>
-        {size > 0 && (
+        {boxW > 0 && boxH > 0 && (
           <svg
             ref={svg}
-            class={`fr-svg ${solved ? "solved" : ""} ${gap ? "gap" : ""}`}
-            style={{ width: `${size}px`, height: `${size}px` }}
-            viewBox={`0 0 ${n} ${n}`}
+            class={`fr-svg ${geo ? "cube" : ""} ${solved ? "solved" : ""} ${gap ? "gap" : ""}`}
+            style={{ width: `${boxW}px`, height: `${boxH}px` }}
+            viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
             role="group"
             aria-label={t("friendsBoard")}
             onPointerDown={onDown}
@@ -193,24 +213,33 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <rect class="fr-field" x={0} y={0} width={n} height={n} rx={0.28} />
-            {Array.from({ length: n * n }, (_, c) => (
-              <circle key={c} class={`fr-dot ${owner[c] < 0 ? "empty" : ""}`} cx={(c % n) + 0.5} cy={Math.floor(c / n) + 0.5} r={dotR} />
+            {geo ? (
+              <>
+                <polygon class="fr-hull" points={geo.outline.map(([px, py]) => `${px},${py}`).join(" ")} />
+                {geo.tiles.map((tile, c) => (
+                  <polygon key={c} class={`fr-tile f${geo.face[c]}`} points={tile.map(([px, py]) => `${px},${py}`).join(" ")} />
+                ))}
+              </>
+            ) : (
+              <rect class="fr-field" x={0} y={0} width={n} height={n} rx={0.28} />
+            )}
+            {Array.from({ length: graph.size }, (_, c) => (
+              <circle key={c} class={`fr-dot ${owner[c] < 0 ? "empty" : ""}`} cx={xy(c)[0]} cy={xy(c)[1]} r={dotR} />
             ))}
             {paths.map((path, i) =>
               path.length > 1 ? (
-                <polyline key={i} class={`fr-path ${joined[i] ? "joined" : ""}`} style={{ stroke: PALETTE[i] }} points={path.map(c => centre(n, c)).join(" ")} />
+                <polyline key={i} class={`fr-path ${joined[i] ? "joined" : ""}`} style={{ stroke: PALETTE[i] }} points={path.map(c => xy(c).join(",")).join(" ")} />
               ) : null,
             )}
             {flash.map(c => (
-              <circle key={`f${c}`} class="fr-flash" cx={(c % n) + 0.5} cy={Math.floor(c / n) + 0.5} r={0.4} />
+              <circle key={`f${c}`} class="fr-flash" cx={xy(c)[0]} cy={xy(c)[1]} r={discR - 0.02} />
             ))}
             {pairs.map((q, i) =>
               [q.a, q.b].map(c => (
                 <g key={`${i}-${c}`} class={`fr-friend ${joined[i] ? "joined" : ""} ${pop === i ? "pop" : ""}`} data-pair={i} data-cell={c}>
-                  <circle class="fr-disc" cx={(c % n) + 0.5} cy={Math.floor(c / n) + 0.5} r={0.42} />
-                  <circle class="fr-tint" style={{ fill: PALETTE[i], stroke: PALETTE[i] }} cx={(c % n) + 0.5} cy={Math.floor(c / n) + 0.5} r={0.42} />
-                  <text class="fr-emoji" x={(c % n) + 0.5} y={Math.floor(c / n) + 0.54} font-size={0.5}>
+                  <circle class="fr-disc" cx={xy(c)[0]} cy={xy(c)[1]} r={discR} />
+                  <circle class="fr-tint" style={{ fill: PALETTE[i], stroke: PALETTE[i] }} cx={xy(c)[0]} cy={xy(c)[1]} r={discR} />
+                  <text class="fr-emoji" x={xy(c)[0]} y={xy(c)[1] + 0.04} font-size={geo ? 0.56 : 0.5}>
                     {q.emoji}
                   </text>
                 </g>

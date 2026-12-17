@@ -1,26 +1,33 @@
 import { starsFor, type Stars } from "../../core/adaptive";
 import type { Band } from "../../core/types";
 import { shuffle } from "../symbols";
+import { asGraph, cubeGraph, gridGraph, type Graph, type Shape } from "./graph";
 
 export const GAME_ID = "friends";
-export const MAX_LEVEL = 10;
+export const MAX_LEVEL = 13;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
 
 export type Rng = () => number;
 
 /**
- * Number Link / Flow Free with emoji: a square grid of dots, every friend (emoji) twice. Join each pair with a path along the grid
- * lines; paths never touch or cross, and **every dot is used** (the classic book rule, on all ten levels). Every puzzle has exactly one
- * solution, proved by `countSolutions` at generation time, so the board check is a plain validity check (`validate`) that would accept
- * any valid full cover; with a unique solution that is the stored one.
+ * Number Link / Flow Free with emoji: dots, every friend (emoji) twice. Join each pair with a path along the edges; paths never touch
+ * or cross, and **every dot is used** (the classic book rule, on all levels). Every puzzle has exactly one solution, proved by
+ * `countSolutions` at generation time, so the board check is a plain validity check (`validate`) that would accept any valid cover;
+ * with a unique solution that is the stored one.
+ *
+ * The engine works on an adjacency graph (`./graph`): levels 1-10 play on the flat n x n grid, levels 11-13 on the three visible
+ * faces of a cube (isometric view), where paths also cross the folds and the corner has a triangle of three mutually adjacent dots.
+ * The solver, the generator and the pen rules never look at coordinates, so any graph would do.
  */
 
 // ---------------------------------------------------------------- levels
 
-/** One board shape a level may draw: `n` x `n` dots and `pairs` pairs of friends. */
+/** One board shape a level may draw: `n` x `n` dots (cube: `n` x `n` on each of the three faces) and `pairs` pairs of friends. */
 export interface Variant {
   n: number;
   pairs: number;
+  /** The board is the cube surface of face size `n` instead of the flat grid. */
+  cube?: boolean;
 }
 
 export interface Level {
@@ -33,8 +40,10 @@ export interface Level {
 }
 
 /**
- * Ten levels, all "cover every dot": 3x3 with 2 pairs up to 8x8 with 8-9. Pairs per grid follow the brief; the more friends on a
- * given board, the shorter the paths and the more forced the solution, so the tightest boards come first at each size.
+ * Thirteen levels, all "cover every dot": 3x3 with 2 pairs up to 8x8 with 8-9, then the cube surface (3 n^2 dots): n = 3, 4, 5 with
+ * 3-4, 5-6 and 8-9 pairs. The more friends on a given board, the shorter the paths and the more forced the solution, so the tightest
+ * boards come first at each size. On the 75 dots of n = 5, seven pairs have a unique solution so rarely that generation took about
+ * 150 ms (p99) on a desktop; eight and nine take about 40 ms.
  */
 export const LEVELS: Level[] = [
   { level: 1, variants: [{ n: 3, pairs: 2 }], minLen: 3, alike: 0 },
@@ -47,6 +56,9 @@ export const LEVELS: Level[] = [
   { level: 8, variants: [{ n: 7, pairs: 6 }, { n: 7, pairs: 7 }], minLen: 2, alike: 5 },
   { level: 9, variants: [{ n: 7, pairs: 7 }, { n: 7, pairs: 8 }, { n: 8, pairs: 8 }], minLen: 2, alike: 6 },
   { level: 10, variants: [{ n: 8, pairs: 8 }, { n: 8, pairs: 9 }], minLen: 2, alike: 8 },
+  { level: 11, variants: [{ n: 3, pairs: 3, cube: true }, { n: 3, pairs: 4, cube: true }], minLen: 2, alike: 3 },
+  { level: 12, variants: [{ n: 4, pairs: 5, cube: true }, { n: 4, pairs: 6, cube: true }], minLen: 2, alike: 6 },
+  { level: 13, variants: [{ n: 5, pairs: 8, cube: true }, { n: 5, pairs: 9, cube: true }], minLen: 2, alike: 8 },
 ];
 export const levelCfg = (level: number): Level => LEVELS[Math.min(MAX_LEVEL, Math.max(1, Math.round(level))) - 1];
 
@@ -85,7 +97,7 @@ export function pickFriends(count: number, alike: number, rng: Rng = Math.random
 
 // ---------------------------------------------------------------- puzzle
 
-/** Cells are numbered row by row: cell = row * n + col. */
+/** Cells are numbered by the board's graph: row by row on the grid (cell = row * n + col), face by face on the cube. */
 export interface Pair {
   a: number;
   b: number;
@@ -94,32 +106,21 @@ export interface Pair {
 
 export interface Puzzle {
   level: number;
+  /** Grid: dots per side. Cube: cells per side of each face. */
   n: number;
+  /** The board is the cube surface (3 n^2 dots) instead of the flat n x n grid. */
+  cube?: boolean;
   pairs: Pair[];
   /** The one solution: a path per pair from `a` to `b`. */
   solution: number[][];
 }
 
-const NEIGHBOURS = new Map<number, number[][]>();
-/** Orthogonal neighbours of every cell of an n x n grid (cached). */
-export function neighbours(n: number): number[][] {
-  let nb = NEIGHBOURS.get(n);
-  if (!nb) {
-    nb = Array.from({ length: n * n }, (_, c) => {
-      const r = Math.floor(c / n);
-      const col = c % n;
-      const list: number[] = [];
-      if (r > 0) list.push(c - n);
-      if (col > 0) list.push(c - 1);
-      if (col < n - 1) list.push(c + 1);
-      if (r < n - 1) list.push(c + n);
-      return list;
-    });
-    NEIGHBOURS.set(n, nb);
-  }
-  return nb;
-}
-export const adjacent = (n: number, a: number, b: number) => neighbours(n)[a].includes(b);
+/** The graph a puzzle is played on. */
+export const graphOf = (p: Pick<Puzzle, "n" | "cube">): Graph => (p.cube ? cubeGraph(p.n) : gridGraph(p.n));
+
+/** Orthogonal neighbours of every cell of a board (a `Graph`, or `n` for the flat n x n grid). */
+export const neighbours = (shape: Shape): number[][] => asGraph(shape).nb;
+export const adjacent = (shape: Shape, a: number, b: number) => asGraph(shape).nb[a].includes(b);
 
 // ---------------------------------------------------------------- solver
 
@@ -130,43 +131,170 @@ export interface SolveResult {
   solution: number[][] | null;
   /** The node budget ran out before the search finished (the count is then not final). */
   aborted: boolean;
+  /** Search nodes visited (a measure of how much backtracking the board needs). */
+  nodes: number;
 }
 
 /**
- * Counts the ways to join every pair with disjoint paths that together use every cell (stops at `limit`). Backtracking over the pair
- * whose growing head has the fewest ways out, pruned by dead ends: a free cell needs two neighbours that are free or open path ends,
- * and an unjoined friend needs a way in. `maxNodes` bounds the work; the result says when it was hit.
+ * Counts the ways to join every pair with disjoint paths that together use every cell (stops at `limit`). Works on any graph.
+ *
+ * The board is read as a choice of edges: every friend takes exactly one edge, every other cell exactly two, and the chosen edges
+ * must form no cycle and never link one pair's friend to another's. Unit propagation does most of the work: a cell that has all
+ * its edges drops the rest, a cell that has only as many edges left as it needs takes them all (so a cell with two ways in is a
+ * forced stretch of path), and an edge that would close a loop or join two different pairs is dropped. Branching picks a cell
+ * with the fewest edges to spare, preferring one that already lies on a path, and tries an edge in then out. `maxNodes` bounds the
+ * work; the result says when it was hit.
  */
-export function countSolutions(n: number, ends: readonly (readonly [number, number])[], limit = 2, maxNodes = 400_000): SolveResult {
-  const N = n * n;
-  const nb = neighbours(n);
-  const k = ends.length;
-  const owner = new Int8Array(N).fill(-1);
-  const head = new Int16Array(k);
-  const target = new Int16Array(k);
-  const done = new Uint8Array(k);
-  const paths: number[][] = [];
+export function countSolutions(shape: Shape, ends: readonly (readonly [number, number])[], limit = 2, maxNodes = 400_000): SolveResult {
+  const { size: N, nb } = asGraph(shape);
+  const eu: number[] = [];
+  const ev: number[] = [];
+  const inc: number[][] = Array.from({ length: N }, () => []);
+  for (let u = 0; u < N; u++) {
+    for (const v of nb[u]) {
+      if (u < v) {
+        inc[u].push(eu.length);
+        inc[v].push(eu.length);
+        eu.push(u);
+        ev.push(v);
+      }
+    }
+  }
+  const E = eu.length;
+  /** Per edge: 0 undecided, 1 on a path, 2 not used. */
+  const state = new Uint8Array(E);
+  /** Links a cell needs (1 for a friend, 2 otherwise), has, and could still get. */
+  const need = new Uint8Array(N).fill(2);
+  const have = new Uint8Array(N);
+  const open = new Uint8Array(N);
+  /** The pair a friend belongs to, -1 for other cells. */
+  const pairOf = new Int16Array(N).fill(-1);
   ends.forEach(([a, b], i) => {
-    owner[a] = i;
-    owner[b] = i;
-    head[i] = a;
-    target[i] = b;
-    paths.push([a]);
+    need[a] = need[b] = 1;
+    pairOf[a] = pairOf[b] = i;
   });
-  let freeLeft = N - 2 * k;
+  for (let c = 0; c < N; c++) open[c] = inc[c].length;
+  /** For the two tips of a growing stretch of path: the cell at the other end of it. */
+  const far = new Int16Array(N);
+  for (let c = 0; c < N; c++) far[c] = c;
+
+  // undo trail: one entry per decided edge (a >= 0: the edge joined the stretches with tips a and b, whose old far ends are saved)
+  const tEdge = new Int32Array(E + 1);
+  const tA = new Int16Array(E + 1);
+  const tB = new Int16Array(E + 1);
+  const tFarA = new Int16Array(E + 1);
+  const tFarB = new Int16Array(E + 1);
+  let top = 0;
+
+  // cells whose surroundings changed and must be looked at again
+  const queue = new Int16Array(N + 1);
+  const queued = new Uint8Array(N);
+  let qHead = 0;
+  let qLen = 0;
+  const enqueue = (c: number) => {
+    if (queued[c]) return;
+    queued[c] = 1;
+    queue[(qHead + qLen++) % queue.length] = c;
+  };
+  const flush = () => {
+    while (qLen) {
+      queued[queue[qHead]] = 0;
+      qHead = (qHead + 1) % queue.length;
+      qLen--;
+    }
+  };
+
+  /** Could an edge between the tips `u` and `v` be on a path: not a loop, and not between two different pairs' friends. */
+  const linkable = (u: number, v: number) => {
+    const a = far[u];
+    const b = far[v];
+    if (a === v) return false;
+    const pa = pairOf[a];
+    const pb = pairOf[b];
+    return pa < 0 || pb < 0 || pa === pb;
+  };
+
+  const decide = (e: number, used: boolean): boolean => {
+    if (state[e] !== 0) return state[e] === (used ? 1 : 2);
+    const u = eu[e];
+    const v = ev[e];
+    state[e] = used ? 1 : 2;
+    open[u]--;
+    open[v]--;
+    tEdge[top] = e;
+    tA[top] = -1;
+    if (used) {
+      if (have[u] >= need[u] || have[v] >= need[v] || !linkable(u, v)) {
+        top++;
+        return false;
+      }
+      const a = far[u];
+      const b = far[v];
+      tA[top] = a;
+      tB[top] = b;
+      tFarA[top] = far[a];
+      tFarB[top] = far[b];
+      have[u]++;
+      have[v]++;
+      far[a] = b;
+      far[b] = a;
+    }
+    top++;
+    enqueue(u);
+    enqueue(v);
+    return true;
+  };
+
+  const undoTo = (to: number) => {
+    flush();
+    while (top > to) {
+      top--;
+      const e = tEdge[top];
+      if (tA[top] >= 0) {
+        have[eu[e]]--;
+        have[ev[e]]--;
+        far[tB[top]] = tFarB[top];
+        far[tA[top]] = tFarA[top];
+      }
+      state[e] = 0;
+      open[eu[e]]++;
+      open[ev[e]]++;
+    }
+  };
+
+  const propagate = (): boolean => {
+    while (qLen) {
+      const c = queue[qHead];
+      qHead = (qHead + 1) % queue.length;
+      qLen--;
+      queued[c] = 0;
+      const h = have[c];
+      const o = open[c];
+      const nd = need[c];
+      let ok = h <= nd && h + o >= nd;
+      if (ok && o > 0) {
+        // all links in: drop the rest; no spare edge: take them all; otherwise c is a tip and may rule edges out
+        for (const e of inc[c]) {
+          if (state[e] !== 0) continue;
+          const w = eu[e] === c ? ev[e] : eu[e];
+          if (h === nd) ok = decide(e, false);
+          else if (h + o === nd) ok = decide(e, true);
+          else if (have[w] >= need[w] || !linkable(c, w)) ok = decide(e, false);
+          if (!ok) break;
+        }
+      }
+      if (!ok) {
+        flush();
+        return false;
+      }
+    }
+    return true;
+  };
+
   let count = 0;
   let solution: number[][] | null = null;
   let nodes = 0;
   let aborted = false;
-
-  const comp = new Int16Array(N);
-  const stack = new Int16Array(N);
-  const touched = new Uint8Array(N);
-  /** Can cell `d` (owned) still take one more path link? True for the head and target of a pair that is not joined yet. */
-  const open = (d: number) => {
-    const o = owner[d];
-    return o >= 0 && !done[o] && (d === head[o] || d === target[o]);
-  };
 
   const search = (): void => {
     if (aborted || count >= limit) return;
@@ -175,118 +303,75 @@ export function countSolutions(n: number, ends: readonly (readonly [number, numb
       return;
     }
     let best = -1;
-    let bestMoves = 9;
-    for (let i = 0; i < k; i++) {
-      if (done[i]) continue;
-      let m = 0;
-      for (const c of nb[head[i]]) if (owner[c] === -1 || c === target[i]) m++;
-      if (m === 0) return;
-      if (m < bestMoves) {
-        bestMoves = m;
-        best = i;
+    let bestKey = Infinity;
+    for (let c = 0; c < N; c++) {
+      if (open[c] === 0) continue;
+      const key = (open[c] - (need[c] - have[c])) * 10 + (have[c] === 0 ? 5 : 0) + open[c];
+      if (key < bestKey) {
+        bestKey = key;
+        best = c;
       }
     }
     if (best < 0) {
-      if (freeLeft === 0) {
-        count++;
-        solution ??= paths.map(p => [...p]);
-      }
+      // every edge decided, so every cell has its links: stretches of path between partners, no loops
+      count++;
+      solution ??= ends.map(([a, b]) => {
+        const path = [a];
+        for (let prev = -1, cur = a; cur !== b; ) {
+          const e = inc[cur].find(x => state[x] === 1 && (eu[x] === cur ? ev[x] : eu[x]) !== prev)!;
+          prev = cur;
+          cur = eu[e] === cur ? ev[e] : eu[e];
+          path.push(cur);
+        }
+        return path;
+      });
       return;
     }
-    // dead ends: free cells and the targets of unjoined pairs must still be reachable
-    for (let c = 0; c < N; c++) {
-      if (owner[c] === -1) {
-        let deg = 0;
-        for (const d of nb[c]) if (owner[d] === -1 || open(d)) deg++;
-        if (deg < 2) return;
-      }
-    }
-    for (let i = 0; i < k; i++) {
-      if (done[i]) continue;
-      let deg = 0;
-      for (const d of nb[target[i]]) if (owner[d] === -1 || d === head[i]) deg++;
-      if (deg === 0) return;
-    }
-    // connectivity: every free region touches an open end, and every unjoined pair can still meet through one region
-    comp.fill(-1);
-    let regions = 0;
-    for (let c = 0; c < N; c++) {
-      if (owner[c] !== -1 || comp[c] >= 0) continue;
-      let top = 0;
-      stack[top++] = c;
-      comp[c] = regions;
-      while (top) {
-        for (const d of nb[stack[--top]])
-          if (owner[d] === -1 && comp[d] < 0) {
-            comp[d] = regions;
-            stack[top++] = d;
-          }
-      }
-      regions++;
-    }
-    if (regions) {
-      touched.fill(0, 0, regions);
-      for (let i = 0; i < k; i++) {
-        if (done[i]) continue;
-        for (const d of nb[head[i]]) if (comp[d] >= 0) touched[comp[d]] = 1;
-        for (const d of nb[target[i]]) if (comp[d] >= 0) touched[comp[d]] = 1;
-      }
-      for (let r = 0; r < regions; r++) if (!touched[r]) return;
-    }
-    for (let i = 0; i < k; i++) {
-      if (done[i] || nb[head[i]].includes(target[i])) continue;
-      let meet = false;
-      for (const d of nb[head[i]]) if (comp[d] >= 0 && nb[target[i]].some(e => comp[e] === comp[d])) meet = true;
-      if (!meet) return;
-    }
-    const h = head[best];
-    for (const c of nb[h]) {
-      if (owner[c] === -1) {
-        owner[c] = best;
-        head[best] = c;
-        freeLeft--;
-        paths[best].push(c);
-        search();
-        paths[best].pop();
-        freeLeft++;
-        head[best] = h;
-        owner[c] = -1;
-      } else if (c === target[best]) {
-        done[best] = 1;
-        paths[best].push(c);
-        search();
-        paths[best].pop();
-        done[best] = 0;
-      }
+    const e = inc[best].find(x => state[x] === 0)!;
+    const mark = top;
+    for (const used of [true, false]) {
+      if (decide(e, used) && propagate()) search();
+      undoTo(mark);
       if (aborted || count >= limit) return;
     }
   };
-  search();
-  return { count, solution, aborted };
+
+  for (let c = 0; c < N; c++) enqueue(c);
+  if (propagate()) search();
+  return { count, solution, aborted, nodes };
 }
 
 // ---------------------------------------------------------------- generator
 
 /**
- * A random partition of the n x n grid into `k` simple paths of at least `minLen` cells, none of which touches itself (no two cells
- * of one path are neighbours unless they are consecutive), or null when this attempt gets stuck. That is the convention of printed
- * Number Link books, and it is what makes uniqueness likely: a path running alongside itself can nearly always be rerouted. Paths
- * grow one after another from a free cell with the fewest free neighbours (dead ends first), towards random target lengths,
- * stepping mostly to the neighbour with the fewest free neighbours of its own so that paths hug walls and each other; cells left
- * over are absorbed by neighbouring path ends.
+ * A random partition of a board into `k` simple paths of at least `minLen` cells, none of which touches itself (no two cells of one
+ * path are neighbours unless they are consecutive: an induced path of the graph, which on the cube also forbids bending round the
+ * corner triangle), or null when this attempt gets stuck. That is the convention of printed Number Link books, and it is what makes
+ * uniqueness likely: a path running alongside itself can nearly always be rerouted.
+ *
+ * Partitions into exactly `k` such paths are rare, partitions into a few more are not, so `k + spare` paths are grown and joined
+ * down to `k`. Paths grow one after another from a free cell with the fewest free neighbours (dead ends first), towards random
+ * target lengths, stepping mostly to the neighbour with the fewest free neighbours of its own so that paths hug walls and each
+ * other; a path that leaves the free cells in pieces too small to be paths, or too many, is grown again; cells left over are
+ * absorbed by neighbouring path ends. Then paths whose ends touch are joined (when the result is still induced) until `k` are left.
  */
-export function layout(n: number, k: number, minLen: number, rng: Rng): number[][] | null {
-  const N = n * n;
-  const nb = neighbours(n);
+export function layout(shape: Shape, k: number, minLen: number, rng: Rng, spare = 2): number[][] | null {
+  const { size: N, nb } = asGraph(shape);
+  const total = Math.min(k + spare, Math.floor(N / minLen));
   const free = new Uint8Array(N).fill(1);
-  const own = new Int8Array(N).fill(-1);
+  const own = new Int16Array(N).fill(-1);
+  const comp = new Int16Array(N);
+  const stack = new Int16Array(N);
   const deg = (c: number) => {
     let d = 0;
     for (const x of nb[c]) d += free[x];
     return d;
   };
   /** Cell `c` may follow end `e` of path `i` without touching that path anywhere else. */
-  const fits = (c: number, e: number, i: number) => nb[c].every(x => x === e || own[x] !== i);
+  const fits = (c: number, e: number, i: number) => {
+    for (const x of nb[c]) if (x !== e && own[x] === i) return false;
+    return true;
+  };
   /** The option with the fewest free neighbours of its own (random among ties). */
   const tightest = (opts: number[]) => {
     let best = opts[0];
@@ -302,36 +387,70 @@ export function layout(n: number, k: number, minLen: number, rng: Rng): number[]
     }
     return best;
   };
-  const lens = new Array<number>(k).fill(minLen);
-  for (let extra = N - k * minLen; extra > 0; extra--) lens[Math.floor(rng() * k)]++;
-  const paths: number[][] = [];
-  for (let i = 0; i < k; i++) {
-    const deadest: number[] = [];
-    let sd = 9;
+  /** The free cells fall into at most `left` pieces, each big enough for a path. */
+  const roomy = (left: number) => {
+    comp.fill(-1);
+    let pieces = 0;
     for (let c = 0; c < N; c++) {
-      if (!free[c]) continue;
-      const d = deg(c);
-      if (d < sd) {
-        sd = d;
-        deadest.length = 0;
+      if (!free[c] || comp[c] >= 0) continue;
+      let sp = 0;
+      let size = 0;
+      stack[sp++] = c;
+      comp[c] = pieces;
+      while (sp) {
+        size++;
+        for (const d of nb[stack[--sp]])
+          if (free[d] && comp[d] < 0) {
+            comp[d] = pieces;
+            stack[sp++] = d;
+          }
       }
-      if (d === sd) deadest.push(c);
+      if (size < minLen) return false;
+      pieces++;
     }
-    if (!deadest.length) return null;
-    const start = deadest[Math.floor(rng() * deadest.length)];
-    const path = [start];
-    free[start] = 0;
-    own[start] = i;
-    while (path.length < lens[i]) {
-      const tip = path[path.length - 1];
-      const opts = nb[tip].filter(c => free[c] && fits(c, tip, i));
-      if (!opts.length) break;
-      const next = rng() < 0.8 ? tightest(opts) : opts[Math.floor(rng() * opts.length)];
-      path.push(next);
-      free[next] = 0;
-      own[next] = i;
+    return pieces <= left;
+  };
+  const lens = new Array<number>(total).fill(minLen);
+  for (let extra = N - total * minLen; extra > 0; extra--) lens[Math.floor(rng() * total)]++;
+  let paths: number[][] = [];
+  for (let i = 0; i < total; i++) {
+    let grown: number[] | null = null;
+    for (let attempt = 0; attempt < 6 && !grown; attempt++) {
+      const deadest: number[] = [];
+      let sd = 9;
+      for (let c = 0; c < N; c++) {
+        if (!free[c]) continue;
+        const d = deg(c);
+        if (d < sd) {
+          sd = d;
+          deadest.length = 0;
+        }
+        if (d === sd) deadest.push(c);
+      }
+      if (!deadest.length) return null;
+      const start = deadest[Math.floor(rng() * deadest.length)];
+      const path = [start];
+      free[start] = 0;
+      own[start] = i;
+      while (path.length < lens[i]) {
+        const tip = path[path.length - 1];
+        const opts = nb[tip].filter(c => free[c] && fits(c, tip, i));
+        if (!opts.length) break;
+        const next = rng() < 0.8 ? tightest(opts) : opts[Math.floor(rng() * opts.length)];
+        path.push(next);
+        free[next] = 0;
+        own[next] = i;
+      }
+      if (path.length >= minLen && (i === total - 1 || roomy(total - i - 1))) grown = path;
+      else {
+        for (const c of path) {
+          free[c] = 1;
+          own[c] = -1;
+        }
+      }
     }
-    paths.push(path);
+    if (!grown) return null;
+    paths.push(grown);
   }
   // leftovers join a neighbouring path end
   const order = paths.map((_, i) => i);
@@ -354,25 +473,54 @@ export function layout(n: number, k: number, minLen: number, rng: Rng): number[]
     }
   }
   if (free.includes(1)) return null;
+  // join paths whose ends touch, keeping every path induced, until k are left
+  const at = new Int16Array(N);
+  const induced = (cells: readonly number[]) => {
+    cells.forEach((c, j) => (at[c] = j));
+    return cells.every((c, j) => nb[c].every(x => Math.abs(at[x] - j) <= 1 || !cells.includes(x)));
+  };
+  while (paths.length > k) {
+    const joins: number[][] = [];
+    for (let i = 0; i < paths.length; i++) {
+      for (let j = 0; j < paths.length; j++) {
+        if (i === j) continue;
+        const last = paths[i][paths[i].length - 1];
+        if (nb[last].includes(paths[j][0])) joins.push([i, j, 0]);
+        else if (nb[last].includes(paths[j][paths[j].length - 1])) joins.push([i, j, 1]);
+      }
+    }
+    let joined: number[] | null = null;
+    for (const [i, j, flip] of shuffle(joins, rng)) {
+      const merged = [...paths[i], ...(flip ? [...paths[j]].reverse() : paths[j])];
+      if (induced(merged)) {
+        paths = paths.filter((_, t) => t !== i && t !== j);
+        joined = merged;
+        break;
+      }
+    }
+    if (!joined) return null;
+    paths.push(joined);
+  }
   return paths.every(p => p.length >= minLen) ? paths : null;
 }
 
 /** Node budget for one uniqueness check; a layout that needs more is dropped (the common case finishes in a few hundred nodes). */
-const SOLVER_NODES = 2_000;
+const SOLVER_NODES = 1_500;
 
 /** A random puzzle of the level with exactly one solution. */
 export function generate(level: number, rng: Rng = Math.random): Puzzle {
   const cfg = levelCfg(level);
-  const { n, pairs: k } = cfg.variants[Math.floor(rng() * cfg.variants.length)];
+  const { n, pairs: k, cube } = cfg.variants[Math.floor(rng() * cfg.variants.length)];
+  const graph = cube ? cubeGraph(n) : gridGraph(n);
   for (;;) {
-    const paths = layout(n, k, cfg.minLen, rng);
+    const paths = layout(graph, k, cfg.minLen, rng);
     if (!paths) continue;
-    const r = countSolutions(n, paths.map(p => [p[0], p[p.length - 1]] as const), 2, SOLVER_NODES);
+    const r = countSolutions(graph, paths.map(p => [p[0], p[p.length - 1]] as const), 2, SOLVER_NODES);
     if (r.count !== 1 || r.aborted) continue;
     const emoji = pickFriends(k, cfg.alike, rng);
     const order = shuffle(paths.map((_, i) => i), rng);
     const solution = order.map(i => (rng() < 0.5 ? paths[i] : [...paths[i]].reverse()));
-    return { level: cfg.level, n, pairs: solution.map((p, i) => ({ a: p[0], b: p[p.length - 1], emoji: emoji[i] })), solution };
+    return { level: cfg.level, n, ...(cube ? { cube } : {}), pairs: solution.map((p, i) => ({ a: p[0], b: p[p.length - 1], emoji: emoji[i] })), solution };
   }
 }
 
@@ -401,7 +549,7 @@ export const isJoined = (q: Pair, path: readonly number[]) => path.length >= 2 &
 
 /** Which pair uses each cell (friends always count for their pair), -1 for an empty dot. */
 export function ownerMap(p: Puzzle, paths: readonly number[][]): Int8Array {
-  const owner = new Int8Array(p.n * p.n).fill(-1);
+  const owner = new Int8Array(graphOf(p).size).fill(-1);
   p.pairs.forEach((q, i) => {
     owner[q.a] = i;
     owner[q.b] = i;
@@ -447,7 +595,7 @@ export function drag(p: Puzzle, paths: Paths, k: number, cell: number): Step {
   const none: Step = { paths, kind: "none", cut: -1, joined: false };
   const path = paths[k];
   const tip = path[path.length - 1];
-  if (tip === undefined || !adjacent(p.n, tip, cell)) return none;
+  if (tip === undefined || !adjacent(graphOf(p), tip, cell)) return none;
   const next = paths.slice();
   const at = path.indexOf(cell);
   if (at >= 0) {
@@ -504,7 +652,8 @@ export type Verdict = "ok" | "missing" | "shape" | "cross" | "gap";
  * equality with the stored solution, so any valid cover is accepted (the generator makes it the only one).
  */
 export function validate(p: Puzzle, paths: readonly number[][]): Verdict {
-  const N = p.n * p.n;
+  const g = graphOf(p);
+  const N = g.size;
   if (paths.length !== p.pairs.length) return "shape";
   if (!p.pairs.every((q, i) => isJoined(q, paths[i]))) return "missing";
   const user = new Int8Array(N).fill(-1);
@@ -512,7 +661,7 @@ export function validate(p: Puzzle, paths: readonly number[][]): Verdict {
   for (let i = 0; i < paths.length; i++) {
     for (let j = 0; j < paths[i].length; j++) {
       const c = paths[i][j];
-      if (!Number.isInteger(c) || c < 0 || c >= N || (j > 0 && !adjacent(p.n, paths[i][j - 1], c))) return "shape";
+      if (!Number.isInteger(c) || c < 0 || c >= N || (j > 0 && !adjacent(g, paths[i][j - 1], c))) return "shape";
       if (user[c] >= 0) return user[c] === i ? "shape" : "cross";
       user[c] = i;
       used++;

@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import { BANDS } from "../src/core/types";
 import {
-  adjacent, countSolutions, DISTINCT, drag, emptyPaths, friendAt, generate, hint, isJoined, layout, LEVELS, levelCfg, LOOKALIKES, MAX_LEVEL, mistakeLimit, neighbours, nextCell, ownerMap, PALETTE, parSeconds, pickFriends,
+  adjacent, countSolutions, DISTINCT, drag, emptyPaths, friendAt, generate, graphOf, hint, isJoined, layout, LEVELS, levelCfg, LOOKALIKES, MAX_LEVEL, mistakeLimit, neighbours, nextCell, ownerMap, PALETTE, parSeconds, pickFriends,
   press, release, START_LEVELS, starsForMistakes, starsForRound, timeScore, validate, type Paths, type Puzzle,
 } from "../src/games/friends/logic";
+import { cubeCell, cubeEdgeCount, cubeGeometry, cubeGraph, gridGraph, LEFT, nearestNode, pickNeighbour, RIGHT, STEP_FRACTION, TOP, type Graph, type Pt } from "../src/games/friends/graph";
 
 function seeded(seed: number): () => number {
   let a = seed >>> 0;
@@ -17,11 +18,11 @@ function seeded(seed: number): () => number {
 }
 
 /** Independent brute force (another search order, no pruning): pairs one after another along every simple path, then check the cover. */
-function brute(n: number, ends: readonly (readonly [number, number])[]): number {
-  const nb = neighbours(n);
-  const used = new Uint8Array(n * n);
+function brute(shape: number | Graph, ends: readonly (readonly [number, number])[]): number {
+  const nb = neighbours(shape);
+  const used = new Uint8Array(nb.length);
   for (const [a, b] of ends) used[a] = used[b] = 1;
-  let free = n * n - 2 * ends.length;
+  let free = nb.length - 2 * ends.length;
   let count = 0;
   const pair = (i: number) => {
     if (i === ends.length) {
@@ -53,9 +54,9 @@ function brute(n: number, ends: readonly (readonly [number, number])[]): number 
  * same-colour neighbours it only sees solutions whose paths never touch themselves (the book convention), so it can count fewer
  * than `brute`, never more.
  */
-function colourings(n: number, ends: readonly (readonly [number, number])[], limit = 2): number {
-  const N = n * n;
-  const nb = neighbours(n);
+function colourings(shape: number | Graph, ends: readonly (readonly [number, number])[], limit = 2): number {
+  const nb = neighbours(shape);
+  const N = nb.length;
   const colour = new Int8Array(N).fill(-1);
   const need = new Uint8Array(N).fill(2);
   ends.forEach(([a, b], i) => {
@@ -118,22 +119,29 @@ function board(n: number, paths: number[][]): Puzzle {
 const rc = (n: number) => (r: number, c: number) => r * n + c;
 
 const SEEDS = 12;
-const ALL = LEVELS.flatMap(cfg => Array.from({ length: SEEDS }, (_, i) => ({ cfg, p: generate(cfg.level, seeded((i + 1) * 7919 + cfg.level)) })));
+/** The flat levels (1-10): the original suite below runs on these, unchanged. */
+const FLAT = LEVELS.filter(l => !l.variants.some(v => v.cube));
+const ALL = FLAT.flatMap(cfg => Array.from({ length: SEEDS }, (_, i) => ({ cfg, p: generate(cfg.level, seeded((i + 1) * 7919 + cfg.level)) })));
 
-test("ten levels with the planned boards", () => {
-  expect(LEVELS.length).toBe(10);
-  expect(MAX_LEVEL).toBe(10);
+test("thirteen levels with the planned boards: ten flat, three cube", () => {
+  expect(LEVELS.length).toBe(13);
+  expect(MAX_LEVEL).toBe(13);
   LEVELS.forEach((l, i) => expect(l.level).toBe(i + 1));
-  expect(LEVELS.map(l => l.variants.map(v => `${v.n}/${v.pairs}`))).toEqual([
+  expect(FLAT.length).toBe(10);
+  expect(LEVELS.map(l => l.variants.map(v => `${v.cube ? "cube" : ""}${v.n}/${v.pairs}`))).toEqual([
     ["3/2"], ["4/3"], ["4/4"], ["5/4"], ["5/5"], ["6/5", "6/6"], ["6/6"], ["7/6", "7/7"], ["7/7", "7/8", "8/8"], ["8/8", "8/9"],
+    ["cube3/3", "cube3/4"], ["cube4/5", "cube4/6"], ["cube5/8", "cube5/9"],
   ]);
   for (const b of BANDS) expect(START_LEVELS[b]).toBeGreaterThanOrEqual(1);
   expect(START_LEVELS.tiny).toBe(1);
   expect(levelCfg(0).level).toBe(1);
-  expect(levelCfg(99).level).toBe(10);
-  // difficulty never drops as the level grows: dots and pairs of the biggest variant
-  const hardest = LEVELS.map(l => Math.max(...l.variants.map(v => v.n * v.n)));
-  expect(hardest).toEqual([...hardest].sort((a, b) => a - b));
+  expect(levelCfg(99).level).toBe(13);
+  // difficulty never drops as the level grows within each family: dots of the biggest variant (the cube tiers have fewer dots than
+  // 8x8 but a harder topology)
+  const dots = (v: { n: number; cube?: boolean }) => (v.cube ? 3 : 1) * v.n * v.n;
+  const hardest = LEVELS.map(l => Math.max(...l.variants.map(dots)));
+  expect(hardest.slice(0, 10)).toEqual([...hardest.slice(0, 10)].sort((a, b) => a - b));
+  expect(hardest.slice(10)).toEqual([27, 48, 75]);
 });
 
 test("the palette has a colour per pair and the friends are all different emoji", () => {
@@ -538,4 +546,385 @@ test("stars: mistakes allowed grow with the level, time against par, a hint caps
   expect(starsForRound(0, 200, 30, 0, 5)).toBe(1);
   expect(starsForRound(0, 75, 30, 0, 5)).toBe(2);
   expect(starsForRound(9, 20, 30, 0, 5)).toBe(1);
+});
+
+// ================================================================ the cube (levels 11-13)
+
+const CUBE_LEVELS = LEVELS.filter(l => l.variants.some(v => v.cube));
+const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const tileEdges = (t: Pt[]) => t.map((p, i) => [p, t[(i + 1) % t.length]] as const);
+const cellsOf = (g: Graph) => Array.from({ length: g.size }, (_, c) => c);
+
+/** 2-colour the graph by breadth first search: null when it has an odd cycle; also tells whether every cell was reached. */
+function twoColour(g: Graph): { bipartite: boolean; connected: boolean } {
+  const colour = new Int8Array(g.size).fill(-1);
+  colour[0] = 0;
+  const queue = [0];
+  let bipartite = true;
+  for (let h = 0; h < queue.length; h++) {
+    for (const d of g.nb[queue[h]]) {
+      if (colour[d] < 0) {
+        colour[d] = 1 - colour[queue[h]];
+        queue.push(d);
+      } else if (colour[d] === colour[queue[h]]) bipartite = false;
+    }
+  }
+  return { bipartite, connected: queue.length === g.size };
+}
+
+test("cube graph: 3 n^2 cells and 6 n^2 - 3 n edges (3 faces x 2 n (n - 1) inside, 3 n across the folds), symmetric, no loops", () => {
+  for (const n of [2, 3, 4, 5]) {
+    const g = cubeGraph(n);
+    expect(g.size).toBe(3 * n * n);
+    expect(g.nb.length).toBe(3 * n * n);
+    const edges = g.nb.reduce((s, list) => s + list.length, 0) / 2;
+    expect(edges).toBe(3 * 2 * n * (n - 1) + 3 * n);
+    expect(edges).toBe(6 * n * n - 3 * n);
+    expect(cubeEdgeCount(n)).toBe(edges);
+    g.nb.forEach((list, a) => {
+      expect(new Set(list).size).toBe(list.length);
+      for (const b of list) {
+        expect(b).not.toBe(a);
+        expect(g.nb[b]).toContain(a);
+      }
+    });
+    expect(cubeGraph(n)).toBe(g); // cached
+  }
+});
+
+test("cube graph: two cells are adjacent exactly when their drawn rhombi share an edge (folds included)", () => {
+  for (const n of [2, 3, 4, 5]) {
+    const g = cubeGraph(n);
+    const { tiles } = cubeGeometry(n);
+    for (let a = 0; a < g.size; a++) {
+      for (let b = a + 1; b < g.size; b++) {
+        const shared = tileEdges(tiles[a]).some(([p, q]) => tileEdges(tiles[b]).some(([r, s]) => (dist(p, r) < 1e-9 && dist(q, s) < 1e-9) || (dist(p, s) < 1e-9 && dist(q, r) < 1e-9)));
+        expect(g.nb[a].includes(b)).toBe(shared);
+      }
+    }
+  }
+});
+
+test("cube graph: degrees by cell class", () => {
+  for (const n of [2, 3, 4, 5]) {
+    const g = cubeGraph(n);
+    const geo = cubeGeometry(n);
+    const hist: Record<number, number> = {};
+    for (const list of g.nb) hist[list.length] = (hist[list.length] ?? 0) + 1;
+    // inner cells 4, cells along an outer side 3 (2 (n - 1) per face), the three outer corners of the silhouette 2
+    expect(hist).toEqual({ 2: 3, 3: 6 * (n - 1), 4: 3 * (n - 1) ** 2 });
+    // the degree-2 cells are the ones at the silhouette corners where two outer sides meet (top, lower right, lower left vertices)
+    const corners = [geo.outline[0], geo.outline[2], geo.outline[4]];
+    const low = cellsOf(g).filter(c => g.nb[c].length === 2);
+    expect(low.length).toBe(3);
+    for (const c of low) expect(corners.some(v => geo.tiles[c].some(p => dist(p, v) < 1e-9))).toBe(true);
+    // every cell at the near corner (where all three faces meet) has all four neighbours
+    for (const f of [TOP, LEFT, RIGHT]) expect(g.nb[cubeCell(n, f, 0, 0)].length).toBe(4);
+  }
+});
+
+test("cube graph: the three cells at the near corner form a triangle (the only one), the graph is connected but not bipartite; the flat grid is bipartite", () => {
+  for (const n of [2, 3, 4, 5]) {
+    const g = cubeGraph(n);
+    const [t, l, r] = [TOP, LEFT, RIGHT].map(f => cubeCell(n, f, 0, 0));
+    expect(g.nb[t]).toEqual(expect.arrayContaining([l, r]));
+    expect(g.nb[l]).toEqual(expect.arrayContaining([t, r]));
+    expect(g.nb[r]).toEqual(expect.arrayContaining([t, l]));
+    // they all touch the near corner of the drawing (the origin)
+    for (const c of [t, l, r]) expect(cubeGeometry(n).tiles[c].some(p => dist(p, [0, 0]) < 1e-9)).toBe(true);
+    // the neighbours of the top corner cell lie on all three faces
+    expect(new Set(g.nb[t].map(c => Math.floor(c / (n * n)))).size).toBe(3);
+    let triangles = 0;
+    for (let a = 0; a < g.size; a++) for (const b of g.nb[a]) for (const c of g.nb[b]) if (a < b && b < c && g.nb[a].includes(c)) triangles++;
+    expect(triangles).toBe(1);
+    expect(twoColour(g)).toEqual({ bipartite: false, connected: true });
+    expect(twoColour(gridGraph(n))).toEqual({ bipartite: true, connected: true });
+  }
+});
+
+test("cube drawing: cells are unit rhombi, face tints are three different faces, neighbours across a fold are 0.866 apart", () => {
+  const n = 4;
+  const geo = cubeGeometry(n);
+  expect(geo.centres.length).toBe(3 * n * n);
+  expect(geo.face.filter(f => f === TOP).length).toBe(n * n);
+  const g = cubeGraph(n);
+  for (let c = 0; c < g.size; c++) {
+    expect(tileEdges(geo.tiles[c]).map(([p, q]) => dist(p, q)).every(d => Math.abs(d - 1) < 1e-9)).toBe(true);
+    for (const d of g.nb[c]) {
+      const step = dist(geo.centres[c], geo.centres[d]);
+      expect(step).toBeCloseTo(geo.face[c] === geo.face[d] ? 1 : Math.sqrt(3) / 2, 9);
+    }
+  }
+  // the hexagon: 2 n cos(30deg) wide and 2 n high
+  expect(geo.width).toBeCloseTo(Math.sqrt(3) * n, 9);
+  expect(geo.height).toBe(2 * n);
+});
+
+/** All paths between each pair, counted with another search order and no pruning, on small random boards of any graph. */
+test("solver agrees with brute force on the cube (n = 2, random friends) and on a few n = 3 boards", () => {
+  const g = cubeGraph(2);
+  const rng = seeded(77);
+  let solvable = 0;
+  let several = 0;
+  for (let t = 0; t < 400; t++) {
+    const k = 1 + Math.floor(rng() * 3);
+    const cells = shuffleBy(cellsOf(g), rng).slice(0, 2 * k);
+    const ends = Array.from({ length: k }, (_, i) => [cells[2 * i], cells[2 * i + 1]] as const);
+    const want = brute(g, ends);
+    const got = countSolutions(g, ends, 1000);
+    expect(got.aborted).toBe(false);
+    expect(got.count).toBe(want);
+    expect(countSolutions(g, ends, 2).count).toBe(Math.min(2, want));
+    if (want > 0) solvable++;
+    if (want > 1) several++;
+  }
+  expect(solvable).toBeGreaterThan(40);
+  expect(several).toBeGreaterThan(10);
+  // n = 3: layouts the generator makes, counted by brute force (3 pairs keeps it cheap)
+  const g3 = cubeGraph(3);
+  let checked = 0;
+  for (let t = 0; t < 1000 && checked < 6; t++) {
+    const paths = layout(g3, 3, 2, rng);
+    if (!paths) continue;
+    const ends = paths.map(p => [p[0], p[p.length - 1]] as const);
+    expect(countSolutions(g3, ends, 1_000_000).count).toBe(brute(g3, ends));
+    checked++;
+  }
+  expect(checked).toBe(6);
+});
+
+function shuffleBy<T>(list: T[], rng: () => number): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+test("a hand-made cube board: paths cross a fold and the corner, and the solver finds the only cover", () => {
+  const n = 2;
+  const g = cubeGraph(n);
+  const c = (f: number, r: number, col: number) => cubeCell(n, f, r, col);
+  // the 12 cells in two paths: one over the top face and down the left face across the fold, one for the rest
+  const A = [c(TOP, 1, 1), c(TOP, 1, 0), c(TOP, 0, 0), c(LEFT, 0, 0), c(LEFT, 1, 0)];
+  const rest = cellsOf(g).filter(x => !A.includes(x));
+  expect(rest.length).toBe(7);
+  // walk the remaining cells as one path if possible: brute force finds covers for these ends, the solver must count the same
+  const ends = [[A[0], A[A.length - 1]] as const, [c(RIGHT, 0, 0), c(RIGHT, 1, 1)] as const];
+  expect(countSolutions(g, ends, 100).count).toBe(brute(g, ends));
+  // validate walks the cube graph: a path may cross a fold, not jump
+  const p: Puzzle = { level: 11, n, cube: true, pairs: [{ a: A[0], b: A[4], emoji: "🐶" }], solution: [A] };
+  expect(validate(p, [A])).toBe("gap");
+  expect(validate(p, [[A[0], A[2], A[3], A[4]]])).toBe("shape");
+  expect(adjacent(g, A[2], A[3])).toBe(true);
+  expect(adjacent(g, c(TOP, 1, 1), c(RIGHT, 1, 1))).toBe(false);
+  // drag follows fold edges and the corner triangle, and refuses a non-neighbour
+  let paths = press(p, emptyPaths(p), A[0])!.paths;
+  for (const cell of A.slice(1)) {
+    const s = drag(p, paths, 0, cell);
+    expect(s.kind).toBe("extend");
+    paths = s.paths;
+  }
+  expect(isJoined(p.pairs[0], paths[0])).toBe(true);
+  expect(drag(p, [[A[0]]], 0, c(RIGHT, 1, 1)).kind).toBe("none");
+  const corner = drag(p, [[c(TOP, 0, 0)]], 0, c(RIGHT, 0, 0));
+  expect(corner.kind).toBe("extend");
+  expect(drag(p, corner.paths, 0, c(LEFT, 0, 0)).kind).toBe("extend");
+});
+
+test("every generated cube puzzle: right board, unique (two independent counters), solution is an induced-path cover", () => {
+  for (const cfg of CUBE_LEVELS) {
+    const seeds = cfg.level === 13 ? 30 : 50;
+    for (let s = 1; s <= seeds; s++) {
+      const p = generate(cfg.level, seeded(s * 104729 + cfg.level));
+      expect(p.cube).toBe(true);
+      expect(p.level).toBe(cfg.level);
+      expect(cfg.variants.some(v => v.n === p.n && v.pairs === p.pairs.length)).toBe(true);
+      const g = graphOf(p);
+      expect(g).toBe(cubeGraph(p.n));
+      expect(g.size).toBe(3 * p.n * p.n);
+      expect(p.solution.length).toBe(p.pairs.length);
+      p.pairs.forEach((q, i) => {
+        const path = p.solution[i];
+        expect(path[0]).toBe(q.a);
+        expect(path[path.length - 1]).toBe(q.b);
+        expect(path.length).toBeGreaterThanOrEqual(cfg.minLen);
+        // an induced path: consecutive cells are neighbours, no two others are (this includes the corner triangle)
+        path.forEach((x, j) => path.forEach((y, m) => expect(adjacent(g, x, y)).toBe(Math.abs(j - m) === 1)));
+      });
+      expect(p.solution.flat().sort((a, b) => a - b)).toEqual(cellsOf(g));
+      expect(new Set(p.pairs.map(q => q.emoji)).size).toBe(p.pairs.length);
+      expect(validate(p, p.solution)).toBe("ok");
+      const ends = p.pairs.map(q => [q.a, q.b] as const);
+      const r = countSolutions(g, ends, 2, 5_000_000);
+      expect(r.aborted).toBe(false);
+      expect(r.count).toBe(1);
+      expect(r.solution).toEqual(p.solution);
+      if (g.size <= 48) expect(colourings(g, ends)).toBe(1);
+    }
+  }
+});
+
+test("cube puzzles: the pen, the hint and the verdict work across folds", () => {
+  const rng = seeded(5);
+  for (const cfg of CUBE_LEVELS) {
+    const p = generate(cfg.level, seeded(cfg.level * 31));
+    const g = graphOf(p);
+    // draw the stored solution dot by dot
+    let paths = emptyPaths(p);
+    for (let k = 0; k < p.pairs.length; k++) {
+      paths = press(p, paths, p.solution[k][0])!.paths;
+      for (const cell of p.solution[k].slice(1)) {
+        const s = drag(p, paths, k, cell);
+        expect(s.kind).toBe("extend");
+        expect(s.cut).toBe(-1);
+        paths = s.paths;
+      }
+      expect(isJoined(p.pairs[k], paths[k])).toBe(true);
+    }
+    expect(validate(p, paths)).toBe("ok");
+    // wandering plus hints repairs the board without ever using a dot twice
+    let wrong = emptyPaths(p);
+    for (let k = 0; k < p.pairs.length; k++) {
+      wrong = press(p, wrong, rng() < 0.5 ? p.pairs[k].a : p.pairs[k].b)!.paths;
+      for (let step = 0; step < Math.floor(rng() * 6); step++) {
+        const options = g.nb[wrong[k][wrong[k].length - 1]];
+        wrong = drag(p, wrong, k, options[Math.floor(rng() * options.length)]).paths;
+      }
+    }
+    let hints = 0;
+    for (; hints < 60; hints++) {
+      const h = hint(p, wrong);
+      if (!h) break;
+      expect(h.cells.length).toBeGreaterThan(0);
+      expect(h.cells.length).toBeLessThanOrEqual(3);
+      const flat = h.paths.flat();
+      expect(new Set(flat).size).toBe(flat.length);
+      wrong = h.paths;
+    }
+    expect(hints).toBeLessThan(60);
+    expect(validate(p, wrong)).toBe("ok");
+  }
+});
+
+// ---------------------------------------------------------------- pointing on the cube
+
+const centresOf = (n: number) => cubeGeometry(n).centres;
+const towards = (a: Pt, b: Pt, f: number): Pt => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+
+test("pickNeighbour: a finger on a neighbour's centre picks it, everywhere on the cube (folds and corner included)", () => {
+  for (const n of [2, 3, 4, 5]) {
+    const g = cubeGraph(n);
+    const centres = centresOf(n);
+    for (let tip = 0; tip < g.size; tip++) {
+      for (const c of g.nb[tip]) {
+        expect(pickNeighbour(g, centres, tip, centres[c][0], centres[c][1])).toBe(c);
+        // a step and a half away along the same line still picks it
+        const far = towards(centres[tip], centres[c], 1.5);
+        expect(pickNeighbour(g, centres, tip, far[0], far[1])).toBe(c);
+      }
+      // on the tip's own dot nothing happens
+      expect(pickNeighbour(g, centres, tip, centres[tip][0], centres[tip][1])).toBe(-1);
+    }
+  }
+});
+
+test("pickNeighbour: the finger must be 0.6 of a step along before the pen steps (the flat grid's hysteresis)", () => {
+  const n = 3;
+  const g = cubeGraph(n);
+  const centres = centresOf(n);
+  expect(STEP_FRACTION).toBe(0.6);
+  for (let tip = 0; tip < g.size; tip++) {
+    for (const c of g.nb[tip]) {
+      const near = towards(centres[tip], centres[c], 0.55);
+      expect(pickNeighbour(g, centres, tip, near[0], near[1])).toBe(-1);
+      const past = towards(centres[tip], centres[c], 0.65);
+      expect(pickNeighbour(g, centres, tip, past[0], past[1])).toBe(c);
+    }
+  }
+});
+
+test("pickNeighbour: after a step the same finger position never steps back, and it never names a non-neighbour", () => {
+  const rng = seeded(9);
+  for (const n of [3, 5]) {
+    const g = cubeGraph(n);
+    const centres = centresOf(n);
+    for (let t = 0; t < 4000; t++) {
+      const tip = Math.floor(rng() * g.size);
+      const [x, y] = [centres[tip][0] + (rng() - 0.5) * 3, centres[tip][1] + (rng() - 0.5) * 3];
+      const c = pickNeighbour(g, centres, tip, x, y);
+      if (c < 0) continue;
+      expect(g.nb[tip]).toContain(c);
+      expect(pickNeighbour(g, centres, c, x, y)).not.toBe(tip);
+    }
+  }
+});
+
+test("pickNeighbour at the near corner: four neighbours in four different screen directions, the best-aligned one wins from every direction", () => {
+  for (const n of [2, 3, 5]) {
+    const g = cubeGraph(n);
+    const centres = centresOf(n);
+    const tip = cubeCell(n, TOP, 0, 0);
+    expect(g.nb[tip].length).toBe(4);
+    const dirs = g.nb[tip].map(c => Math.atan2(centres[c][1] - centres[tip][1], centres[c][0] - centres[tip][0]));
+    // one neighbour on the left face, one on the right face (across the folds), two on the top face
+    expect(g.nb[tip].map(c => cubeGeometry(n).face[c]).sort()).toEqual([TOP, TOP, LEFT, RIGHT]);
+    const sorted = [...dirs].sort((a, b) => a - b);
+    // the gaps between the four directions: 60 degrees (left face / right face, both "down"), 90, 90 and 120
+    const gaps = sorted.map((d, i) => (((sorted[(i + 1) % 4] - d + 2 * Math.PI) % (2 * Math.PI)) * 180) / Math.PI).sort((a, b) => a - b);
+    gaps.forEach((gap, i) => expect(gap).toBeCloseTo([60, 90, 90, 120][i], 9));
+    // sweep the finger round the dot at 1.3 steps (the widest gap, 120 degrees, needs 0.6 / cos 60 = 1.2): always a pick, always the neighbour with the smallest angle to the finger
+    for (let deg = 1; deg < 360; deg += 3) {
+      const a = (deg * Math.PI) / 180;
+      const x = centres[tip][0] + 1.3 * Math.cos(a);
+      const y = centres[tip][1] + 1.3 * Math.sin(a);
+      const best = g.nb[tip].reduce((b, c, i) => {
+        const diff = (d: number) => Math.abs(Math.atan2(Math.sin(d - a), Math.cos(d - a)));
+        return diff(dirs[i]) < diff(dirs[g.nb[tip].indexOf(b)]) ? c : b;
+      });
+      expect(pickNeighbour(g, centres, tip, x, y)).toBe(best);
+    }
+  }
+});
+
+test("pickNeighbour across a fold: straight ahead turns into another screen direction, and the pen still follows the finger", () => {
+  const n = 4;
+  const g = cubeGraph(n);
+  const centres = centresOf(n);
+  // walk from the top face over the fold onto the left face, then on down the left face: a finger following the dots' centres
+  const route = [cubeCell(n, TOP, 3, 2), cubeCell(n, TOP, 2, 2), cubeCell(n, TOP, 1, 2), cubeCell(n, TOP, 0, 2), cubeCell(n, LEFT, 0, 2), cubeCell(n, LEFT, 1, 2), cubeCell(n, LEFT, 2, 2)];
+  // the route runs one way on the top face (along e2) and another (straight down) on the left face
+  const dir = (a: number, b: number) => Math.atan2(centres[b][1] - centres[a][1], centres[b][0] - centres[a][0]);
+  expect(Math.abs(dir(route[2], route[3]) - dir(route[4], route[5]))).toBeGreaterThan(1);
+  let tip = route[0];
+  for (const target of route.slice(1)) {
+    const next = pickNeighbour(g, centres, tip, centres[target][0], centres[target][1]);
+    expect(next).toBe(target);
+    tip = next;
+  }
+  // a fast finger that jumps three dots ahead is followed one dot at a time
+  tip = route[0];
+  const end = centres[route[3]];
+  const seen: number[] = [];
+  for (let guard = 0; guard < 10; guard++) {
+    const c = pickNeighbour(g, centres, tip, end[0], end[1]);
+    if (c < 0) break;
+    seen.push(c);
+    tip = c;
+  }
+  expect(seen).toEqual(route.slice(1, 4));
+});
+
+test("nearestNode: the touched dot within a generous radius, nothing outside the cube", () => {
+  const n = 5;
+  const centres = centresOf(n);
+  for (let c = 0; c < centres.length; c++) {
+    expect(nearestNode(centres, centres[c][0], centres[c][1], 0.62)).toBe(c);
+    expect(nearestNode(centres, centres[c][0] + 0.2, centres[c][1] - 0.15, 0.62)).toBe(c);
+  }
+  // halfway between two neighbours still hits one of them
+  const g = cubeGraph(n);
+  for (let c = 0; c < g.size; c++) for (const d of g.nb[c]) expect([c, d]).toContain(nearestNode(centres, (centres[c][0] + centres[d][0]) / 2, (centres[c][1] + centres[d][1]) / 2, 0.62));
+  expect(nearestNode(centres, 20, 20, 0.62)).toBe(-1);
 });

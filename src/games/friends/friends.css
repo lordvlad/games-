@@ -13,6 +13,15 @@
 
 .fr-svg { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; display: block; overflow: visible; }
 .fr-field { fill: #ffffffc8; stroke: #d6dff0; stroke-width: 0.03; }
+/* cube: three face tints (light from above: top lightest) with fine edges, and thinner paths so folds stay readable */
+.fr-hull { fill: none; stroke: #b9c7e2; stroke-width: 0.07; stroke-linejoin: round; }
+.fr-tile { stroke: #ffffffb0; stroke-width: 0.04; stroke-linejoin: round; pointer-events: none; }
+.fr-tile.f0 { fill: #fbf1d6; }
+.fr-tile.f1 { fill: #d7e6fa; }
+.fr-tile.f2 { fill: #e4d8f5; }
+.fr-svg.cube .fr-dot { fill: #ffffff99; }
+.fr-svg.cube .fr-path { stroke-width: 0.3; }
+.fr-svg.cube .fr-tint { stroke-width: 0.07; }
 .fr-dot { fill: #eaf0fb; transition: fill 0.25s; pointer-events: none; }
 .fr-path { fill: none; stroke-width: 0.46; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.8; pointer-events: none; transition: stroke-opacity 0.3s; }
 .fr-path.joined { stroke-opacity: 1; }
@@ -33,6 +42,8 @@
 @keyframes frpulse { 50% { transform: scale(1.2); opacity: 0.45; } }
 @keyframes frgap { 50% { fill: #fbd9d0; } }
 @keyframes frwave { 50% { stroke-width: 0.56; } }
+@keyframes frwavec { 50% { stroke-width: 0.38; } }
+.fr-svg.cube.solved .fr-path { animation-name: frwavec; }
 
 @media (orientation: landscape) {
   /* Board on the left over the full height; friends, stars and hint stacked on the right. */
