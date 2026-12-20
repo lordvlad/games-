@@ -259,3 +259,7 @@ The player picker (reached from the avatar on the home screen) carries the downl
 ## Sessions and home screen
 
 Every game runs as a short session: six rounds by default (fewer where one round already holds several questions or is long; see `src/ui/session.ts`), with dots in the footer for progress, then a summary (stars out of the maximum, each round's level and stars, total time, accuracy, level journey) where the player plays again or goes back to pick another game. Restarting a board does not use up a round. The home screen groups the games by category (`src/games/categories.ts`: memory and attention, logic and puzzles, words, numbers and money) in small tiles, three across on a phone and more on a tablet, each with the player's current level in the corner.
+
+## Shared dictionary (design + prototype)
+
+`docs/dictionary.md` describes one dictionary for all word games (words with tiers, antonyms, related words, tags for odd-one-out, compound combinations, each in its own file) and `src/dict/` implements it; the games do not use it yet.
