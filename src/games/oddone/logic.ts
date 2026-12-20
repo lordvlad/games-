@@ -4,7 +4,7 @@ import type { Band } from "../../core/types";
 import { shuffle } from "../symbols";
 import { EMOJI_CATS, type Cat } from "./emoji";
 import { buildPattern, type PatternQuestion, type Variant } from "./patterns";
-import { wordCats } from "./wordlist";
+import { wordSet } from "./words";
 
 export const GAME_ID = "oddone";
 export const QUESTIONS = 8;
@@ -14,7 +14,7 @@ export type Relation = "far" | "close";
 
 type Mix =
   | { kind: "emoji"; rel: Relation; easy?: boolean; weight: number }
-  | { kind: "word"; rel: Relation; abstract?: boolean; weight: number }
+  | { kind: "word"; rel: Relation; abstract?: boolean; /** Inclusive tier window of the words (dictionary tiers 1-4); every word when left out. */ tier?: [number, number]; weight: number }
   | { kind: "pattern"; variants: Variant[]; weight: number };
 
 export interface OddLevel {
@@ -61,7 +61,7 @@ const P10: Variant[] = [
  * 1-2   3 items: pictures (three of a kind, one from a far-away category; level 1 only uses what a 3-year-old names) mixed with plain
  *       figures that differ in colour, size (and shape from level 2)
  * 3-4   4 pictures, subtler categories (mammals with a bird, land vehicles with a plane)
- * 5-6   words (concrete categories) and pictures mixed, figures with a filled region (which one differs, how it is turned)
+ * 5-6   words of tiers 2-3 (concrete categories; the baby words are left to levels 1-4) and pictures mixed, figures with a filled region (which one differs, how it is turned)
  * 7-8   abstract word groups (colours, feelings, verbs), figures with more fills, marks and colour noise
  * 9-10  5-6 items, abstract relations (three positive feelings and a negative one), mirrored/turned figures hidden among noise
  */
@@ -70,12 +70,12 @@ export const LEVELS: OddLevel[] = [
   { level: 2, n: 3, mix: [{ kind: "emoji", rel: "far", weight: 1 }, { kind: "pattern", variants: P2, weight: 1 }], par: { emoji: 3, word: 0, pattern: 3.5 } },
   { level: 3, n: 4, mix: [{ kind: "emoji", rel: "close", weight: 2 }, { kind: "emoji", rel: "far", weight: 2 }], par: { emoji: 3.5, word: 0, pattern: 0 } },
   { level: 4, n: 4, mix: [{ kind: "emoji", rel: "close", weight: 1 }], par: { emoji: 4, word: 0, pattern: 0 } },
-  { level: 5, n: 4, mix: [{ kind: "word", rel: "far", weight: 3 }, { kind: "emoji", rel: "close", weight: 2 }, { kind: "pattern", variants: P5, weight: 3 }], par: { emoji: 4, word: 4.5, pattern: 5 } },
-  { level: 6, n: 4, mix: [{ kind: "word", rel: "far", weight: 2 }, { kind: "word", rel: "close", weight: 2 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P6, weight: 3 }], par: { emoji: 4, word: 4.5, pattern: 5 } },
-  { level: 7, n: 4, mix: [{ kind: "word", rel: "far", abstract: true, weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P7, weight: 4 }], par: { emoji: 4, word: 5, pattern: 8 } },
-  { level: 8, n: 5, mix: [{ kind: "word", rel: "far", abstract: true, weight: 2 }, { kind: "word", rel: "close", weight: 2 }, { kind: "pattern", variants: P8, weight: 4 }], par: { emoji: 5, word: 6, pattern: 9 } },
-  { level: 9, n: 5, mix: [{ kind: "word", rel: "close", weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P9, weight: 4 }], par: { emoji: 5, word: 6.5, pattern: 10 } },
-  { level: 10, n: 6, mix: [{ kind: "word", rel: "close", weight: 4 }, { kind: "pattern", variants: P10, weight: 4 }], par: { emoji: 6, word: 7.5, pattern: 9 } },
+  { level: 5, n: 4, mix: [{ kind: "word", rel: "far", tier: [2, 3], weight: 3 }, { kind: "emoji", rel: "close", weight: 2 }, { kind: "pattern", variants: P5, weight: 3 }], par: { emoji: 4, word: 4.5, pattern: 5 } },
+  { level: 6, n: 4, mix: [{ kind: "word", rel: "far", tier: [2, 3], weight: 2 }, { kind: "word", rel: "close", tier: [2, 3], weight: 2 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P6, weight: 3 }], par: { emoji: 4, word: 4.5, pattern: 5 } },
+  { level: 7, n: 4, mix: [{ kind: "word", rel: "far", abstract: true, tier: [2, 3], weight: 3 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P7, weight: 4 }], par: { emoji: 4, word: 5, pattern: 8 } },
+  { level: 8, n: 5, mix: [{ kind: "word", rel: "far", abstract: true, tier: [2, 3], weight: 2 }, { kind: "word", rel: "close", tier: [2, 3], weight: 2 }, { kind: "pattern", variants: P8, weight: 4 }], par: { emoji: 5, word: 6, pattern: 9 } },
+  { level: 9, n: 5, mix: [{ kind: "word", rel: "close", tier: [2, 3], weight: 2 }, { kind: "word", rel: "close", tier: [3, 4], weight: 1 }, { kind: "emoji", rel: "close", weight: 1 }, { kind: "pattern", variants: P9, weight: 4 }], par: { emoji: 5, word: 6.5, pattern: 10 } },
+  { level: 10, n: 6, mix: [{ kind: "word", rel: "close", tier: [2, 3], weight: 2 }, { kind: "word", rel: "close", tier: [3, 4], weight: 2 }, { kind: "pattern", variants: P10, weight: 4 }], par: { emoji: 6, word: 7.5, pattern: 9 } },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
@@ -95,36 +95,28 @@ export type Question = SetQuestion | ({ kind: "pattern" } & PatternQuestion);
 type Rng = () => number;
 const pick = <T>(list: readonly T[], rng: Rng): T => list[Math.floor(rng() * list.length)];
 
-interface PoolCat extends Cat {
-  abstract?: boolean;
-  lower?: boolean;
-}
-
 /**
- * Three (n - 1) items of one category and one item of another. `far`: another group; `close`: a sibling in the same group.
- * German words in lower case (adjectives, verbs) never meet nouns, because the capital would give the odd one away.
+ * n - 1 pictures of one category and one of another. `far`: another group; `close`: a sibling in the same group.
+ * (Word questions come from the dictionary's tag tree, see words.ts.)
  */
-export function buildSet(kind: "emoji" | "word", cats: readonly PoolCat[], rel: Relation, n: number, rng: Rng = Math.random): SetQuestion {
+export function buildEmojiSet(cats: readonly Cat[], rel: Relation, n: number, rng: Rng = Math.random): SetQuestion {
   for (const major of shuffle(cats.filter(c => c.items.length >= n), rng)) {
-    const minors = cats.filter(c => c.id !== major.id && (rel === "far" ? c.group !== major.group : c.group === major.group) && !!c.lower === !!major.lower);
+    const minors = cats.filter(c => c.id !== major.id && (rel === "far" ? c.group !== major.group : c.group === major.group));
     if (!minors.length) continue;
     const minor = pick(minors, rng);
     const items = shuffle(major.items, rng).slice(0, n - 1);
     const odd = Math.floor(rng() * n);
     items.splice(odd, 0, pick(minor.items, rng));
-    return { kind, items, odd, major: major.id, minor: minor.id };
+    return { kind: "emoji", items, odd, major: major.id, minor: minor.id };
   }
-  throw new Error(`no ${rel} ${kind} categories for ${n} items`);
+  throw new Error(`no ${rel} emoji categories for ${n} items`);
 }
 
 function buildOne(mix: Mix, n: number, lang: Lang, rng: Rng): Question {
   switch (mix.kind) {
-    case "emoji": return buildSet("emoji", mix.easy ? EMOJI_CATS.filter(c => c.easy) : EMOJI_CATS, mix.rel, n, rng);
-    case "word": {
-      const cats = wordCats(lang);
-      const pool = mix.rel === "far" ? cats.filter(c => c.abstract === !!mix.abstract) : cats;
-      return buildSet("word", pool, mix.rel, n, rng);
-    }
+    case "emoji": return buildEmojiSet(mix.easy ? EMOJI_CATS.filter(c => c.easy) : EMOJI_CATS, mix.rel, n, rng);
+    // far: concrete or abstract tags as the level says; close: any sibling tag
+    case "word": return wordSet(lang, { n, rel: mix.rel, abstract: mix.rel === "far" ? !!mix.abstract : undefined, tier: mix.tier }, rng);
     case "pattern": return { kind: "pattern", ...buildPattern(pick(mix.variants, rng), n, rng) };
   }
 }

@@ -30,7 +30,7 @@ feelbad: traurig wütend ängstlich einsam eifersüchtig besorgt verärgert bedr
 move: rennen springen schwimmen klettern kriechen hüpfen laufen schleichen wandern rutschen
 speak: sagen rufen flüstern fragen antworten murmeln erzählen schreien brüllen plaudern
 look: schauen starren blicken spähen beobachten gucken betrachten mustern
-eat: essen trinken kauen schlucken beißen schlürfen lecken nippen
+eat: essen.v trinken kauen schlucken beißen schlürfen lecken nippen
 big: groß riesig gewaltig enorm mächtig gigantisch kolossal
 tiny: winzig klein zierlich mini klitzeklein
 fast: schnell rasch flink zügig flott blitzschnell

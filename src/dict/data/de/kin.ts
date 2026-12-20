@@ -13,7 +13,7 @@ weich hart locker fest zerbrechlich stabil dauerhaft vergänglich
 schwer leicht kompliziert einfach stark schwach zerbrechlich stabil robust empfindlich gesund krank
 dunkel hell heiter düster tag nacht
 sichtbar verborgen durchsichtig undurchsichtig verbergen enthüllen verstecken zeigen öffentlich privat
-reich arm.n reichtum armut großzügig geizig sparsam verschwenderisch genügsam anspruchsvoll vermögen schulden gewinn verlust überschuss mangel reichlich spärlich karg
+reich arm.a reichtum armut großzügig geizig sparsam verschwenderisch genügsam anspruchsvoll vermögen schulden gewinn verlust überschuss mangel reichlich spärlich karg
 billig teuer minderwertig hochwertig hoch niedrig
 geben nehmen kaufen verkaufen sparen ausgeben annehmen ablehnen
 gewinnen verlieren sieg niederlage erfolg versagen gelingen misslingen gewinn verlust vorteil nachteil

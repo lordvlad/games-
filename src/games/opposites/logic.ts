@@ -2,8 +2,8 @@ import { starsFor, type Stars } from "../../core/adaptive";
 import type { Lang } from "../../core/i18n";
 import type { Band } from "../../core/types";
 import { shuffle } from "../symbols";
-import type { Pos } from "../words/vocab";
-import { entries, related, type Entry } from "./pairs";
+import { dict, excluded, type Pos } from "../../dict";
+import { entries, type Entry } from "./entries";
 
 export const GAME_ID = "opposites";
 
@@ -17,8 +17,8 @@ export interface OppositesLevel {
   level: number;
   /** Options per prompt. */
   choices: number;
-  /** Prompts per part of speech; adjectives come first, nouns from level 4, verbs from level 6. */
-  mix: Record<Pos, number>;
+  /** Prompts per part of speech; adjectives come first, nouns from level 4, verbs from level 6 (particles never occur in pairs). */
+  mix: Record<"a" | "n" | "v", number>;
   /** How many tiers above the band's floor the prompts may reach (up to the band's ceiling); higher tiers weigh more. */
   reach: number;
   decoys: Decoys;
@@ -85,11 +85,11 @@ function pickEntry(pool: Entry[], tiers: number[], pos: Pos | null, used: Set<nu
 /** The wrong choices for one prompt: unrelated to the prompt and to the answer, at most one per pair, loosening step by step if a pool runs short. */
 export function pickDecoys(cfg: OppositesLevel, band: Band, lang: Lang, e: Entry, rng: () => number = Math.random): string[] {
   const need = cfg.choices - 1;
-  const rel = related(lang);
-  const bad = new Set([...(rel.get(e.w) ?? []), ...(rel.get(e.other) ?? [])]);
+  const d = dict(lang);
+  const bad = new Set([...excluded(d, e.id), ...excluded(d, e.otherId)]);
   const [lo, hi] = [BANDS[band].floor, tiersFor(cfg, band).at(-1)!];
   const inRange = (x: Entry) => x.tier >= lo && x.tier <= hi;
-  const all = entries(lang).filter(x => !bad.has(x.w));
+  const all = entries(lang).filter(x => !bad.has(x.id));
   const layers: ((x: Entry) => boolean)[] =
     cfg.decoys === "any"
       ? [inRange, () => true]

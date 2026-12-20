@@ -1,10 +1,10 @@
 # Shared dictionary for the word games
 
-Status: designed and prototyped in `src/dict/` (compiles, tested against the four existing datasets). **No game reads from it yet**; the switch-over is the migration plan at the bottom.
+Status: implemented in `src/dict/`; Word search, Opposites, Word pieces and the word questions of Odd one out read from it. The old private data files are gone.
 
 ## Why
 
-Four games each keep their own word data in their own shape:
+Before the migration, four games each kept their own word data in their own shape:
 
 | Game | Data today | Shape |
 |---|---|---|
@@ -101,15 +101,14 @@ Example: lion, tiger, pig, parrot with pig tagged mammal and farm. "mammal" sing
 - Odd-one-out words now have tiers, which the playtest asked for (levels 5-8 used only common words, so they felt flat).
 - `test/dict.test.ts` (11 tests): parity with each game's data, compile errors, homographs, the unambiguity rule, `oddQuestion` over 300 samples per setting in both languages.
 
-## Migration plan (not started)
+## Migration (done)
 
-Each step keeps the game's own tests green, then deletes the old data file and its parity test.
+Each game got a thin adapter over the dictionary (`words/lexicon.ts`, `opposites/entries.ts`, `wordsplit/compounds.ts`, `oddone/words.ts`) and lost its data file. Findings:
 
-1. **Word search**: `vocab(lang)` becomes `words(dict, { pos, tier: window, letters })` per band window. Smallest step.
-2. **Opposites**: entries from `antonym`, tier from `antonymTier`, exclusions from `excluded`. Needs the Opposites window per band (kid 2-3 as today).
-3. **Word pieces**: `compounds()` from `combos`; `joinWords` becomes `joined`. The Fugen/drop logic keeps its rendering code.
-4. **Odd one out (words)**: `buildSet` for words becomes `oddQuestion`; tiers can then rise with the level. Emoji stay as they are.
-5. Delete the old data files; keep `test/dict.test.ts` minus the parity tests.
+- **Word search's pool grew** from about 290 to about 1,185 words per language, because it now sees every word of the dictionary inside its tier window (quotas, windows, lengths and levels are unchanged). Compound parts and odd-one-out words carry tiers that were never vetted for word-search difficulty, so spot-check new puzzles.
+- **Odd one out** now keeps all questions to one part of speech (it used to mix, say, colours with verbs), the verb group was split in two so verbs can be the odd one in a "far" question, and levels 5-10 use tier windows (2-3, plus a hard 3-4 slot at levels 9-10) so words get harder with the level.
+- **Fixes in the data found on the way:** the adjective "arm" lost its kin cluster, German "weg" and "essen" were missing as nouns (compounds Fußweg, Mittagessen), "kranke" is now `krank/en+haus`, and "gäste" is marked as a bound form.
+- Still open for a later pass: Opposites' band windows could become shared per-band windows in the dictionary.
 
 ## Open questions
 

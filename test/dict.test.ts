@@ -1,85 +1,8 @@
 import { expect, test } from "bun:test";
 import { compile } from "../src/dict/compile";
-import { antonymTier, closeTags, dict, joined, membersDeep, oddQuestion, shown, singledOut, tagClosure, unambiguous, words } from "../src/dict";
-import { vocab } from "../src/games/words/vocab";
-import { WORD_CATS } from "../src/games/oddone/wordlist";
-import { pairs, relatedLines } from "../src/games/opposites/pairs";
-import { compounds } from "../src/games/wordsplit/compounds";
-import { tagTree } from "../src/dict/data/tagtree";
+import { closeTags, dict, membersDeep, oddQuestion, shown, singledOut, tagClosure, unambiguous, words } from "../src/dict";
 
 const LANGS = ["en", "de"] as const;
-const L = (s: string) => s.toLowerCase();
-const id = (lang: (typeof LANGS)[number], text: string, pos?: string) => {
-  const d = dict(lang);
-  const c = d.byText.get(L(text))!;
-  return pos ? c.find(i => "nava"[d.pos[i]] === pos || ["n", "a", "v", "o"][d.pos[i]] === pos)! : c[0];
-};
-
-// ---- the dictionary reproduces what the four games hold today (until they switch over, then these tests go) ----
-
-test("parity: every word of the word search, with its part of speech and picture; tiers only ever drop to the earliest use", () => {
-  for (const lang of LANGS) {
-    const d = dict(lang);
-    for (const w of vocab(lang)) {
-      const i = id(lang, w.w, w.pos);
-      expect(i, `${lang} ${w.w}`).toBeDefined();
-      expect(d.tier[i]).toBeLessThanOrEqual(w.tier);
-      if (w.emoji) expect(d.pic.get(i)).toBe(w.emoji);
-    }
-  }
-});
-
-test("parity: every opposite pair, both directions, same part of speech; the dictionary's pair tier never exceeds the game's", () => {
-  for (const lang of LANGS) {
-    const d = dict(lang);
-    const old = pairs(lang);
-    expect(d.antonym.size / 2).toBe(old.length);
-    for (const p of old) {
-      const a = id(lang, p.a, p.pos);
-      const b = id(lang, p.b, p.pos);
-      expect(d.antonym.get(a)).toBe(b);
-      expect(d.antonym.get(b)).toBe(a);
-      expect(Math.max(2, antonymTier(d, a))).toBeLessThanOrEqual(p.tier);
-    }
-  }
-});
-
-test("parity: every related-words line is a cluster, and the exclusion rule keeps pair partners apart", () => {
-  for (const lang of LANGS) {
-    const d = dict(lang);
-    const clusters = new Set(d.kin.map(g => g.map(i => d.text[i]).sort().join(" ")));
-    for (const line of relatedLines(lang)) expect(clusters.has([...new Set(line.split(" ").map(L))].sort().join(" ")), `${lang}: ${line}`).toBe(true);
-  }
-});
-
-test("parity: every odd-one-out category is a tag with the same words, the same group relation and abstractness", () => {
-  for (const lang of LANGS) {
-    const d = dict(lang);
-    for (const c of WORD_CATS) {
-      const t = d.tagByName.get(c.id)!;
-      expect(t, c.id).toBeDefined();
-      expect(d.members.get(t)!.map(i => d.text[i]).sort()).toEqual(c[lang].map(L).sort());
-      expect(d.tags[t].abstract).toBe(c.abstract);
-      expect(d.tags[d.tags[t].parent].name).toBe(`g-${c.group}`);
-    }
-    for (const a of WORD_CATS) for (const b of WORD_CATS) if (a !== b) expect(closeTags(d, d.tagByName.get(a.id)!, d.tagByName.get(b.id)!)).toBe(a.group === b.group);
-  }
-});
-
-test("parity: every compound is found by its parts, with the same linking elements, word and tier", () => {
-  for (const lang of LANGS) {
-    const d = dict(lang);
-    for (const c of compounds(lang)) {
-      const idx = d.comboByWord.get(c.word);
-      expect(idx, `${lang} ${c.word}`).toBeDefined();
-      const x = d.combos[idx!];
-      expect(x.parts.map(i => d.text[i])).toEqual(c.parts.map(L));
-      expect(x.tier).toBe(c.tier);
-      if (c.parts.length === 2) expect(joined(d, x.parts[0], x.parts[1])).toBe(idx);
-    }
-    expect(d.combos.length).toBe(compounds(lang).length);
-  }
-});
 
 // ---- the dictionary's own rules ----
 
@@ -94,7 +17,7 @@ test("homographs are told apart by part of speech, and German nouns are shown ca
   const d = compile("de", { words: "n2\narm\na2\narm reich\n", antonyms: "arm.a/reich", kin: "", tags: "", combos: "" }, { text: "" });
   expect(() => compile("de", { words: "n2\narm\na2\narm reich\n", antonyms: "arm/reich", kin: "", tags: "", combos: "" }, { text: "" })).toThrow(/homograph/);
   expect(d.byText.get("arm")!.length).toBe(2);
-  expect(shown(d, id("de", "arm", "n") === d.byText.get("arm")![0] ? d.byText.get("arm")![0] : 0)).toBe("Arm");
+  expect(shown(d, d.byText.get("arm")![0])).toBe("Arm"); // the noun comes first in the source
   expect(shown(d, d.byText.get("reich")![0])).toBe("reich");
 });
 

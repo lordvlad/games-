@@ -1,9 +1,5 @@
 import type { Lang } from "../../core/i18n";
-import { de } from "./data-de";
-import { en } from "./data-en";
-
-/** Raw tables: tier -> compounds written `a+b` (two pieces) or `a+b+c`; see the header of data-en.ts / data-de.ts. */
-export type Raw = Record<2 | 3 | 4, { pairs: string; triples: string }>;
+import { dict, joined, LINKS, type Dict } from "../../dict";
 
 export const TIERS = [2, 3, 4] as const;
 
@@ -11,9 +7,9 @@ export const TIERS = [2, 3, 4] as const;
  * Linking elements ("Fugenelemente"): `arbeit/s+zimmer`. They belong to the JOIN, never to a card: the cards show the plain
  * words "Arbeit" and "Zimmer", the finished word is "Arbeitszimmer" with the -s- marked. (`arbeits` is not a card and no word.)
  */
-export const LINK_ELEMENTS = ["s", "es", "n", "en", "e", "er", "ns", "ens"];
+export const LINK_ELEMENTS: string[] = LINKS.filter(x => x && !x.startsWith("-"));
 /** Endings that fall away before the next piece: `schule/-e+hof` = Schulhof. */
-export const DROPS = ["-e", "-en", "-n"];
+export const DROPS: string[] = LINKS.filter(x => x.startsWith("-"));
 
 export interface Compound {
   lang: Lang;
@@ -32,78 +28,75 @@ export interface Hit {
   reversed: boolean;
 }
 
-const RAW: Record<Lang, Raw> = { en, de };
-
-function parse(lang: Lang, tier: number, token: string): Compound {
-  const items = token.split("+").map(x => x.split("/"));
-  const parts = items.map(x => x[0]);
-  const infix = items.slice(0, -1).map(x => x[1] ?? "");
-  let word = "";
-  items.forEach(([w], i) => {
-    const x = infix[i] ?? "";
-    word += x.startsWith("-") ? w.slice(0, w.length - (x.length - 1)) : w + x;
-  });
-  return { lang, tier, parts, infix, word };
+/** One language of the shared dictionary, seen as the game needs it: compounds with the words on their cards as text, and the chain lookups. */
+interface View {
+  d: Dict;
+  /** `list[i]` is `d.combos[i]`. */
+  list: Compound[];
+  /** Packed (first, second) of every chain of three, and (second, third). */
+  prefix: Set<number>;
+  suffix: Set<number>;
 }
-
-const cache = new Map<Lang, Compound[]>();
+const views = new Map<Lang, View>();
+function view(lang: Lang): View {
+  let v = views.get(lang);
+  if (!v) {
+    const d = dict(lang);
+    const list = d.combos.map(c => ({ lang, tier: c.tier, parts: c.parts.map(i => d.text[i]), infix: c.links.map(k => LINKS[k]), word: c.word }));
+    const prefix = new Set<number>();
+    const suffix = new Set<number>();
+    for (const c of d.combos) {
+      if (c.parts.length !== 3) continue;
+      prefix.add(c.parts[0] * d.size + c.parts[1]);
+      suffix.add(c.parts[1] * d.size + c.parts[2]);
+    }
+    v = { d, list, prefix, suffix };
+    views.set(lang, v);
+  }
+  return v;
+}
 
 /** Every compound of a language, pairs and chains of three. */
-export function compounds(lang: Lang): Compound[] {
-  let list = cache.get(lang);
-  if (!list) {
-    list = TIERS.flatMap(tier => [RAW[lang][tier].pairs, RAW[lang][tier].triples].flatMap(s => s.trim().split(/\s+/).filter(Boolean).map(tok => parse(lang, tier, tok))));
-    cache.set(lang, list);
-  }
-  return list;
-}
+export const compounds = (lang: Lang): Compound[] => view(lang).list;
 
 export const pairsOf = (lang: Lang) => compounds(lang).filter(c => c.parts.length === 2);
 export const triplesOf = (lang: Lang) => compounds(lang).filter(c => c.parts.length === 3);
 
-interface Index {
-  pair: Map<string, Compound>;
-  triple: Map<string, Compound>;
-  prefix: Set<string>;
-  suffix: Set<string>;
-}
-const indexes = new Map<Lang, Index>();
-function index(lang: Lang): Index {
-  let ix = indexes.get(lang);
-  if (!ix) {
-    ix = { pair: new Map(), triple: new Map(), prefix: new Set(), suffix: new Set() };
-    for (const c of compounds(lang)) {
-      const [a, b, d] = c.parts;
-      if (d === undefined) ix.pair.set(`${a}+${b}`, c);
-      else {
-        ix.triple.set(`${a}+${b}+${d}`, c);
-        ix.prefix.add(`${a}+${b}`);
-        ix.suffix.add(`${b}+${d}`);
-      }
-    }
-    indexes.set(lang, ix);
-  }
-  return ix;
-}
+/** The cards are plain words; a spelling that is a homograph (fly the insect, fly the verb) stands for all its entries. */
+const idsOf = ({ d }: View, w: string) => d.byText.get(w) ?? [];
 
 /**
  * The validity lookup: do these two words make a word of the dataset, in either order? The order given wins when both exist.
  * Only the dataset counts: "Haus" + "Tür" works, "Haus" + "Maus" and "Tür" + "Tür" do not.
  */
 export function joinWords(lang: Lang, left: string, right: string): Hit | null {
-  const { pair } = index(lang);
-  const fwd = pair.get(`${left}+${right}`);
-  if (fwd) return { compound: fwd, reversed: false };
-  const back = pair.get(`${right}+${left}`);
-  return back ? { compound: back, reversed: true } : null;
+  const v = view(lang);
+  const ls = idsOf(v, left);
+  const rs = idsOf(v, right);
+  for (const [reversed, xs, ys] of [[false, ls, rs], [true, rs, ls]] as const)
+    for (const x of xs)
+      for (const y of ys) {
+        const at = joined(v.d, x, y);
+        if (at !== undefined) return { compound: v.list[at], reversed };
+      }
+  return null;
 }
 
 /** The compound of exactly these three pieces in this order, if it exists. */
-export const joinThree = (lang: Lang, a: string, b: string, c: string): Compound | null => index(lang).triple.get(`${a}+${b}+${c}`) ?? null;
+export function joinThree(lang: Lang, a: string, b: string, c: string): Compound | null {
+  const v = view(lang);
+  const { size } = v.d;
+  for (const x of idsOf(v, a)) for (const y of idsOf(v, b)) for (const z of idsOf(v, c)) {
+    const at = v.d.chainIndex.get((x * size + y) * size + z);
+    if (at !== undefined) return v.list[at];
+  }
+  return null;
+}
+const hasPair = (set: Set<number>, v: View, a: string, b: string) => idsOf(v, a).some(x => idsOf(v, b).some(y => set.has(x * v.d.size + y)));
 /** Do the first two pieces of some chain of three read `a`, `b`? */
-export const startsChain = (lang: Lang, a: string, b: string) => index(lang).prefix.has(`${a}+${b}`);
+export const startsChain = (lang: Lang, a: string, b: string) => hasPair(view(lang).prefix, view(lang), a, b);
 /** Do the last two pieces of some chain of three read `b`, `c`? */
-export const endsChain = (lang: Lang, b: string, c: string) => index(lang).suffix.has(`${b}+${c}`);
+export const endsChain = (lang: Lang, b: string, c: string) => hasPair(view(lang).suffix, view(lang), b, c);
 
 /** A finished word as shown: German keeps the capital of its nouns (every compound of the list is one). */
 export const shown = (c: Compound) => (c.lang === "de" ? c.word[0].toUpperCase() + c.word.slice(1) : c.word);

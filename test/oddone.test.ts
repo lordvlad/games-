@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import { EMOJI_CATS } from "../src/games/oddone/emoji";
-import { buildRound, buildSet, kindSchedule, layoutGrid, LEVELS, MAX_LEVEL, parSeconds, QUESTIONS, roundScore, START_LEVELS, starsForRound, tilePos, type SetQuestion } from "../src/games/oddone/logic";
+import { buildEmojiSet, buildRound, kindSchedule, layoutGrid, LEVELS, MAX_LEVEL, parSeconds, QUESTIONS, roundScore, START_LEVELS, starsForRound, tilePos, type OddLevel, type Question, type SetQuestion } from "../src/games/oddone/logic";
 import {
   applyG, buildPattern, classes, figureDiff, fillsFor, hasMirrorSymmetry, inFill, inv, MIN_DIFF, outlineHas, PALETTE, pose, regions, SHAPES, SIZES, SLOT, stabilizer,
   type FillId, type G, type Group, type Pt, type ShapeId, type Tile, type Variant,
 } from "../src/games/oddone/patterns";
-import { AMBIGUOUS, WORD_CATS, wordCats } from "../src/games/oddone/wordlist";
+import { wordSet } from "../src/games/oddone/words";
+import { closeTags, dict, posOf, shown, tagClosure, unambiguous } from "../src/dict";
+import type { Dict } from "../src/dict";
 import type { Lang } from "../src/core/i18n";
 
 const LANGS: Lang[] = ["en", "de"];
@@ -39,31 +41,37 @@ test("emoji: every emoji sits in exactly one category, categories are big enough
   expect(new Set(easy.map(c => c.group)).size).toBeGreaterThanOrEqual(5);
 });
 
-test("words: one category per word and language, none of the ambiguous ones, clean spelling, same categories in both languages", () => {
+/** The words of the dictionary that Odd one out can use: the members of a tag. */
+const taggedTags = (d: Dict) => d.tags.map((t, i) => ({ t, i, ids: d.members.get(i) ?? [] })).filter(x => x.ids.length > 0);
+
+test("words: every tag has enough words of one part of speech, clean spelling, the same tags in both languages, no word twice in a tag", () => {
+  const names: Record<Lang, string[]> = { en: [], de: [] };
   for (const lang of LANGS) {
-    const owner = new Map<string, string>();
-    for (const c of WORD_CATS) {
-      expect(c[lang].length, `${lang} ${c.id}`).toBeGreaterThanOrEqual(5);
-      for (const word of c[lang]) {
-        const key = word.toLowerCase();
-        expect(word, `${lang} ${word}`).toMatch(/^[A-Za-zÄÖÜäöüß]{2,13}$/);
-        expect(owner.get(key), `${lang} "${word}" in ${c.id} and ${owner.get(key)}`).toBeUndefined();
-        owner.set(key, c.id);
-        expect(AMBIGUOUS[lang], `${lang} ${word}`).not.toContain(key);
-      }
+    const d = dict(lang);
+    for (const { t, ids } of taggedTags(d)) {
+      names[lang].push(`${t.name}${t.abstract ? "!" : ""}@${d.tags[t.parent].name}`);
+      expect(ids.length, `${lang} ${t.name}`).toBeGreaterThanOrEqual(5);
+      expect(new Set(ids).size, `${lang} ${t.name}`).toBe(ids.length);
+      expect(new Set(ids.map(id => posOf(d, id))).size, `${lang} ${t.name} mixes parts of speech`).toBe(1);
+      for (const id of ids) expect(shown(d, id), `${lang} ${t.name}`).toMatch(/^[A-Za-zÄÖÜäöüß]{2,13}$/);
     }
+    const tagged = taggedTags(d);
+    expect(tagged.filter(x => !x.t.abstract).length, lang).toBeGreaterThanOrEqual(15);
+    expect(tagged.filter(x => x.t.abstract).length, lang).toBeGreaterThanOrEqual(12);
   }
-  expect(WORD_CATS.filter(c => !c.abstract).length).toBeGreaterThanOrEqual(15);
-  expect(WORD_CATS.filter(c => c.abstract).length).toBeGreaterThanOrEqual(12);
+  expect(names.de).toEqual(names.en);
 });
 
-test("words: a German category is written in lower case exactly when it is flagged (adjectives, verbs), so capitals never give the odd one away", () => {
-  for (const c of WORD_CATS)
-    for (const word of c.de) expect(word[0] === word[0].toLowerCase(), `${c.id} ${word}`).toBe(!!c.lower);
-  // there are far pairs among both kinds in German at every relation we use
-  for (const lower of [true, false]) {
-    const cats = wordCats("de").filter(c => c.abstract && c.lower === lower);
-    expect(new Set(cats.map(c => c.group)).size, `lower=${lower}`).toBeGreaterThanOrEqual(3);
+test("words: far pairs exist for concrete and for abstract tags within one part of speech, so far questions can be built at every level", () => {
+  for (const lang of LANGS) {
+    const d = dict(lang);
+    for (const abstract of [false, true]) {
+      const groupsOfPos = new Map<number, Set<number>>();
+      for (const { t, ids } of taggedTags(d))
+        if (t.abstract === abstract) for (const p of ids.map(id => d.pos[id])) groupsOfPos.set(p, (groupsOfPos.get(p) ?? new Set<number>()).add(t.parent));
+      // some part of speech must offer at least three groups to choose a far pair from
+      expect(Math.max(...[...groupsOfPos.values()].map(g => g.size)), `${lang} abstract=${abstract}`).toBeGreaterThanOrEqual(3);
+    }
   }
 });
 
@@ -71,21 +79,44 @@ test("words: a German category is written in lower case exactly when it is flagg
 
 const idOf = (cats: { id: string; items: string[] }[]) => new Map(cats.flatMap(c => c.items.map(i => [strip(i).toLowerCase(), c.id] as const)));
 
+/** Dictionary ids of the shown words (the homograph that carries a tag). */
+const wordIds = (d: Dict, items: string[]) => items.map(x => d.byText.get(x.toLowerCase())!.find(id => d.tagsOf.has(id))!);
+
+/** A word question holds to the dictionary's guarantees: one part of speech, no tag singles out a second item, the claimed tags are the real ones. */
+function checkWordSet(q: SetQuestion, d: Dict, lang: Lang, tier?: [number, number]) {
+  const ids = wordIds(d, q.items);
+  const major = d.tagByName.get(q.major)!;
+  const minor = d.tagByName.get(q.minor)!;
+  ids.forEach((id, i) => {
+    expect(id, q.items.join()).toBeDefined();
+    expect(tagClosure(d, id).has(major), `${q.items[i]} under ${q.major}`).toBe(i !== q.odd);
+    if (i === q.odd) expect(tagClosure(d, id).has(minor), `${q.items[i]} under ${q.minor}`).toBe(true);
+    if (tier) expect(d.tier[id], q.items[i]).toBeGreaterThanOrEqual(tier[0]);
+    if (tier) expect(d.tier[id], q.items[i]).toBeLessThanOrEqual(tier[1]);
+  });
+  expect(new Set(ids.map(id => posOf(d, id))).size, `parts of speech of ${q.items.join()}`).toBe(1);
+  expect(unambiguous(d, ids, q.odd), q.items.join()).toBe(true);
+  // German: the capital is part of the word, so all items look alike in this respect (nouns only meet nouns)
+  if (lang === "de") expect(new Set(q.items.map(x => x[0] === x[0].toLowerCase())).size, q.items.join()).toBe(1);
+}
+
 function checkSet(q: SetQuestion, n: number, lang: Lang, rels: Set<string>) {
-  const cats = q.kind === "emoji" ? EMOJI_CATS : wordCats(lang);
-  const owner = idOf(cats);
-  const byId = new Map(cats.map(c => [c.id, c]));
   expect(q.items.length).toBe(n);
   expect(new Set(q.items).size).toBe(n);
+  expect(q.major).not.toBe(q.minor);
+  if (q.kind === "word") {
+    const d = dict(lang);
+    checkWordSet(q, d, lang);
+    const rel = closeTags(d, d.tagByName.get(q.major)!, d.tagByName.get(q.minor)!) ? "close" : "far";
+    expect(rels.has(`word:${rel}`), `word ${rel} at this level`).toBe(true);
+    return;
+  }
+  const owner = idOf(EMOJI_CATS);
+  const byId = new Map(EMOJI_CATS.map(c => [c.id, c]));
   // every item is in exactly the category claimed: the odd one in `minor`, all others in `major`
   q.items.forEach((item, i) => expect(owner.get(strip(item).toLowerCase()), item).toBe(i === q.odd ? q.minor : q.major));
-  expect(q.major).not.toBe(q.minor);
   const rel = byId.get(q.major)!.group === byId.get(q.minor)!.group ? "close" : "far";
-  expect(rels.has(`${q.kind}:${rel}`), `${q.kind} ${rel} at this level`).toBe(true);
-  if (lang === "de" && q.kind === "word") {
-    const first = q.items.map(x => x[0] === x[0].toLowerCase());
-    expect(new Set(first).size, q.items.join()).toBe(1);
-  }
+  expect(rels.has(`emoji:${rel}`), `emoji ${rel} at this level`).toBe(true);
 }
 
 test("every level: exactly one odd item, the odd one is in no majority category, the relation matches the level, positions are spread evenly", () => {
@@ -140,8 +171,31 @@ test("a round does not repeat a category pair or a picture when the tables allow
   }
 });
 
-test("buildSet fails loudly when a relation has no categories", () => {
-  expect(() => buildSet("emoji", EMOJI_CATS.filter(c => c.group === "animals"), "far", 3)).toThrow();
+test("emoji sets fail loudly when a relation has no categories; word sets when no word of the tier window exists", () => {
+  expect(() => buildEmojiSet(EMOJI_CATS.filter(c => c.group === "animals"), "far", 3)).toThrow();
+  expect(() => wordSet("en", { n: 4, rel: "far", tier: [4, 4] })).toThrow();
+});
+
+test("word levels: the tier window of a level is kept by every word, the question stays valid, and an open window is the same as tiers 1-4", () => {
+  const windows: [number, number][] = [[1, 2], [2, 3], [3, 4], [3, 3]];
+  for (const lang of LANGS) {
+    const d = dict(lang);
+    for (const tier of windows)
+      for (const mix of [{ rel: "far" as const, abstract: false }, { rel: "far" as const, abstract: true }, { rel: "close" as const }]) {
+        const cfg: OddLevel = { level: 99, n: 4, mix: [{ kind: "word", ...mix, tier, weight: 1 }], par: { emoji: 0, word: 0, pattern: 0 } };
+        const rng = seeded(tier[0] * 10 + tier[1]);
+        let made = 0;
+        for (let r = 0; r < 20; r++) {
+          let round: Question[];
+          try { round = buildRound(cfg, lang, rng); } catch { break; } // a window can be too narrow for a kind of question: it must then fail loudly
+          for (const q of round) if (q.kind === "word") { checkWordSet(q, d, lang, tier); made++; }
+        }
+        if (tier[0] <= 2 && tier[1] >= 2) expect(made, `${lang} ${JSON.stringify(mix)} ${tier}`).toBeGreaterThan(0);
+      }
+    // the default window changes nothing: tiers 1-4 and "no window" draw the same questions from the same random numbers
+    const open = { n: 4, rel: "close" as const };
+    expect(wordSet(lang, { ...open, tier: [1, 4] }, seeded(5))).toEqual(wordSet(lang, open, seeded(5)));
+  }
 });
 
 test("the mix of a level fills the round exactly and follows the weights", () => {

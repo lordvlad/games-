@@ -1,19 +1,28 @@
 import { expect, test } from "bun:test";
 import type { Band } from "../src/core/types";
 import { BANDS, buildPuzzle, canPickLang, DIRS, LEVELS, matchCells, parSeconds, snapLine, starsForTime } from "../src/games/words/logic";
-import { vocab } from "../src/games/words/vocab";
+import { dict } from "../src/dict";
+import { candidates, lexicon } from "../src/games/words/lexicon";
 
 const LANGS = ["en", "de"] as const;
 const BAND_LIST: Band[] = ["tiny", "kid", "teen", "adult"];
 
-test("vocabulary: clean letters, no duplicates, enough words in every language, part of speech and tier", () => {
+test("vocabulary (dictionary view): usable letters, no repeated word per part of speech, enough words per language, part of speech and tier, pictures on first-tier nouns", () => {
   for (const lang of LANGS) {
-    const words = vocab(lang);
-    expect(new Set(words.map(w => w.w)).size).toBe(words.length);
-    for (const w of words) expect(w.w, `${lang} ${w.w}`).toMatch(/^[a-zäöü]{3,10}$/);
+    const words = lexicon(lang);
+    expect(new Set(words.map(w => `${w.w}.${w.pos}`)).size).toBe(words.length);
+    for (const w of words) expect(w.w.toUpperCase(), `${lang} ${w.w}`).toMatch(/^[A-ZÄÖÜ]{2,16}$/);
     for (const pos of ["n", "a", "v"] as const)
-      for (let tier = 1; tier <= 4; tier++) expect(words.filter(w => w.pos === pos && w.tier === tier).length, `${lang} ${pos}${tier}`).toBeGreaterThanOrEqual(15);
+      for (let tier = 1; tier <= 4; tier++) {
+        expect(words.filter(w => w.pos === pos && w.tier === tier).length, `${lang} ${pos}${tier}`).toBeGreaterThanOrEqual(15);
+        // the words a puzzle can take at this tier and a typical length window of a band are plentiful too
+        expect(candidates(lang, pos, [tier, tier], [4, 10]).length, `${lang} ${pos}${tier} len 4-10`).toBeGreaterThanOrEqual(10);
+      }
     expect(words.filter(w => w.pos === "n" && w.tier === 1).every(w => w.emoji)).toBe(true);
+    expect(words.filter(w => w.emoji).every(w => w.pos === "n" && w.tier === 1)).toBe(true);
+    // the view is the dictionary: same text, part of speech and tier, nothing else invented
+    const d = dict(lang);
+    for (const w of words.slice(0, 200)) expect(d.byText.get(w.w)!.some(id => d.tier[id] === w.tier), `${lang} ${w.w}`).toBe(true);
   }
 });
 

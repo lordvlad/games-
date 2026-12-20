@@ -29,16 +29,16 @@ t3
   brief+freund brief+papier bus+fahrer computer+spiel dach+boden dach+fenster daumen+nagel fenster+bank
   fenster+brett fenster+glas fisch+teich fisch+stäbchen fleisch+wolf frosch+könig garten+zaun garten+tor
   garten+haus gemüse+suppe geschenk+papier gold+schatz gras+halm hals+kette haus+meister himmel+bett hoch+haus
-  rat+haus gast+haus kranke/n+haus puppe/n+haus kaffee+tasse kartoffel+salat kind/er+wagen klavier+stunde
+  rat+haus gast+haus krank/en+haus puppe/n+haus kaffee+tasse kartoffel+salat kind/er+wagen klavier+stunde
   kleid/er+schrank knopf+loch kopf+hörer kürbis+suppe land+karte schatz+karte luft+ballon luft+matratze
-  mittag+essen müll+eimer nacht+hemd nuss+schale obst+garten räuber+bande ritter+burg salat+schüssel sand+sturm
+  mittag+essen.n müll+eimer nacht+hemd nuss+schale obst+garten räuber+bande ritter+burg salat+schüssel sand+sturm
   schlaf+anzug see+stern spiegel+bild stein+bruch stern+bild tafel+kreide unter+hose vogel+käfig wasser+flasche
   zahn+rad zeit+schrift zirkus+zelt zucker+dose tier+park tier+arzt tor+wart lampe/n+schirm löwe/n+zahn
   pause/n+brot sonne/n+aufgang flasche/n+post schreiben/-en+tisch waschen/-en+maschine fahren/-en+rad
   geburtstag/s+geschenk arbeit/s+platz liebe/s+lied bild/er+rahmen hund/e+leine tennis+ball korb+ball faust+ball
   malen/-en+kasten gäste+zimmer
   leuchten/-en+turm+wärter brief+kasten+schlüssel brief+marke/n+album garten+zaun+tür kind/er+wagen+rad
-  mittag+essen+zeit müll+eimer+deckel tier+arzt+praxis tier+park+eingang bahn+steig+kante
+  mittag+essen.n+zeit müll+eimer+deckel tier+arzt+praxis tier+park+eingang bahn+steig+kante
   straße/n+bahn+haltestelle puppe/n+haus+möbel feuer+zeug+benzin wand+uhr+zeiger sport+platz+wart
   luft+ballon+fahrt kaffee+tasse+henkel fenster+bank+kissen zahn+arzt+praxis
 t4

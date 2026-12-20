@@ -2,19 +2,27 @@ import { expect, test } from "bun:test";
 import type { Lang } from "../src/core/i18n";
 import type { Band } from "../src/core/types";
 import { BANDS, buildRound, fitBoard, LEVELS, parSeconds, pickDecoys, PROMPTS, START_LEVELS, starsForRound, tiersFor } from "../src/games/opposites/logic";
-import { entries, FIRST_TIER, pairs, related, relatedLines } from "../src/games/opposites/pairs";
+import { dict, excluded, posOf, shown } from "../src/dict";
+import { entries, FIRST_TIER, pairs } from "../src/games/opposites/entries";
 
 const LANGS: Lang[] = ["en", "de"];
 const PLAYED_BANDS: Band[] = ["kid", "teen", "adult"];
 
-test("dataset: clean letters, no word twice, never its own opposite, enough pairs per language, tier and part of speech", () => {
+test("dictionary view: clean letters, no word twice, never its own opposite, enough pairs per language, tier and part of speech", () => {
   for (const lang of LANGS) {
+    const d = dict(lang);
     const list = pairs(lang);
-    const words = list.flatMap(p => [p.a, p.b]);
-    expect(new Set(words).size, `${lang} duplicate word`).toBe(words.length);
+    const ids = list.flatMap(p => [p.a, p.b]);
+    expect(new Set(ids).size, `${lang} duplicate word`).toBe(ids.length);
+    expect(new Set(ids.map(id => shown(d, id))).size, `${lang} two words look the same on screen`).toBe(ids.length);
+    expect(list.length, `${lang} every dictionary pair once`).toBe(d.antonym.size / 2);
     for (const p of list) {
-      expect(p.a, `${lang} ${p.a}`).not.toBe(p.b);
-      for (const w of [p.a, p.b]) {
+      expect(p.a, `${lang} ${d.text[p.a]}`).toBeLessThan(p.b);
+      expect(posOf(d, p.a), `${lang} ${d.text[p.a]}`).toBe(posOf(d, p.b));
+      expect(["a", "n", "v"], `${lang} ${d.text[p.a]} pos`).toContain(p.pos);
+      expect(p.tier, `${lang} ${d.text[p.a]} tier`).toBe(Math.max(FIRST_TIER, d.tier[p.a], d.tier[p.b]));
+      for (const id of [p.a, p.b]) {
+        const w = shown(d, id);
         expect(w, `${lang} ${w}`).toMatch(/^[A-Za-zÄÖÜäöüß]{2,20}$/);
         // English is lower case; German keeps the capital of its nouns and nothing else
         expect(w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowerCase(), `${lang} ${w} capital`).toBe(lang === "de" && p.pos === "n");
@@ -36,17 +44,14 @@ test("every word is a prompt for its partner, both ways round", () => {
   }
 });
 
-test("related lines only name words of the pair lists and never join a word to nothing", () => {
+test("excluded words are symmetric and always include the word, its partner and its kin", () => {
   for (const lang of LANGS) {
-    const known = new Set(pairs(lang).flatMap(p => [p.a, p.b]));
-    for (const line of relatedLines(lang)) {
-      const words = line.split(" ");
-      expect(words.length, `${lang} "${line}"`).toBeGreaterThanOrEqual(2);
-      for (const w of words) expect(known.has(w), `${lang} unknown word "${w}"`).toBe(true);
-      expect(new Set(words).size, `${lang} repeated word in "${line}"`).toBe(words.length);
+    const d = dict(lang);
+    for (const e of entries(lang)) {
+      const ex = excluded(d, e.id);
+      expect(ex.has(e.id) && ex.has(e.otherId), `${lang} ${e.w}`).toBe(true);
+      for (const x of ex) expect(excluded(d, x).has(e.id), `${lang} ${e.w} ~ ${d.text[x]}`).toBe(true);
     }
-    // symmetric, and a word's partner is always related to it
-    for (const [w, set] of related(lang)) for (const x of set) expect(related(lang).get(x)?.has(w), `${lang} ${w} ~ ${x}`).toBe(true);
   }
 });
 
@@ -78,7 +83,6 @@ test("every round: right-sized, one correct option, prompt pairs distinct, tiers
 });
 
 test("wrong options are unrelated to the prompt and the answer, one per pair, and fit the level's decoy rule", () => {
-  const rel = (lang: Lang) => related(lang);
   for (const lang of LANGS)
     for (const e of entries(lang)) {
       const band: Band = e.tier === 2 ? "kid" : "teen";
@@ -90,10 +94,10 @@ test("wrong options are unrelated to the prompt and the answer, one per pair, an
         expect(new Set(decoys).size, where).toBe(decoys.length);
         expect(new Set(decoys.map(d => info.get(d)!.pair)).size, `${where} pairs`).toBe(decoys.length);
         for (const d of decoys) {
-          expect(rel(lang).get(e.w)!.has(d), `${where}: ${d} related to the prompt`).toBe(false);
-          expect(rel(lang).get(e.other)!.has(d), `${where}: ${d} related to the answer`).toBe(false);
-          expect(rel(lang).get(d)!.has(e.w) || rel(lang).get(d)!.has(e.other), where).toBe(false);
           const x = info.get(d)!;
+          expect(excluded(dict(lang), e.id).has(x.id), `${where}: ${d} related to the prompt`).toBe(false);
+          expect(excluded(dict(lang), e.otherId).has(x.id), `${where}: ${d} related to the answer`).toBe(false);
+          expect(excluded(dict(lang), x.id).has(e.id) || excluded(dict(lang), x.id).has(e.otherId), where).toBe(false);
           expect(x.tier, where).toBeGreaterThanOrEqual(BANDS[band].floor);
           expect(x.tier, where).toBeLessThanOrEqual(tiersFor(cfg, band).at(-1)!);
           if (cfg.decoys !== "any") expect(x.pos, where).toBe(e.pos);

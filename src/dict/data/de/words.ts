@@ -5,6 +5,7 @@ n1
   eule:🦉 fisch:🐟 frosch:🐸 fuchs:🦊 hase:🐰 huhn:🐔 hund:🐶 hut:🎩 katze:🐱 kuchen:🎂 kuh:🐮 löwe:🦁 milch:🥛
   mond:🌙 regen:🌧️ rose:🌹 schnee:❄️ schuh:👟 sonne:☀️ stern:⭐ tasse:☕ trommel:🥁 vogel:🐦
 n2
+  weg essen
   aal adler affe ahorn akkordeon ameise anfang antwort arbeit arm arzt aufgabe auge axt bäcker bahn bahnhof
   banane bauch bauer bauklötze becher beil bein berg bezug bild birke bleistift blume blüte bogen bohrer brief
   brille brokkoli brücke bruder buche bücher burg bürste butter cello cola cousin creme dampfer dreieck drohne
@@ -32,10 +33,10 @@ n2
 n3
   abfahrt ableiter album angst anker ankunft anzug armut aufgang ausgang ballon bande bank beben beere benzin
   bibliothek blitz boden brett bruch computer dach daumen decke deckel delfin diamant donner dorf dose dschungel
-  ebbe eimer eingang eisen entdecker erfolg faust fernglas festung flasche fleisch flut freude gast gäste
+  ebbe eimer eingang eisen entdecker erfolg faust fernglas festung flasche fleisch flut freude gast
   gastgeber gebirge gemüse geschenk gesundheit gewinn giraffe glas gletscher glocke gold gramm gras gummi hafen
   halm haltestelle handlung held henkel hitze holz hörer jahr jahrzehnt käfig kälte kante kapitän karte kette
-  kilogramm kilometer kompass königreich kranke krankheit kristall kürbis lagune lampe land lärm laterne leder
+  kilogramm kilometer kompass königreich krankheit kristall kürbis lagune lampe land lärm laterne leder
   leine leuchten lob loch luft lüge magnet marke maschine matratze mehrheit meile meister metall meter
   milligramm millimeter minderheit minute mittag möbel monat museum mut nachkomme nachteil niederlage nuss
   papier pause pfund pinguin planet plastik pyramide rad rahmen rat räuber reichtum reise ritter rollen scham
@@ -105,7 +106,7 @@ v4
   untertreiben verachten verändern verbergen verhandeln verneinen verringern verstärken verwandeln verwelken
   verzichten vollenden zerlegen zusammenbauen
 o2
-  ab ein weg zu
+  ab ein gäste zu
 o3
   unter
 o4

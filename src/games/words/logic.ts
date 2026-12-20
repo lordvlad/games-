@@ -2,7 +2,7 @@ import { starsFor, type Stars } from "../../core/adaptive";
 import type { Lang } from "../../core/i18n";
 import type { Band } from "../../core/types";
 import { shuffle } from "../symbols";
-import { FILLER, vocab, type Pos, type Word } from "./vocab";
+import { candidates, FILLER, type Pos, type Word } from "./lexicon";
 
 export const GAME_ID = "words";
 
@@ -80,18 +80,18 @@ export function pickWords(cfg: WordsLevel, band: Band, lang: Lang, rng: () => nu
   const hi = cfg.level <= 4 ? b.floor : b.ceil;
   const lo = Math.max(cfg.minLen, b.minLen);
   const max = Math.min(cfg.maxLen, size);
-  const stages: ((w: Word) => boolean)[] = [
-    w => w.tier >= b.floor && w.tier <= hi && w.w.length >= lo && w.w.length <= max,
-    w => w.tier >= b.floor && w.tier <= hi && w.w.length >= b.minLen && w.w.length <= max,
-    w => w.tier >= b.floor && w.tier <= hi && w.w.length >= b.minLen && w.w.length <= size,
-    w => w.tier >= b.floor && w.tier <= b.ceil && w.w.length >= b.minLen && w.w.length <= size,
-    w => w.tier <= b.ceil && w.w.length <= size,
+  /** Tier window and length window per stage, widening step by step. */
+  const stages: { tier: [number, number]; len: [number, number] }[] = [
+    { tier: [b.floor, hi], len: [lo, max] },
+    { tier: [b.floor, hi], len: [b.minLen, max] },
+    { tier: [b.floor, hi], len: [b.minLen, size] },
+    { tier: [b.floor, b.ceil], len: [b.minLen, size] },
+    { tier: [1, b.ceil], len: [1, size] },
   ];
-  const all = vocab(lang);
   const picked: Word[] = [];
   const take = (pos: Pos, n: number) => {
-    for (const ok of stages) {
-      for (const w of shuffle(all.filter(x => x.pos === pos && ok(x)), rng)) {
+    for (const { tier, len } of stages) {
+      for (const w of shuffle(candidates(lang, pos, tier, len), rng)) {
         if (n <= 0) return;
         if (picked.some(p => related(p.w, w.w))) continue;
         picked.push(w);

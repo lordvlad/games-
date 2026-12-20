@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Lang } from "../src/core/i18n";
 import type { Band } from "../src/core/types";
+import { dict, joined, LINKS } from "../src/dict";
 import { compounds, DROPS, endsChain, joinThree, joinWords, LINK_ELEMENTS, pairsOf, segments, shown, startsChain, TIERS, triplesOf, type Compound } from "../src/games/wordsplit/compounds";
 import { BANDS, buildSheet, canLink, cardAt, cardY, completable, fitSheet, formed, isSolved, LEVELS, MAX_LEVEL, parSeconds, poolFor, START_LEVELS, starsForSheet, tiersFor, tryLink, type Link, type Sheet } from "../src/games/wordsplit/logic";
 
@@ -25,7 +26,7 @@ function solutionLinks(sheet: Sheet): Link[] {
   return sheet.solution.flatMap(row => row.slice(0, -1).map((from, col) => ({ col, from, to: row[col + 1] })));
 }
 
-test("dataset: enough compounds per tier and language, clean spelling, no word or piece list twice", () => {
+test("dataset: enough compounds per tier and language, clean spelling, no piece list twice (a finished word twice is a dictionary compile error)", () => {
   for (const lang of LANGS) {
     for (const tier of TIERS) {
       const list = compounds(lang).filter(c => c.tier === tier);
@@ -48,6 +49,35 @@ test("dataset: enough compounds per tier and language, clean spelling, no word o
       expect(new Set(c.parts).size, `${c.word} repeats a piece`).toBe(c.parts.length);
     }
   }
+});
+
+test("the game reads the shared dictionary: compounds are its combos, cards are the plain words, links come from LINKS", () => {
+  expect(LINK_ELEMENTS).toEqual(LINKS.filter(x => x && x[0] !== "-"));
+  expect(DROPS).toEqual(LINKS.filter(x => x[0] === "-"));
+  for (const lang of LANGS) {
+    const d = dict(lang);
+    const list = compounds(lang);
+    expect(list.length).toBe(d.combos.length);
+    d.combos.forEach((k, i) => {
+      expect(list[i].word).toBe(k.word);
+      expect(list[i].tier).toBe(k.tier);
+      expect(list[i].parts).toEqual(k.parts.map(id => d.text[id]));
+      expect(list[i].infix).toEqual(k.links.map(l => LINKS[l]));
+    });
+    // the validity rule on the dictionary: a pair of pieces works exactly when the pair, in either order, is a combo
+    const ids = [...new Set(pairsOf(lang).flatMap(c => c.parts))].map(w => d.byText.get(w)![0]);
+    const rng = seeded(11);
+    for (let n = 0; n < 500; n++) {
+      const a = ids[Math.floor(rng() * ids.length)];
+      const b = ids[Math.floor(rng() * ids.length)];
+      const known = joined(d, a, b) !== undefined || joined(d, b, a) !== undefined;
+      expect(joinWords(lang, d.text[a], d.text[b]) !== null, `${lang} ${d.text[a]}+${d.text[b]}`).toBe(known);
+    }
+  }
+  // a homograph on a card stands for all its entries: "fly" is the insect in butterfly-like words and in flywheel
+  expect(joinWords("en", "dragon", "fly")?.compound.word).toBe("dragonfly");
+  expect(joinWords("en", "fly", "wheel")?.compound.word).toBe("flywheel");
+  expect(joinWords("en", "fly", "fly")).toBeNull();
 });
 
 test("english has no linking elements, german has plenty", () => {

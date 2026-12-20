@@ -11,7 +11,8 @@ g-places @2
 g-plants @2
 g-colours @2 abstract
 g-feelings @3 abstract
-g-verbs @2 abstract
+g-verbs-do @2 abstract
+g-verbs-sense @3 abstract
 g-size @2 abstract
 g-speed @2 abstract
 g-stuff @3 abstract
@@ -45,10 +46,10 @@ tree < g-plants @2
 colour < g-colours @2 abstract
 feelgood < g-feelings @3 abstract
 feelbad < g-feelings @3 abstract
-move < g-verbs @2 abstract
-speak < g-verbs @3 abstract
-look < g-verbs @3 abstract
-eat < g-verbs @2 abstract
+move < g-verbs-do @2 abstract
+speak < g-verbs-sense @3 abstract
+look < g-verbs-sense @3 abstract
+eat < g-verbs-do @2 abstract
 big < g-size @2 abstract
 tiny < g-size @2 abstract
 fast < g-speed @2 abstract
