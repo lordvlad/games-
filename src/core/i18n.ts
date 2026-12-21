@@ -119,6 +119,13 @@ const en = {
   friendsHint: "Bring each pair of friends together",
   friendsTip: "Hint",
   friendsBoard: "Grid with friends to connect",
+  traffic: "Traffic jam",
+  trafficHint: "Slide the cars out of the way and drive the red one out",
+  trafficBoard: "Parking lot with cars and trucks",
+  trafficUndo: "Undo",
+  trafficReset: "Start again",
+  trafficMoves: "Moves",
+  trafficPar: "Moves for 3 stars",
 };
 const de: typeof en = {
   app: "Brain Train",
@@ -241,6 +248,13 @@ const de: typeof en = {
   friendsHint: "Führe jedes Freundespaar zusammen",
   friendsTip: "Tipp",
   friendsBoard: "Feld mit Freunden zum Verbinden",
+  traffic: "Autostau",
+  trafficHint: "Schiebe die Autos weg und fahre das rote hinaus",
+  trafficBoard: "Parkplatz mit Autos und Lastwagen",
+  trafficUndo: "Rückgängig",
+  trafficReset: "Von vorn",
+  trafficMoves: "Züge",
+  trafficPar: "Züge für 3 Sterne",
 };
 
 export type Key = keyof typeof en;

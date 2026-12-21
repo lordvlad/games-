@@ -36,6 +36,8 @@ import { NumPath } from "./numpath/NumPath";
 import * as numpath from "./numpath/logic";
 import { Friends } from "./friends/Friends";
 import * as friends from "./friends/logic";
+import { Traffic } from "./traffic/Traffic";
+import * as traffic from "./traffic/logic";
 
 /** A game in the library. Add one entry here to get a tile on the home screen and per-profile adaptive difficulty. */
 export interface GameDef {
@@ -225,6 +227,16 @@ export const GAMES: GameDef[] = [
     maxLevel: friends.MAX_LEVEL,
     start: friends.START_LEVELS,
     Component: Friends,
+  },
+  {
+    id: traffic.GAME_ID,
+    name: "traffic",
+    hint: "trafficHint",
+    icon: "🚗",
+    tint: "#e2eefb",
+    maxLevel: traffic.MAX_LEVEL,
+    start: traffic.START_LEVELS,
+    Component: Traffic,
   },
 ];
 

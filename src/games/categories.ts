@@ -20,6 +20,7 @@ export const CATEGORY_OF: Record<string, Category> = {
   dice: "logic",
   binero: "logic",
   friends: "logic",
+  traffic: "logic",
   words: "words",
   opposites: "words",
   wordsplit: "words",
