@@ -1,114 +1,116 @@
 /** Wörter: Wortart+Stufe (n2 = Nomen, Stufe 2), dann `wort` oder `wort:emoji`. */
 export const words = `
 n1
-  apfel:🍎 auto:🚗 ball:⚽ bär:🐻 baum:🌳 bett:🛏️ biene:🐝 birne:🍐 boot:⛵ brot:🍞 buch:📖 bus:🚌 ente:🦆
-  eule:🦉 fisch:🐟 frosch:🐸 fuchs:🦊 hase:🐰 huhn:🐔 hund:🐶 hut:🎩 katze:🐱 kuchen:🎂 kuh:🐮 löwe:🦁 milch:🥛
-  mond:🌙 regen:🌧️ rose:🌹 schnee:❄️ schuh:👟 sonne:☀️ stern:⭐ tasse:☕ trommel:🥁 vogel:🐦
+  affe:🐵 apfel:🍎 arm:💪 auge:👁️ auto:🚗 ball:⚽ bär:🐻 baum:🌳 bett:🛏️ biene:🐝 birne:🍐 boot:⛵ brot:🍞
+  buch:📖 bus:🚌 ei:🥚 eis:🍦 elefant:🐘 ente:🦆 eule:🦉 fahrrad:🚲 fisch:🐟 flugzeug:✈️ frosch:🐸 fuchs:🦊
+  gabel:🍴 hand:✋ hase:🐰 haus:🏠 hose:👖 huhn:🐔 hund:🐶 hut:🎩 jacke:🧥 katze:🐱 kind:🧒 kleid:👗 kuchen:🎂
+  kuh:🐮 lastwagen:🚚 löffel:🥄 löwe:🦁 maus:🐭 milch:🥛 mond:🌙 mund:👄 nase:👃 ohr:👂 oma:👵 opa:👴 regen:🌧️
+  rose:🌹 schnee:❄️ schuh:👟 schwein:🐷 socke:🧦 sonne:☀️ stern:⭐ tasse:☕ teller:🍽️ traktor:🚜 trommel:🥁
+  vogel:🐦 zug:🚂
 n2
-  weg essen
-  aal adler affe ahorn akkordeon ameise anfang antwort arbeit arm arzt aufgabe auge axt bäcker bahn bahnhof
-  banane bauch bauer bauklötze becher beil bein berg bezug bild birke bleistift blume blüte bogen bohrer brief
-  brille brokkoli brücke bruder buche bücher burg bürste butter cello cola cousin creme dampfer dreieck drohne
-  ei eiche eichhörnchen eis elefant ellbogen ende erdbeere erde esel fähre fahren fahrer fahrrad fahrt fall
-  falle farbe feile feind fenster feuer fichte finger fliege flocke floß flöte flug flugzeug fluss forelle frage
-  frau freund frieden frost fuß futter gabel gänseblümchen garten gas geburtstag geige gitarre grille haar hagel
-  hahn hai hals halter hammer hand handschuh harfe haus hecht heft hemd hering heuschrecke himmel hirsch hocker
-  hof hose hubschrauber hütte insel jacht jacke jet junge kabeljau käfer kaffee kakao kamera kanne kanu karotte
-  karpfen kartoffel käse kasten kegel keks kelle kern kerze kind kirche kirsche kissen kiste klavier kleber
-  kleid klempner klingel knie knopf koch kohl kommode könig königin kopf korb krähe krankenhaus kreide kreis
-  kreisel krieg krokus küche kugel kutter laden lastwagen lauch leben lehrer leiter licht liebe lied lilie
-  limonade löffel mädchen maler mango mann mantel märchen marienkäfer markt matte maus melone messer mohn
-  motorrad mücke müll mund mutter nacht nagel narzisse nase nebel nest nieselregen nilpferd norden obst ohr oma
-  onkel opa orange orchidee orgel osten oval palme papagei park pfanne pfeil pferd pfirsich pflanze pflaume
-  pilot pirat platz post pullover puppe puzzle quadrat radiergummi radieschen rakete ranzen rassel rechen
-  rechteck regal reifen richter roboter rock roller saft säge salat sand sänger saxofon schaf schal schale
-  schalter schaufel schein scheune schiff schirm schlacht schlange schloss schlüssel schmerz schmetterling
-  schneebesen schnuppe schrank schreibtisch schule schulter schüssel schwan schwein schwester segelflieger
-  sellerie sessel sieb socke sofa sommer sonnenblume sonnenschein spaten spatz spiegel spiel spinat spitzer
-  sport stall ständer stift storch straße straßenbahn strauß stuhl sturm süden suppe tafel tag tal tanne tante
-  tasche taxi teddy tee teich teller tennis thunfisch tier tiger tisch tochter tod tomate topf traktor traube
-  tropfen tube tuch tulpe tür turm uhr ulme vase vater veilchen wald wand wasser weh wehr weide werk wespe
-  westen wind winter wolf wolke wolle würfel wurm xylophon zahn zange zapfen zebra zeder zeit zelt zeppelin zeug
-  ziege zimmer zirkus zitrone zug zwiebel zylinder
+  adler ameise anfang antwort arbeit arzt axt bäcker bahn bahnhof ballon banane bank bauch bauer bauklötze
+  becher beere bein berg bild bleistift blitz blume blut blüte bogen bohrer brief brille brokkoli brücke bruder
+  burg bürste butter cola computer cousin creme dach daumen deckel dose dreieck durst eiche eichhörnchen eimer
+  ellbogen ende erdbeere erde esel essen fahrer fahrt falle farbe feind fenster feuer finger flasche fleisch
+  fliege flocke flöte flug flughafen fluss frage frau freund frieden frost fuß futter gänseblümchen garten gas
+  geburtstag geige gemüse geschenk gitarre glas gold gras grille gummi haar hagel hahn hai hals haltestelle
+  hammer handschuh heft hemd herz himmel hirsch hocker holz hubschrauber hütte insel jahr junge käfer kaffee
+  käfig kakao kamera kanne karotte karte kartoffel käse kasten keks kern kerze kette kirche kirsche kissen kiste
+  klavier kleber klempner klingel knie knopf koch könig königin kopf korb krähe krankenhaus kreide kreis kreisel
+  krieg küche kugel kürbis laden lampe land leben lehrer leine leiter licht liebe lied limonade loch luft
+  mädchen maler mango mann mantel märchen marienkäfer markt maschine melone messer meter minute mittag monat
+  motorrad mücke müll mutter nacht nagel nebel nest nieselregen nilpferd norden nuss obst onkel orange osten
+  palme papagei papier park pause pfanne pfeil pferd pfirsich pflanze pflaume pilot pirat platz post pullover
+  puppe puzzle quadrat rad radiergummi rakete ranzen rassel räuber rechteck regal reifen ritter roboter rock
+  roller saft säge salat sand schaf schal schale schaufel schiff schirm schlaf schlange schloss schlüssel
+  schmetterling schrank schreibtisch schule schulter schüssel schwan schwester see sekunde sessel sofa sommer
+  sonnenblume sonnenschein spatz spiegel spiel spinat spitzer sport stall stein stift storch straße straßenbahn
+  stuhl stunde sturm süden suppe tafel tag tal tanne tante tasche taube taxi teddy tee teich tennis tier tiger
+  tisch tochter tod tomate topf tor traube tropfen tuch tulpe tür turm uhr vase vater wagen wald wand wasser weg
+  wespe westen wetter wind winter woche wolf wolke wolle würfel wurm zahn zange zaun zebra zeit zeitung zelt
+  ziege zimmer zirkus zitrone zucker zwiebel
 n3
-  abfahrt ableiter album angst anker ankunft anzug armut aufgang ausgang ballon bande bank beben beere benzin
-  bibliothek blitz boden brett bruch computer dach daumen decke deckel delfin diamant donner dorf dose dschungel
-  ebbe eimer eingang eisen entdecker erfolg faust fernglas festung flasche fleisch flut freude gast
-  gastgeber gebirge gemüse geschenk gesundheit gewinn giraffe glas gletscher glocke gold gramm gras gummi hafen
-  halm haltestelle handlung held henkel hitze holz hörer jahr jahrzehnt käfig kälte kante kapitän karte kette
-  kilogramm kilometer kompass königreich krankheit kristall kürbis lagune lampe land lärm laterne leder
-  leine leuchten lob loch luft lüge magnet marke maschine matratze mehrheit meile meister metall meter
-  milligramm millimeter minderheit minute mittag möbel monat museum mut nachkomme nachteil niederlage nuss
-  papier pause pfund pinguin planet plastik pyramide rad rahmen rat räuber reichtum reise ritter rollen scham
-  schatz schlaf schlucht schreiben schrift schurke see sekunde sieg stäbchen steig steiger stein stille stolz
-  stunde tadel ton tonne tor trauer tunnel unze verlust versagen vorfahre vorteil vulkan wagen wahrheit wart
-  wärter wiese woche yard zaun zeiger zentimeter zoll zucker
+  yard
+  aal abfahrt abschied ahorn akkordeon album alter angst anker ankunft anzug armut aufgabe aufgang ausgang bande
+  beil benzin bericht bibliothek birke blick boden brett bruch buche bürger cello chef dampfer daten decke
+  delfin diamant donner dorf drohne druck dschungel ebbe eingang eisen entdecker erfolg erklärung fähre fall
+  fang faust feile fernglas festung fichte floß flut forelle freiheit freude friede gang gast gastgeber gebirge
+  geburt geist geschwindigkeit gesetz gesundheit gewicht gewinn gipfel giraffe glaube gletscher glocke gramm
+  grund hafen halm handlung harfe hecht held henkel hering heuschrecke hitze hof hörer jacht jet kabeljau kälte
+  kante kanu kapitän karpfen kegel kelle kilogramm kilometer kohl kommode kompass königreich konto kraft
+  krankheit kristall krokus kummer kutter lage lagune lärm laterne lauch lauf leder leid lilie lob lüge magnet
+  marke matratze matte mauer mehrheit meile meinung meister metall millimeter minderheit mittel möbel mohn
+  museum mut nachkomme nachteil narzisse natur niederlage orchidee ordnung orgel oval pfund pinguin planet
+  plastik platte pyramide radieschen rahmen raum rechen reichtum reise richter sänger satz saxofon schalter
+  scham schatz schein scheune schlacht schlag schlucht schmerz schneebesen schnitt schönheit schrift schurke
+  schutz segelflieger sellerie sicht sieb sieg spaten sprache staat stäbchen stadt stand ständer station statue
+  stille stolz strauß tadel teil thunfisch ton tonne trauer tube tunnel ulme umwelt veilchen verlust versagen
+  vertrauen vorfahre vorteil vulkan wahrheit wärter wechsel weide welt werk wiese xylophon zapfen zeder zeiger
+  zentimeter zeppelin zeug zylinder
 n4
-  abenteuer abschied abstieg alter amt anfänger angebot anlage ansicht anwalt architekt atmosphäre atom aufstieg
-  ausbildung bericht beutetier bewusst blick blut bürger chef chemie daten demokratie druck durst einsamkeit
-  erfindung erklärung experte fahrzeug fang fiktion fluch flughafen freiheit friede frist gang geburt gegen
-  geist gemeinschaft geschichte geschwindigkeit gesellschaft gesetz gewicht gewohnheit gipfel glaube gleichung
-  glied grund halbinsel haupt herz hinter höhepunkt horizont karneval konto kraft kredit krise kummer labyrinth
-  lage landschaft laster lauf lehre leid leuchtturm limit logik mangel mathematik mauer meinung mittel nachfrage
-  natur ökosystem optimist orchester ordnung pessimist platte praxis raubtier raum recht regierung rückgang
-  satellit satz schall schlag schnitt schönheit schulden schutz segen seher sein selbst sicht skelett sprache
-  staat stadt stand station statue stellung steuer tatsache taube teil teleskop theorie tiefpunkt treffen tugend
-  überschuss umwelt universum unwissenheit ursache vermögen versicherung vertrag vertrauen vorder wachstum
-  wechsel weis welt wetter wille wirkung wirtschaft wissen wissenschaft zeitung
+  abenteuer ableiter abstieg amt anfänger angebot anlage ansicht anwalt architekt atmosphäre atom aufstieg
+  ausbildung beutetier bezug chemie demokratie einsamkeit erfindung experte fahrzeug fiktion fluch frist
+  gemeinschaft geschichte gesellschaft gewohnheit gleichung glied halbinsel halter haupt höhepunkt horizont
+  jahrzehnt karneval kredit krise labyrinth landschaft laster lehre leuchtturm limit logik mangel mathematik
+  milligramm nachfrage ökosystem optimist orchester pessimist praxis rat raubtier recht regierung rückgang
+  satellit schall schnuppe schulden segen seher skelett steiger stellung steuer tatsache teleskop theorie
+  tiefpunkt tugend überschuss universum unwissenheit unze ursache vermögen versicherung vertrag wachstum wehr
+  wille wirkung wirtschaft wissen wissenschaft zoll
 a1
-  alt arm blau dick dunkel dünn froh gelb grün hell klein lang leise lieb müde nass neu rot schnell stark
-  trocken warm weich
+  alt arm blau braun dick dunkel dünn froh gelb grün hell klein lang leise lieb müde nass neu rot schnell
+  schwarz stark trocken warm weich weiß
 a2
-  behäbig billig blitzschnell braun brav breit bunt draußen drinnen eckig ehrlich einsam enorm falsch faul fern
-  flach flauschig fleißig flink flott frech fröhlich früh gefährlich gemächlich gemein geschlossen gesund
-  gewaltig gigantisch glänzend glatt gleich grau groß gut hart hässlich heiß hoch hungrig immer kalt klebrig
-  klitzeklein kolossal krank kurz langsam laut lebendig leer leicht lila links lustig mini mutig nachher nah
-  nett nie niedrig oben offen rasch rau rechts reich richtig rosa ruhig rund sanft satt sauber sauer schlank
-  schlau schlecht schleppend schmal schmutzig schön schwach schwarz schwer sicher spät stolz süß teuer tief tot
-  traurig unten verschieden voll vorher weiß zahm zierlich zügig
+  mini
+  billig brav breit bunt draußen drinnen eckig ehrlich einsam falsch faul fern flach flauschig fleißig frech
+  fröhlich früh gefährlich gemein geschlossen gesund glänzend glatt gleich glücklich grau groß gut hart hässlich
+  heiß hoch hungrig immer kalt klebrig klitzeklein krank kurz langsam laut lebendig leer leicht lila links
+  lustig mutig nachher nah nett nie niedrig oben offen rau rechts reich richtig rosa ruhig rund sanft satt
+  sauber sauer schlank schlau schlecht schmal schmutzig schön schwach schwer sicher spät stolz süß teuer tief
+  tot traurig unten verschieden voll vorher weh wütend zahm
 a3
-  altmodisch ängstlich bedrückt begeistert bescheiden besorgt duftend dumm durchsichtig düster eben echt
-  eifersüchtig einfach eingebildet eng erfreut feige fest freundlich frisch furchtlos geizig gemütlich gerade
-  gesellig glücklich grob großzügig häufig heiter höflich hohl klug kompliziert krumm kühn künstlich lebhaft
-  leichtsinnig listig locker mächtig modern nebensächlich nervös neugierig öffentlich optimistisch ordentlich
-  pessimistisch privat riesig ruhelos scharf schlampig schüchtern schuldig selten sichtbar sparsam stabil steil
-  stumpf stur träge undurchsichtig unschuldig uralt verärgert verborgen verdorben vergnügt verlogen
-  verschwenderisch vorsichtig weit wichtig wild winzig wütend zart zerbrechlich zufrieden zurückgezogen
+  altmodisch ängstlich begeistert bescheiden besorgt blitzschnell duftend dumm durchsichtig düster eben echt
+  eifersüchtig einfach eingebildet eng enorm erfreut feige fest flink flott freundlich frisch furchtlos geizig
+  gemütlich gerade gesellig gewaltig gigantisch grob großzügig häufig heiter höflich hohl klug kompliziert krumm
+  kühn künstlich lebhaft leichtsinnig listig locker mächtig modern nebensächlich nervös neugierig öffentlich
+  optimistisch ordentlich pessimistisch privat rasch riesig ruhelos scharf schlampig schüchtern schuldig selbst
+  selten sichtbar sparsam stabil steil stumpf stur träge undurchsichtig unschuldig uralt verärgert verborgen
+  verdorben vergnügt verlogen verschwenderisch vorsichtig weit wichtig wild winzig zart zerbrechlich zierlich
+  zufrieden zügig zurückgezogen
 a4
   abstrakt allmählich alltäglich anmutig anspruchsvoll aufgebracht ausdrücklich außergewöhnlich barmherzig
-  bedächtig bedeutsam beharrlich belanglos bereitwillig besonnen böswillig dauerhaft ehrgeizig empfindlich emsig
-  energisch entschlossen erhaben feindselig flüchtig fruchtbar gelassen genügsam gleichgültig grausam gründlich
-  hartnäckig hochwertig idealistisch karg klar knapp konkret kunstvoll leidenschaftlich lethargisch leuchtend
-  mehrdeutig minderwertig nachlässig nachsichtig oberflächlich offenherzig plötzlich prächtig pragmatisch
-  präzise rätselhaft redegewandt reichlich robust sorgfältig spärlich sprunghaft stetig stillschweigend streng
-  tiefgründig übereilt untätig vage vergänglich verschlossen wagemutig weitschweifig wertvoll widerwillig
-  wohlwollend wortkarg zaghaft zögerlich
+  bedächtig bedeutsam bedrückt behäbig beharrlich belanglos bereitwillig besonnen bewusst böswillig dauerhaft
+  ehrgeizig empfindlich emsig energisch entschlossen erhaben feindselig flüchtig fruchtbar gelassen gemächlich
+  genügsam gleichgültig grausam gründlich hartnäckig hochwertig idealistisch karg klar knapp kolossal konkret
+  kunstvoll leidenschaftlich lethargisch leuchtend mehrdeutig minderwertig nachlässig nachsichtig oberflächlich
+  offenherzig plötzlich prächtig pragmatisch präzise rätselhaft redegewandt reichlich robust schleppend
+  sorgfältig spärlich sprunghaft stetig stillschweigend streng tiefgründig übereilt untätig vage vergänglich
+  verschlossen wagemutig weitschweifig wertvoll widerwillig wohlwollend wortkarg zaghaft zögerlich
 v1
-  essen fliegen gehen graben hüpfen lachen laufen lesen malen rufen schlafen schwimmen sehen singen sitzen
+  essen fliegen gehen graben hüpfen lachen laufen lesen malen rufen sagen schlafen schwimmen sehen singen sitzen
   spielen tanzen treten waschen weinen
 v2
-  anfangen antworten anziehen aufhören aufwachen aussteigen ausziehen bauen beißen einschlafen einsteigen fangen
-  finden flüstern fragen geben gewinnen hassen jubeln kauen kaufen kitzeln klatschen klettern kommen kriechen
-  lächeln lecken lieben nehmen nippen öffnen pfeifen rennen rutschen sammeln schieben schleichen schließen
-  schlucken schlürfen schreien springen spritzen suchen trinken verkaufen verlieren warten werfen zeichnen
-  ziehen
+  anfangen antworten anziehen aufhören aufwachen aussteigen ausziehen bauen beißen brüllen einschlafen
+  einsteigen fahren fangen finden flüstern fragen geben gewinnen gucken hassen jubeln kauen kaufen kitzeln
+  klatschen klettern kommen kriechen lächeln lecken leuchten lieben nehmen öffnen pfeifen rennen rollen rutschen
+  sammeln schauen schieben schleichen schließen schlucken schreiben schreien sein springen spritzen suchen
+  trinken verkaufen verlieren warten werfen zeichnen ziehen
 v3
   abfahren ablehnen abnehmen angreifen ankommen annehmen ausatmen ausgeben ausschalten ausschließen beobachten
-  betrachten bewahren bewegen blicken brüllen drücken einatmen einschalten einschließen entdecken erkunden
-  erlauben erscheinen erzählen forschen gelingen glitzern gucken heben loben misslingen murmeln mustern plaudern
-  retten sagen schauen schimmern schrumpfen schützen senken sinken spähen sparen starren staunen steigen
-  stolpern tadeln trennen überlegen verbieten verbinden verschwinden verstecken verteidigen verteilen wachsen
-  wandern widersprechen zeigen zerstören zögern zunehmen zustimmen
+  betrachten bewahren bewegen blicken drücken einatmen einschalten einschließen entdecken erkunden erlauben
+  erscheinen erzählen forschen gelingen glitzern heben loben misslingen murmeln nippen plaudern retten schimmern
+  schlürfen schrumpfen schützen senken sinken sparen starren staunen steigen stolpern tadeln treffen trennen
+  überlegen verbieten verbinden verschwinden verstecken verteidigen verteilen wachsen wandern widersprechen
+  zeigen zerstören zögern zunehmen zustimmen
 v4
-  abreißen abschwächen absteigen aufblühen aufsteigen aufwiegeln beanspruchen begeistern behindern bejahen
+  abreißen abschwächen absteigen aufblühen aufsteigen aufwiegeln beanspruchen beben begeistern behindern bejahen
   belohnen beschwichtigen bestrafen beweisen bewundern enthüllen entwickeln erfinden erforschen ergründen
-  erhöhen erleuchten errichten feiern konkurrieren kooperieren nachdenken prüfen übertreiben unterstützen
-  untertreiben verachten verändern verbergen verhandeln verneinen verringern verstärken verwandeln verwelken
-  verzichten vollenden zerlegen zusammenbauen
+  erhöhen erleuchten errichten feiern konkurrieren kooperieren mustern nachdenken prüfen spähen übertreiben
+  unterstützen untertreiben verachten verändern verbergen verhandeln verneinen verringern verstärken verwandeln
+  verwelken verzichten vollenden zerlegen zusammenbauen
 o2
-  ab ein gäste zu
+  ab bücher ein gäste  zu
 o3
-  unter
+  steig unter wart
 o4
-  an aus durch hin mit nach nieder über um vor
+  an aus durch gegen hin hinter mit nach nieder über um vor vorder weis
 `;
