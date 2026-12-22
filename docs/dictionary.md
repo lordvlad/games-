@@ -1,6 +1,6 @@
 # Shared dictionary for the word games
 
-Status: implemented in `src/dict/`; Word search, Opposites, Word pieces and the word questions of Odd one out read from it. The old private data files are gone.
+Status: implemented in `src/dict/`; Word search, Opposites and Word pieces read from it, and Odd one out builds its engine dictionary from it (words with a picture, the tag tree, tiers; see "Pictures" below). The old private data files are gone.
 
 ## Why
 
@@ -10,7 +10,7 @@ Before the migration, four games each kept their own word data in their own shap
 |---|---|---|
 | Word search | `words/vocab.ts` | words by part of speech and tier, emoji for tier 1 |
 | Opposites | `opposites/pairs.ts` | `a/b` pairs by part of speech and tier, plus "related" lines |
-| Odd one out | `oddone/wordlist.ts` | categories with word lists, a group per category, an `AMBIGUOUS` blacklist |
+| Odd one out | `oddone/wordlist.ts` (+ `oddone/emoji.ts`) | categories with word lists, a group per category, an `AMBIGUOUS` blacklist; emoji categories without names |
 | Word pieces | `wordsplit/data-*.ts` | `a+b` compounds by tier |
 
 Measured on the current data: about 1,190 distinct words per language in total (the games hold about 1,450 entries between them), 18 % of the words are used by two or more games, 24-30 words per language carry different tiers in different games, and a word's facts (tier, part of speech, opposite) are repeated wherever it appears. Fixing a spelling or a tier means finding every copy.
@@ -30,10 +30,15 @@ Measured on the current data: about 1,190 distinct words per language in total (
 src/dict/
   types.ts        Dict, Tag, Combo; POS, LINKS
   compile.ts      text -> Dict, validation
-  query.ts        word filters, antonym/kin exclusion, tags + unambiguity rule, oddQuestion, combo lookups
+  query.ts        word filters, antonym/kin exclusion, tag members, combo lookups
+  pictures.ts     picturesOf(dict): the emoji table resolved against a language's words; tagLabel
+  relations.ts    pictureRelations(): the small table of facts about pictures
   index.ts        dict(lang), cached
   data/
     tagtree.ts            the tag tree, shared by both languages
+    tag-labels.ts         how a tag reads on screen ("farm animals" / "Bauernhoftiere"), per language
+    pictures.ts           emoji pictures with names, colour, handedness, one category each (shared by both languages)
+    relations.ts          facts about pictures ("found in the sky"), keyed by the English picture ids (shared)
     en.ts de.ts           assemble the five sources of a language
     en/ de/
       words.ts            the only place words are created: pos + tier headers, then tokens
@@ -85,13 +90,20 @@ chainIndex: Map<(a*size+b)*size+c, comboIdx>    comboByWord: Map<string, comboId
 
 `antonym` is the compressed `Map<number, number>` of the sketch. A word has exactly one *answer* opposite (the Opposites game needs one right answer); near-opposites and synonyms go to `kin`, which keeps them out of distractor sets. `pairIndex` packs the pair into one number, so "do these two cards form a word?" is a single lookup. Combinations are stored as sequences, **not** as edges of a pair graph: none of the 71 English triple compounds could be rebuilt from the pair list (door+bell+button needs doorbell and bell+button, which are not both listed).
 
-## Tags and the unambiguity rule
+## Tags, pictures and the engine dictionary
 
-Odd-one-out used a blacklist of ambiguous words (tomato, kiwi, bat) and forced every word into exactly one category. The dictionary allows several tags per word and **derives** ambiguity from the data. `singledOut(items)` returns the shown items that any tag singles out: the one item carrying a tag nobody else has, or the one item missing a tag all others have (tags include their ancestors). A question is valid exactly when that set is the one intended odd item.
+A word may carry several tags (tomato: fruit and vegetable), tags nest in the tree (`ball < g-things`), and every picture of `data/pictures.ts` names exactly one category, a tag. Odd one out no longer builds its questions from the tags itself: since the cutover it builds an **engine dictionary** per language (`src/games/oddone/engine-dict.ts`) for the odd-one-out engine (`src/oddone-engine`), which proves that every puzzle has one answer. What comes from where:
 
-Example: lion, tiger, pig, parrot with pig tagged mammal and farm. "mammal" singles out the parrot, "farm" singles out the pig, so the question has two answers and is rejected. Lion, pig, cow, parrot is fine, because "farm" holds two animals. This is the class of flaw the playtest found by hand (pig among wild animals), and it is now checked for every generated question, so the `AMBIGUOUS` list can go.
+| Engine dictionary | From the word dictionary | New data |
+|---|---|---|
+| pictograms | the nouns of `data/pictures.ts` (emoji, English and German name, dominant colour, handedness); a name that is a noun of the dictionary borrows its spelling (`shown`), its tier (familiarity 0.97 / 0.92 / 0.78 / 0.6 for tiers 1-4, 0.85 for a name that is no word) and its tags | the table itself: about 200 pictures, 7 KB; most names (about 60-65 %) are dictionary words already |
+| concepts | the tag tree: groups (`g-animals`) are the super concepts, tags under a group basic, tags under a tag sub; siblings are disjoint; concept membership = the picture's category plus the tags `tags.ts` gives its word (they must nest, else the picture is dropped and a test fails) | eight tags (reptile, sweet, meal, ball, space, greenery, gadget, fixture) and `data/tag-labels.ts` (how a tag reads on screen, per language) |
+| facts | none derivable | `data/relations.ts`: one relation ("found in the sky / water / on the road / in the garden / on the farm"), about 80 facts in 30 lines, shared by both languages |
+| colours, shapes | the first game's palette hues and shape list (`src/games/oddone/palette.ts`); symmetry of a shape is measured by the engine, not typed | 12 colours (all pairs pass CIEDE2000 >= 20 and >= 10 under colour blindness) and 25 shapes |
 
-`oddQuestion(dict, {n, rel, abstract, tier})` builds a question from the tags: n-1 words under one tag, one under another (`close` = sibling tag, `far` = another group), all of one part of speech (this replaces the German `lower` flag: a noun between adjectives gave itself away by its capital), validated with the rule above. Emoji categories are a separate table today; they can adopt the same tag tree later.
+The unambiguity rule of the word-only game (an item that a tag singles out is a second answer) lives on in the engine, which applies it to every facet, concept and relation and also to unknown facts. The `AMBIGUOUS` list, `oddQuestion` and `singledOut` are gone.
+
+`bun scripts/oddone-dict-report.ts` runs the engine's full validation with the probe (200 trial puzzles per combination) and prints the Ready / Limited / Blocked matrix; `--write` stores what the levels use in `src/games/oddone/readiness.ts`, which the game reads at runtime (it compiles without the probe and requests exactly the rule families that survived it). A test fails when a data change makes that table stale.
 
 ## Prototype results
 
@@ -99,14 +111,14 @@ Example: lion, tiger, pig, parrot with pig tagged mammal and farm. "mammal" sing
 - 1,189 words EN / 1,218 DE; 200 / 208 antonym pairs; 45 / 50 kin clusters; 58 tags (41 with words); 362 / 411 compounds. Source text is 51 KB for both languages (the four old datasets: about 45 KB plus duplicated words).
 - The "24-30 tier clashes" between Word search and Opposites are not conflicts: Word search has a tier 1 (ages 3-5) and Opposites starts at 2. With `max(2, antonymTier)` all 200 + 208 pairs get exactly the tier they have today.
 - Odd-one-out words now have tiers, which the playtest asked for (levels 5-8 used only common words, so they felt flat).
-- `test/dict.test.ts` (11 tests): parity with each game's data, compile errors, homographs, the unambiguity rule, `oddQuestion` over 300 samples per setting in both languages.
+- `test/dict.test.ts`: parity with each game's data, compile errors, homographs, member and filter queries (the tag-question tests went with the word-only Odd one out; `test/oddone-engine-dict.test.ts` covers the pictures and the engine dictionary).
 
 ## Migration (done)
 
-Each game got a thin adapter over the dictionary (`words/lexicon.ts`, `opposites/entries.ts`, `wordsplit/compounds.ts`, `oddone/words.ts`) and lost its data file. Findings:
+Each game got a thin adapter over the dictionary (`words/lexicon.ts`, `opposites/entries.ts`, `wordsplit/compounds.ts`) and lost its data file (Odd one out has since moved on to the engine dictionary, see above). Findings:
 
 - **Word search's pool grew** from about 290 to about 1,185 words per language, because it now sees every word of the dictionary inside its tier window (quotas, windows, lengths and levels are unchanged). Compound parts and odd-one-out words carry tiers that were never vetted for word-search difficulty, so spot-check new puzzles.
-- **Odd one out** now keeps all questions to one part of speech (it used to mix, say, colours with verbs), the verb group was split in two so verbs can be the odd one in a "far" question, and levels 5-10 use tier windows (2-3, plus a hard 3-4 slot at levels 9-10) so words get harder with the level.
+- **Odd one out** first kept all questions to one part of speech and used tier windows for its word questions; the engine cutover replaced those questions by pictures (the words are the pictures' names).
 - **Fixes in the data found on the way:** the adjective "arm" lost its kin cluster, German "weg" and "essen" were missing as nouns (compounds Fußweg, Mittagessen), "kranke" is now `krank/en+haus`, and "gäste" is marked as a bound form.
 - **Tier review of the unmeasured words** (539 English / 565 German words that only came from odd-one-out categories and compound parts, so their tiers were guesses): an English and a German reviewer proposed corrections (228 and 273 changes: very common words filed too high, specialised ones too low, verbs filed as nouns, bound forms and function words marked `o`). Applied; measured words (from the old word-search and opposites data) were not touched, so Opposites keeps exactly its pair tiers. New tier-1 nouns got a safe emoji or went back to tier 2, because the youngest band shows a picture beside every tier-1 noun. The word-search pool is now about 105 / 520 / 330 / 190 words per tier (English, tiers 1-4).
 - Still open for a later pass: Opposites' band windows could become shared per-band windows in the dictionary.

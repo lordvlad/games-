@@ -49,7 +49,7 @@ export const countFamily = defineFamily({
   explain(facet, value, ctx, odd, locale) {
     const oddKey = facet.key(odd, ctx.ix) ?? "?";
     const what = facet.id === COUNT_FACET || facet.id === "count:overlaps" || facet.id === "count:links" ? "" : fill(TEMPLATES, "of", locale, { colour: colourName(ctx.ix.dict, facet.id.slice(COUNT_COLOUR_PREFIX.length), locale) });
-    const noun = (n: string): string => `${n} ${word(locale, "items", { n: "" }).trim()}`.trim();
+    const noun = (n: string): string => `${n} ${word(locale, n === "1" ? "item" : "items")}`;
     return fill(TEMPLATES, "all", locale, { value: noun(value), odd: noun(oddKey), what });
   },
   subtlety(facet, value, ctx, odd) {

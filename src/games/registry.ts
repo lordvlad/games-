@@ -21,7 +21,7 @@ import * as maze from "./maze/logic";
 import { Opposites } from "./opposites/Opposites";
 import * as opposites from "./opposites/logic";
 import { OddOne } from "./oddone/OddOne";
-import * as oddone from "./oddone/logic";
+import * as oddone from "./oddone/levels";
 import { Binero } from "./binero/Binero";
 import * as binero from "./binero/logic";
 import { Pyramid } from "./pyramid/Pyramid";

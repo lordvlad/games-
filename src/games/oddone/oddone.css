@@ -7,23 +7,36 @@
 .pip.ok { background: var(--good); box-shadow: none; }
 .pip.miss { background: var(--warn); box-shadow: none; }
 
+/* Every option gets the same square frame, padding and white ground: the engine proves uniqueness on the scenes, so the tile adds no difference. */
 .odd-tile {
   position: absolute; display: flex; align-items: center; justify-content: center; padding: 0;
-  border-radius: 22%; background: #fff; line-height: 1; touch-action: manipulation;
+  border-radius: 18%; background: #fff; line-height: 1; touch-action: manipulation;
   box-shadow: 0 5px 14px rgb(84 98 160 / 0.18), inset 0 0 0 4px #f1f3fb;
-  transition: transform 0.15s, box-shadow 0.2s, opacity 0.3s;
+  transition: transform 0.15s, box-shadow 0.2s, opacity 0.3s, left 0.3s, top 0.3s, width 0.3s, height 0.3s;
   animation: odd-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
 }
-.odd-tile.word { border-radius: 26px; }
-.odd-tile.pattern { border-radius: 18%; }
 .odd-tile:active { transform: scale(0.96); }
-.odd-tile .glyph, .odd-tile .word { display: block; pointer-events: none; }
-.odd-tile .word { font-weight: 700; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }
-.odd-tile .figure { display: block; width: 100%; height: 100%; padding: 6%; pointer-events: none; }
+.odd-tile .scene { display: block; width: 100%; height: 100%; pointer-events: none; }
 .odd-tile.dim { opacity: 0.35; box-shadow: inset 0 0 0 4px #f6c3b6; }
 .odd-tile.wobble { animation: odd-wobble 0.45s ease-in-out; }
 .odd-tile.yes { transform: scale(1.08); box-shadow: 0 8px 20px rgb(124 207 160 / 0.5), inset 0 0 0 5px var(--good); z-index: 2; }
 .odd-tile.rest { opacity: 0.4; }
 
+/* the first puzzle is made after the first paint (and the dictionary compiled on first use) */
+.odd-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.odd-loading i { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); animation: odd-dot 0.9s ease-in-out infinite; }
+.odd-loading i:nth-child(2) { animation-delay: 0.15s; }
+.odd-loading i:nth-child(3) { animation-delay: 0.3s; }
+
+/* what the engine says about the puzzle, under the board, after a puzzle that needed more than one try */
+.odd-explain {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 16px;
+  background: #fff; border-radius: 28px; box-shadow: var(--shadow); padding: 12px 14px 12px 22px; animation: odd-up 0.25s ease-out;
+}
+.odd-explain p { flex: 1; margin: 0; font-size: clamp(15px, 4.2vmin, 20px); line-height: 1.3; font-weight: 600; color: var(--ink); overflow-y: auto; max-height: 100%; }
+.odd-explain .btn { flex: none; }
+
 @keyframes odd-in { from { opacity: 0; transform: scale(0.7); } }
 @keyframes odd-wobble { 25% { transform: translateX(-7px) rotate(-5deg); } 75% { transform: translateX(7px) rotate(5deg); } }
+@keyframes odd-dot { 50% { transform: translateY(-12px); opacity: 0.5; } }
+@keyframes odd-up { from { opacity: 0; } }

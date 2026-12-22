@@ -5,8 +5,8 @@ import { contentCount, sidesOf, type CScene } from "../scene";
 import { word } from "../words";
 
 const TEMPLATES: Record<string, Templates> = {
-  en: { all: "The others all have {value} ({what}); this one has {odd}." },
-  de: { all: "Die anderen haben alle {value} ({what}); dieses hat {odd}." },
+  en: { parity: "The others all have {value} of {what}; this one has {odd}.", total: "The others all have {value} {what} in total; this one has {odd}." },
+  de: { parity: "Die anderen haben alle {value} von {what}; dieses hat {odd}.", total: "Die anderen haben alle zusammen {value} {what}; dieses hat {odd}." },
 };
 
 export type NumProp = "sides" | "sides_parity" | "count_parity";
@@ -52,10 +52,10 @@ export const numberFamily = defineFamily({
     return { property, value };
   },
   explain(facet, value, ctx, odd, locale) {
-    const what = facet.id === "num:count:parity" ? word(locale, "count") : facet.id === "num:sides:parity" || facet.id === "num:sides" ? (locale === "de" ? "Ecken" : "sides") : "";
+    const what = word(locale, facet.id === "num:count:parity" ? "elements" : "sides");
     const oddKey = facet.key(odd, ctx.ix) ?? "?";
-    const show = (v: string): string => (v === "even" || v === "odd" ? word(locale, v) : v);
-    return fill(TEMPLATES, "all", locale, { value: show(value), odd: show(oddKey), what });
+    const show = (v: string): string => (v === "even" || v === "odd" ? word(locale, `${v}_number`) : v);
+    return fill(TEMPLATES, facet.id === "num:sides" ? "total" : "parity", locale, { value: show(value), odd: show(oddKey), what });
   },
   subtlety(facet, _value, ctx, odd, others) {
     const mine = numberOf(facet.id, odd, ctx.ix);

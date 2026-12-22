@@ -329,7 +329,6 @@ function repairLoop(ctx: Ctx, spec: GenSpec, plan: Plan, draft: Draft, rej: Reje
     let reason = "difficulty_unreachable";
     for (const N of order) {
       const d = difficulty(difficultyInput(plan, draft, scenes0, cost, N));
-      if (process.env.ODD_DEBUG2) console.log("plan", draft.rule.facet, "N", N, "of", lo, hi, "cost", cost, JSON.stringify(difficultyInput(plan, draft, scenes0, cost, N)), "D", d, "band", tier.band);
       if (d < tier.band[0]) reason = "difficulty_low";
       else if (d > tier.band[1]) reason = "difficulty_high";
       else {
@@ -434,7 +433,6 @@ function repairLoop(ctx: Ctx, spec: GenSpec, plan: Plan, draft: Draft, rej: Reje
     // planted rule is found, and nothing cheaper reaches the same answer (from tier 3)
     if (!findPlanted(v, draft.rule, plan.odd)) {
       rej.add("planted_missing");
-      if (process.env.ODD_DEBUG) console.log("planted_missing", JSON.stringify(draft.rule), JSON.stringify(v.singled.filter((x) => x.index === plan.odd).map((x) => [x.rule.facet, x.rule.value, x.strength, x.cost])), JSON.stringify(scenes.map((x) => x.key)));
       repairs++;
       if (!draft.redraw(null)) return null;
       continue;

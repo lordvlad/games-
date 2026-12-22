@@ -48,13 +48,6 @@ export function excluded(d: Dict, id: number): Set<number> {
 
 // ---- tags ----
 
-/** A word's tags including every ancestor in the tag tree. */
-export function tagClosure(d: Dict, id: number): Set<number> {
-  const s = new Set<number>();
-  for (const t of d.tagsOf.get(id) ?? []) for (let at = t; at >= 0; at = d.tags[at].parent) s.add(at);
-  return s;
-}
-
 /** Every word under a tag, descendants included. */
 export function membersDeep(d: Dict, tag: number): number[] {
   const out = new Set<number>();
@@ -65,33 +58,6 @@ export function membersDeep(d: Dict, tag: number): number[] {
   });
   return [...out];
 }
-
-/** Two tags are close when they share a parent, far when they do not. */
-export const closeTags = (d: Dict, a: number, b: number) => a !== b && d.tags[a].parent >= 0 && d.tags[a].parent === d.tags[b].parent;
-
-/**
- * Positions (in `ids`) of the shown words that ANY tag singles out. A tag singles out the one word that has it when only one does, and the one word
- * that lacks it when only one does. An odd-one-out question is unambiguous exactly when this is the one intended word, so a word
- * with several tags is welcome in the dictionary: "tomato" (fruit and vegetable) simply never makes a question where either reading
- * would give another answer. This replaces hand-kept lists of ambiguous words.
- */
-export function singledOut(d: Dict, ids: number[]): Set<number> {
-  const sets = ids.map(id => tagClosure(d, id));
-  const count = new Map<number, number>();
-  for (const s of sets) for (const t of s) count.set(t, (count.get(t) ?? 0) + 1);
-  const out = new Set<number>();
-  for (const [t, c] of count) {
-    if (c === 1) out.add(sets.findIndex(s => s.has(t)));
-    if (c === ids.length - 1) out.add(sets.findIndex(s => !s.has(t)));
-  }
-  return out;
-}
-
-/** `oddIndex` is the position of the intended odd word in `ids`. */
-export const unambiguous = (d: Dict, ids: number[], oddIndex: number) => {
-  const s = singledOut(d, ids);
-  return s.size === 1 && s.has(oddIndex);
-};
 
 // ---- combinations ----
 
@@ -112,57 +78,4 @@ export function rightsOf(d: Dict): Map<number, number[]> {
     m.set(l, [...(m.get(l) ?? []), k % d.size]);
   }
   return m;
-}
-
-// ---- odd one out ----
-
-export interface OddOpts {
-  /** Items shown; one of them is the odd one. */
-  n: number;
-  /** The odd one comes from a sibling tag (same parent) or from another group. */
-  rel: "close" | "far";
-  /** Only tags that are (not) abstract. */
-  abstract?: boolean;
-  /** Tier window for the tags and for the words. */
-  tier?: [number, number];
-}
-export interface OddQuestion {
-  items: number[];
-  /** Index into `items`. */
-  odd: number;
-  major: number;
-  minor: number;
-}
-
-type Rng = () => number;
-const draw = <T>(list: readonly T[], rng: Rng): T => list[Math.floor(rng() * list.length)];
-
-/**
- * Three-of-a-kind plus one: n-1 words under one tag, one word under another. All items share a part of speech (a German noun between
- * adjectives would give itself away by its capital), and the set must pass `unambiguous`, so no other tag can single out another
- * item. Null when the dictionary cannot satisfy the options.
- */
-export function oddQuestion(d: Dict, o: OddOpts, rng: Rng = Math.random): OddQuestion | null {
-  const [lo, hi] = o.tier ?? [1, 4];
-  const okWord = (id: number) => d.tier[id] >= lo && d.tier[id] <= hi;
-  const leaves = d.tags.map((_, i) => i).filter(t => (d.members.get(t)?.length ?? 0) > 0 && d.tags[t].tier <= hi && (o.abstract === undefined || d.tags[t].abstract === o.abstract));
-  for (let attempt = 0; attempt < 60; attempt++) {
-    const major = draw(leaves, rng);
-    const minors = leaves.filter(t => (o.rel === "close" ? closeTags(d, major, t) : d.tags[t].parent !== d.tags[major].parent));
-    if (!minors.length) continue;
-    const minor = draw(minors, rng);
-    const pos = d.pos[draw(d.members.get(major)!, rng)];
-    const pool = (t: number) => (d.members.get(t) ?? []).filter(id => d.pos[id] === pos && okWord(id));
-    const majors = pool(major).filter(id => tagClosure(d, id).has(major));
-    const intruders = pool(minor).filter(id => !tagClosure(d, id).has(major));
-    if (majors.length < o.n - 1 || !intruders.length) continue;
-    const picked: number[] = [];
-    for (const id of [...majors].sort(() => rng() - 0.5)) if (picked.length < o.n - 1 && !picked.some(p => d.text[p] === d.text[id])) picked.push(id);
-    const odd = draw(intruders, rng);
-    if (picked.length < o.n - 1 || picked.includes(odd)) continue;
-    const at = Math.floor(rng() * o.n);
-    const items = [...picked.slice(0, at), odd, ...picked.slice(at)];
-    if (unambiguous(d, items, at)) return { items, odd: at, major, minor };
-  }
-  return null;
 }

@@ -9,13 +9,13 @@ bird: adler eule schwan spatz papagei krähe pinguin storch
 fish: hai forelle thunfisch aal karpfen hering kabeljau hecht
 insect: ameise biene fliege wespe käfer mücke schmetterling marienkäfer heuschrecke grille
 landvehicle: auto bus zug fahrrad lastwagen straßenbahn taxi motorrad traktor roller
-aircraft: flugzeug hubschrauber rakete segelflieger jet drohne zeppelin
+aircraft: flugzeug hubschrauber segelflieger jet drohne zeppelin
 boat: schiff boot kanu fähre jacht floß dampfer kutter
 clothes: hemd hose kleid rock jacke socke schuh hut schal handschuh mantel pullover
 furniture: stuhl tisch bett sofa regal schreibtisch schrank hocker kommode sessel
 kitchenware: gabel löffel sieb teller tasse topf pfanne schüssel schneebesen kelle
 tool: hammer säge bohrer zange axt schaufel rechen spaten feile beil
-toy: ball puppe puzzle teddy bauklötze roboter rassel kreisel
+toy: puppe puzzle teddy bauklötze roboter rassel kreisel
 school: bleistift stift kreide radiergummi buch heft tafel spitzer kleber ranzen
 instrument: gitarre klavier geige flöte harfe cello orgel xylophon akkordeon saxofon
 body: arm.n bein nase ohr knie ellbogen hand finger schulter hals auge mund

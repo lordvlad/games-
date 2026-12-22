@@ -9,13 +9,13 @@ bird: eagle owl swan sparrow parrot crow penguin robin
 fish: shark trout tuna eel carp herring cod pike
 insect: ant bee fly.n wasp beetle mosquito butterfly ladybug grasshopper cricket
 landvehicle: car bus train bicycle truck tram taxi motorbike tractor scooter
-aircraft: airplane helicopter rocket glider jet drone airship
+aircraft: airplane helicopter glider jet drone airship
 boat: ship boat canoe ferry yacht raft submarine tugboat
 clothes: shirt trousers dress skirt jacket sock shoe hat scarf glove coat sweater
 furniture: chair table bed sofa shelf desk wardrobe stool bench cupboard
 kitchenware: fork spoon kettle plate cup pot pan bowl whisk ladle
 tool: hammer saw drill screwdriver wrench pliers axe shovel rake chisel
-toy: ball doll puzzle teddy blocks robot rattle marbles
+toy: doll puzzle teddy blocks robot rattle marbles
 school: pencil pen chalk eraser book notebook crayon sharpener glue backpack
 instrument: guitar piano violin flute harp cello accordion xylophone organ saxophone
 body: arm leg nose ear knee elbow hand finger shoulder neck eye mouth
