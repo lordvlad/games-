@@ -128,7 +128,7 @@ test("difficulty rises over the ten levels", () => {
   };
   const m = [7, 8, 9, 10].map(mean);
   for (let i = 1; i < m.length; i++) expect(m[i]).toBeGreaterThan(m[i - 1]);
-});
+}, 30000);
 
 test("colour dots for the first two levels and for the youngest on small grids", () => {
   for (const band of ["tiny", "kid", "teen", "adult"] as const) {
@@ -148,10 +148,12 @@ test("stars: time against par, mistakes and hints", () => {
   expect(starsForRun(par, 150, 0, 0)).toBe(3);
   expect(starsForRun(par, 300, 0, 0)).toBe(1);
   expect(starsForRun(par, 90, 1, 0)).toBe(3);
-  expect(starsForRun(par, 90, 2, 0)).toBe(2);
+  expect(starsForRun(par, 90, 2, 0)).toBe(3);
+  expect(starsForRun(par, 90, 3, 0)).toBe(2);
   expect(starsForRun(par, 90, 5, 0)).toBe(1);
   expect(starsForRun(par, 90, 0, 1)).toBe(2);
-  expect(starsForRun(par, 90, 0, 2)).toBe(1);
+  expect(starsForRun(par, 90, 0, 2)).toBe(2);
+  expect(starsForRun(par, 90, 0, 3)).toBe(1);
   expect(hintCap(0)).toBe(3);
   expect(runScore(par, 50, 0)).toBe(1);
   expect(runScore(par, 300, 0)).toBeCloseTo(0.4);

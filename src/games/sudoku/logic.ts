@@ -286,16 +286,16 @@ export interface SudokuLevel {
 }
 
 export const LEVELS: SudokuLevel[] = [
-  { level: 1, size: 4, givens: [11, 11], minTech: 1, maxTech: 1, help: true, perCell: 3 },
-  { level: 2, size: 4, givens: [9, 9], minTech: 1, maxTech: 1, help: true, perCell: 3 },
-  { level: 3, size: 4, givens: [7, 8], minTech: 1, maxTech: 1, help: true, perCell: 3.5 },
-  { level: 4, size: 4, givens: [5, 6], minTech: 1, maxTech: 1, help: true, perCell: 3.5 },
-  { level: 5, size: 6, givens: [19, 21], minTech: 1, maxTech: 1, help: true, perCell: 4 },
-  { level: 6, size: 6, givens: [13, 15], minTech: 2, maxTech: 2, help: true, perCell: 5 },
-  { level: 7, size: 9, givens: [38, 42], minTech: 1, maxTech: 1, help: true, perCell: 4 },
-  { level: 8, size: 9, givens: [32, 36], minTech: 2, maxTech: 2, help: true, perCell: 5 },
-  { level: 9, size: 9, givens: [24, 28], minTech: 3, maxTech: 3, help: false, perCell: 7 },
-  { level: 10, size: 9, givens: [22, 26], minTech: 4, maxTech: 4, help: false, perCell: 9 },
+  { level: 1, size: 4, givens: [11, 11], minTech: 1, maxTech: 1, help: true, perCell: 4 },
+  { level: 2, size: 4, givens: [9, 9], minTech: 1, maxTech: 1, help: true, perCell: 4 },
+  { level: 3, size: 4, givens: [7, 8], minTech: 1, maxTech: 1, help: true, perCell: 5 },
+  { level: 4, size: 4, givens: [5, 6], minTech: 1, maxTech: 1, help: true, perCell: 5 },
+  { level: 5, size: 6, givens: [19, 21], minTech: 1, maxTech: 1, help: true, perCell: 7 },
+  { level: 6, size: 6, givens: [13, 15], minTech: 2, maxTech: 2, help: true, perCell: 9 },
+  { level: 7, size: 9, givens: [38, 42], minTech: 1, maxTech: 1, help: true, perCell: 7 },
+  { level: 8, size: 9, givens: [32, 36], minTech: 2, maxTech: 2, help: true, perCell: 9 },
+  { level: 9, size: 9, givens: [24, 28], minTech: 3, maxTech: 3, help: false, perCell: 12 },
+  { level: 10, size: 9, givens: [22, 26], minTech: 4, maxTech: 4, help: false, perCell: 16 },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 3, teen: 5, adult: 7 };
@@ -365,13 +365,13 @@ export function parSeconds(cfg: Pick<SudokuLevel, "perCell">, empties: number, b
   return Math.round(cfg.perCell * empties * bandPace[band]);
 }
 
-/** Highest star count a solve with this many hints can reach: one hint caps at 2 stars, two or more at 1. */
-export const hintCap = (hints: number): Stars => (hints === 0 ? 3 : hints === 1 ? 2 : 1);
+/** Highest star count a solve with this many hints can reach: one or two hints cap at 2 stars, three or more at 1. */
+export const hintCap = (hints: number): Stars => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
 
-/** Time at par or better scores 1, three times par 0.4; every wrong placement costs a fifth of the score. */
+/** Time at par or better scores 1, three times par 0.4; every wrong placement costs an eighth of the score. */
 export function runScore(par: number, seconds: number, mistakes: number): number {
   const slow = Math.min(1, Math.max(0, (seconds / par - 1) / 2));
-  return (1 - 0.6 * slow) * Math.max(0, 1 - 0.2 * mistakes);
+  return (1 - 0.6 * slow) * Math.max(0, 1 - 0.125 * mistakes);
 }
 
 export function starsForRun(par: number, seconds: number, mistakes: number, hints: number): Stars {
