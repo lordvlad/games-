@@ -1,19 +1,19 @@
 Brain Train ist eine kleine Sammlung ruhiger Denkspiele für die ganze Familie, vom Vorschulalter bis zum Erwachsenen.
 
 MEMORY
-Finde alle passenden Paare. Zehn Stufen wachsen von einem kleinen 2x2-Brett bis zu einem 7x6-Raster, mit kürzeren Vorschauzeiten und ähnlich aussehenden Bildern oben.
+Finde alle passenden Paare. Zehn Stufen, vom kleinen 2x2-Brett bis zum 7x6-Raster, oben mit kürzeren Vorschauzeiten und ähnlichen Bildern.
 
 PAARE
-Runde Karten liegen auf einem Tisch, nur wenige Bilder gibt es doppelt. Finde die Paare und tippe sie so schnell du kannst an; falsche Treffer kosten Zeit.
+Runde Karten liegen auf einem Tisch, nur wenige Bilder gibt es doppelt. Finde die Paare und tippe sie so schnell du kannst an; falsche Treffer kosten Zeit. Oben drehen, blinken und wandern die Karten.
 
 LINIE
-Zeichne die Figur in einem Zug, ohne abzusetzen und ohne eine Linie doppelt zu ziehen: Fisch, Haus, Schnecke, Zug. Über hundert Figuren aus dem Alltag; Kreuzungen sind erlaubt.
+Zeichne die Figur in einem Zug, ohne abzusetzen und ohne eine Linie doppelt zu ziehen: Fisch, Haus, Schnecke, Zug. Über hundert Figuren; Kreuzungen sind erlaubt.
 
 ZAHLENLEITER
 Tippe die Zahlen der Reihe nach an, so schnell du kannst. Später mit mehreren Farben, jede eine eigene Leiter, manche rückwärts.
 
 WORTSUCHE
-Finde die versteckten Wörter, von 5x5 mit drei kurzen Wörtern bis 14x14 mit Wörtern in jede Richtung. Zuerst Nomen, später Adjektive und Verben. Die Wörter passen zum Alter, und ältere Spieler können die Wortsprache zwischen Deutsch und Englisch wechseln.
+Finde die versteckten Wörter, von 5x5 mit drei kurzen Wörtern bis 14x14 mit Wörtern in jede Richtung. Zuerst Nomen, später Adjektive und Verben. Die Wörter passen zum Alter; ältere Spieler wechseln die Wortsprache.
 
 WECHSELGELD
 Wie viel kosten die Sachen, und wie viel Rückgeld bekommst du? Von ganzen Euro bis auf den Cent.
@@ -22,19 +22,19 @@ EINKAUFEN
 Tippe die Produkte an, die zusammen genau das Geld in deinem Geldbeutel ergeben.
 
 LABYRINTH
-Führe einen kleinen Freund durchs Labyrinth ins Ziel und sammle unterwegs Sterne. Vom winzigen Labyrinth für die Kleinen bis zum großen mit mehreren Wegen.
+Führe einen kleinen Freund durchs Labyrinth ins Ziel und sammle unterwegs Sterne. Vom winzigen bis zum großen Labyrinth mit mehreren Wegen.
 
 GEGENTEILE (ab 6 Jahren)
 Ein Wort wird gezeigt, wähle das Gegenteil aus mehreren Möglichkeiten. Hunderte Wortpaare auf Deutsch und Englisch, von heiß und kalt bis flüchtig und beständig.
 
 WAS PASST NICHT?
-Welches gehört nicht dazu? Bilder, Wörter und Rätselfiguren, von drei leichten Bildern bis zu sechs kniffligen.
+Welches gehört nicht dazu? Bilder, Wörter, Farben und Rätselfiguren, von vier leichten Bildern bis zu acht kniffligen. Jedes Rätsel hat genau eine Antwort, und nach einem Fehler erklärt das Spiel, warum.
 
 ZAHLENPYRAMIDE
-Fülle die Steine: zwei nebeneinanderstehende Zahlen ergeben zusammen die Zahl darüber. Von drei Reihen mit kleinen Zahlen bis zu sechs Reihen, oben auch mit Differenz- und Malpyramiden.
+Fülle die Steine: zwei nebeneinanderstehende Zahlen ergeben zusammen die Zahl darüber. Von drei bis sechs Reihen, oben auch mit Differenz- und Malpyramiden.
 
 SUDOKU
-Bunte Punkte auf einem winzigen 4x4-Feld für die Kleinsten, dann 6x6 und das klassische 9x9 mit Zahlen. Jedes Rätsel hat genau eine Lösung, und Tipps gibt es, wenn man sie braucht.
+Bunte Punkte auf einem winzigen 4x4-Feld für die Kleinsten, dann 6x6 und das klassische 9x9 mit Zahlen. Jedes Rätsel hat genau eine Lösung, Tipps gibt es bei Bedarf.
 
 BINERO
 Fülle das Feld mit Scheiben und Ringen: nie drei gleiche nebeneinander, in jeder Reihe gleich viele von beiden, keine zwei gleichen Reihen. Von 4x4 bis 12x12.
@@ -42,18 +42,30 @@ Fülle das Feld mit Scheiben und Ringen: nie drei gleiche nebeneinander, in jede
 BRUCHSTÜCKE (ab 6 Jahren)
 Verbinde die Wortteile zu neuen Wörtern, zum Beispiel Mond + Schein, auf Deutsch und Englisch.
 
-PASST SICH JEDEM SPIELER AN
-Jeder Spieler bekommt ein eigenes Profil mit Name, Avatar und Altersgruppe (3-5, 6-9, 10-15, 16+). Das Spiel startet auf einer passenden Stufe und folgt dir dann: saubere Runden bringen dich nach oben, schwere Runden zurück, so bleibt es immer fordernd, aber nie frustrierend.
+WÜRFELWEG
+Ein Würfel rollt auf einem Feld entlang eines Wegs. Welche Seite liegt am Ende oben, unten oder vorne? Überlege im Kopf und schau dann zu, wie der Würfel rollt.
 
-Die Spiele laufen in kurzen Runden mit einer Zusammenfassung am Ende, so gibt es immer einen guten Moment für etwas Neues.
+ZAHLENPFAD
+Folge den Linien von Kreis zu Kreis und zähle dabei aufwärts (oder abwärts, oder in Zweier- und Fünferschritten), um den Weg durchs Gewirr zu finden.
+
+FREUNDE VERBINDEN
+Verbinde jedes Freundepaar mit einem Weg, sodass jeder Punkt benutzt wird und sich keine zwei Wege kreuzen. Vom kleinen 3x3-Feld bis zu den drei Seiten eines Würfels.
+
+AUTOSTAU
+Schiebe Autos und Laster aus dem Weg, damit das rote Auto hinaus kann. Von wenigen Zügen bis zu echten Knobelaufgaben.
+
+PASST SICH JEDEM SPIELER AN
+Jeder Spieler bekommt ein eigenes Profil mit Name, Avatar und Altersgruppe (3-5, 6-9, 10-15, 16+). Das Spiel startet auf einer passenden Stufe und folgt dir: saubere Runden bringen dich nach oben, schwere zurück, so bleibt es fordernd, aber nie frustrierend.
+
+Die Spiele laufen in kurzen Runden mit Zusammenfassung am Ende.
 
 FÜR GEMEINSAME TABLETS GEMACHT
 - Mehrere lokale Profile auf einem Gerät, jedes mit eigenen Sternen und Fortschritt
-- Große, freundliche Karten, sanfte Klänge und fast kein Text, damit schon die Kleinen allein spielen können
+- Große, freundliche Karten, sanfte Klänge, fast kein Text: schon die Kleinen spielen allein
 - Das Layout folgt deinem Bildschirm: Handy und Tablet, hoch und quer
 - Deutsch und Englisch, umschaltbar in der App
 
 PRIVAT VON ANFANG AN
 - Kein Konto, keine Werbung, kein Tracking, kein Internet nötig
 - Alle Profile und Fortschritte bleiben auf deinem Gerät
-- Ein freiwilliger Herz-Button, hinter einer Erwachsenenfrage versteckt, führt zu einer freiwilligen Spendenseite
+- Ein freiwilliger Herz-Button hinter einer Erwachsenenfrage führt zu einer Spendenseite

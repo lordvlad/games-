@@ -70,7 +70,7 @@ Package `com.github.lordvlad.braintrain`, default listing language en-GB.
 
 - **Bundle:** `bun run bundle` writes `android/dist/braintrain.aab` (upload key `android/braintrain-upload.keystore` + `android/upload-key.txt`, both gitignored: back them up).
 - **Check/upload by hand:** `bun run play --track internal --status draft --dry-run`, drop `--dry-run` to commit.
-- **Listing as code:** `android/store/en-GB/` (texts, 512 icon, 1024x500 feature graphic, 5 phone screenshots). `bun run listing --email <contact> [--dry-run]` replaces the Play listing with it.
+- **Listing as code:** `android/store/en-GB/` (texts, 512 icon, 1024x500 feature graphic, 8 phone screenshots). `bun run listing --email <contact> [--dry-run]` replaces the Play listing with it.
 - **Releases:** tag a commit on `main`, `git tag -a v1.0.0-RC1 -m "<release notes>" && git push origin v1.0.0-RC1`. `vX.Y.Z` goes to production (environment `play-production`, required reviewer), any suffix to the internal track (repo variable `PLAY_TEST_TRACK` = `alpha`/`beta` to change) plus a GitHub pre-release. versionCode is `100 + run number`; the tag message is the release notes (max 500 characters).
 - **Secrets:** `PLAY_UPLOAD_KEYSTORE_B64`, `PLAY_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`, `ANDROID_KEYSTORE_B64` (the sideload APK key; Play re-signs with its own key, so the two builds cannot update each other).
 - Privacy policy: <https://lordvlad.github.io/games-/privacy.html>; the console's content rating, data safety, target audience etc. have no API and stay manual. The download icon on the website opens `guide.html` (join the testers group, then install from Play, or take the APK).
