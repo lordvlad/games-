@@ -13,7 +13,7 @@ import { seedOf } from "../prng";
 import type { Ctx } from "../rules";
 import { effectiveTiers, DEFAULT_TIERS, type TierCfg } from "../tiers";
 import type { CheckOutcome, Combination, Dictionary, FamilyId, Mode, ProbeResult, ValidateOptions, ValidationReport } from "../types";
-import { ENGINE_VERSION, MODES, OPTION_COUNTS } from "../types";
+import { ALL_MODES, ENGINE_VERSION, OPTION_COUNTS, WORD_MODES } from "../types";
 import { comboFamilies, diagnose, familyCapacity, noiseFactor, plausible, specFor } from "./analysis";
 import { checkLogic, checkReferences } from "./consistency";
 import { buildCombination, comboId, Findings, type Combo } from "./findings";
@@ -30,15 +30,16 @@ function defaultAssetExists(asset: string): boolean {
   return asset.length > 0 && !/\s/.test(asset);
 }
 
-function scopeCombos(tierIds: string[], opts: ValidateOptions): Combo[] {
+/** Every combination of the scope. The word modes are part of it when the dictionary switches them on, or when the scope asks for one by name (then it reports why it is blocked). */
+function scopeCombos(tierIds: string[], opts: ValidateOptions, wordsOn: boolean): Combo[] {
   const s = opts.scope ?? {};
   const out: Combo[] = [];
   for (const tier of tierIds) {
     if (s.tiers && !s.tiers.includes(tier)) continue;
     for (const options of OPTION_COUNTS) {
       if (s.options && !s.options.includes(options)) continue;
-      for (const mode of MODES) {
-        if (s.modes && !s.modes.includes(mode)) continue;
+      for (const mode of ALL_MODES) {
+        if (s.modes ? !s.modes.includes(mode) : WORD_MODES.includes(mode) && !wordsOn) continue;
         out.push({ tier, options, mode });
       }
     }
@@ -66,7 +67,8 @@ export function runValidation(raw: unknown, opts: ValidateOptions = {}): Validat
   const probe = typeof raw === "object" && raw !== null ? raw : null;
   const policyTiers = probe && "policy" in probe && typeof probe.policy === "object" && probe.policy !== null && "tiers" in probe.policy && typeof probe.policy.tiers === "object" && probe.policy.tiers !== null ? Object.keys(probe.policy.tiers) : [];
   tierIds = [...new Set([...tierIds, ...policyTiers])];
-  const combos = scopeCombos(tierIds, opts);
+  const policy = probe && "policy" in probe && typeof probe.policy === "object" && probe.policy !== null ? probe.policy : null;
+  const combos = scopeCombos(tierIds, opts, policy !== null && "words" in policy && Boolean(policy.words));
   const f = new Findings(combos);
   const checks: CheckOutcome[] = CHECKS.map((name) => ({ name, ran: false, passed: false }));
   const mark = (i: number, passed: boolean): void => {
@@ -134,15 +136,24 @@ export function runValidation(raw: unknown, opts: ValidateOptions = {}): Validat
 // ---- check 4: completeness ------------------------------------------------------------------------------------------------------
 
 function completeness(ix: Index, f: Findings, combos: Combo[]): void {
+  // pictures and words are separate pools: the picture modes read the pictograms without `word`, the word modes the words
+  const words: number[] = [];
+  const pictures: number[] = [];
+  ix.pictos.forEach((p, i) => (p.word ? words : pictures).push(i));
+  completenessOf(ix, f, pictures, combos.filter((c) => c.mode.includes("P")));
+  completenessOf(ix, f, words, combos.filter((c) => c.mode.includes("W")));
+}
+
+function completenessOf(ix: Index, f: Findings, glyphs: readonly number[], modeCombos: Combo[]): void {
   const thr = ix.thr.completeness;
   const P = ix.pIds.length;
-  if (P === 0) return;
-  const categoryCombos = combos.filter((c) => c.mode.includes("P") && (ix.tierById.get(c.tier)?.families ?? []).includes("category"));
+  if (glyphs.length === 0) return;
+  const categoryCombos = modeCombos.filter((c) => (ix.tierById.get(c.tier)?.families ?? []).includes("category"));
   for (let k = -1; k < ix.kIds.length; k++) {
     if (k >= 0 && (ix.children[k] as number[]).length === 0 && ix.members[k]?.length === 0) continue;
     const unknown: string[] = [];
-    for (let p = 0; p < P; p++) if (ix.catKeys[(k + 1) * P + p] === null) unknown.push(ix.pIds[p] as string);
-    const share = 1 - unknown.length / P;
+    for (const p of glyphs) if (ix.catKeys[(k + 1) * P + p] === null) unknown.push(ix.pIds[p] as string);
+    const share = 1 - unknown.length / glyphs.length;
     if (share < thr) {
       const name = k < 0 ? "concepts" : ix.kIds[k];
       f.add(
@@ -151,12 +162,12 @@ function completeness(ix: Index, f: Findings, combos: Combo[]): void {
       );
     }
   }
-  const relCombos = combos.filter((c) => c.mode.includes("P") && (ix.tierById.get(c.tier)?.families ?? []).includes("relation"));
+  const relCombos = modeCombos.filter((c) => (ix.tierById.get(c.tier)?.families ?? []).includes("relation"));
   for (const r of ix.relations) {
     let known = 0;
     let total = 0;
     const missing: string[] = [];
-    for (let p = 0; p < P; p++) {
+    for (const p of glyphs) {
       if (ix.memb[p * ix.kIds.length + r.subject] !== TRUE) continue;
       r.objects.forEach((_, slot) => {
         total++;
@@ -217,21 +228,46 @@ function perception(ix: Index, dict: Dictionary, f: Findings, combos: Combo[]): 
   const byAsset = new Map<string, string>();
   const pictoCombos = combos.filter((c) => c.mode.includes("P"));
   for (const id of ix.pIds) {
-    const a = (dict.pictograms as NonNullable<Dictionary["pictograms"]>)[id]!.asset;
+    const def = (dict.pictograms as NonNullable<Dictionary["pictograms"]>)[id]!;
+    if (def.word) continue;
+    const a = def.asset;
     const prev = byAsset.get(a);
     if (prev) f.add({ code: "PERC_GLYPHS_INDISTINGUISHABLE", severity: "limiting", path: `pictograms.${id}.asset`, measured: `same asset as ${prev}`, required: "distinct assets", fix: `Remove ${id} or give it its own asset.` }, pictoCombos);
     else byAsset.set(a, id);
+  }
+  // words: the text is the picture; two words of one part of speech that read alike in a locale cannot be told apart
+  const wordCombos = combos.filter((c) => c.mode.includes("W"));
+  const hasWords = ix.pictos.some((p) => p.word);
+  if (!ix.wordsOn && hasWords) f.add({ code: "WORDS_NOT_SWITCHED_ON", severity: "note", path: "policy.words", measured: "word glyphs without policy.words", required: "policy.words: true", fix: "Set policy.words to true to make the word modes available; until then the word glyphs are never used." }, "all");
+  if (wordCombos.length > 0 && ix.wordPos.length === 0) f.add({ code: "WORDS_MISSING", severity: "blocking", path: "pictograms", measured: 0, required: "word glyphs (pictograms with `word: { pos }`) and policy.words", fix: "Add word glyphs and switch the word modes on with policy.words." }, wordCombos);
+  for (const loc of dict.meta.locales) {
+    const seen = new Map<string, string>();
+    for (const id of ix.pIds) {
+      const w = (dict.pictograms as NonNullable<Dictionary["pictograms"]>)[id]!.word;
+      if (!w) continue;
+      const text = `${w.pos}|${(dict.labels[loc]?.[id] ?? id).toLowerCase()}`;
+      const prev = seen.get(text);
+      if (prev) f.add({ code: "PERC_GLYPHS_INDISTINGUISHABLE", severity: "limiting", path: `pictograms.${id}`, measured: `reads like ${prev} in ${loc}`, required: "distinct spellings within a part of speech", fix: `Remove ${id} or spell it differently from ${prev}.` }, wordCombos);
+      else seen.set(text, id);
+    }
   }
 }
 
 // ---- checks 6 and 7: relationships and diversity --------------------------------------------------------------------------------
 
 function relationships(ctx: Ctx, f: Findings, combos: Combo[], tierOf: (id: string) => TierCfg): Map<string, FamilyId[]> {
+  const ix = ctx.ix;
   const usable = new Map<string, FamilyId[]>();
   const failures: { combo: Combo; family: FamilyId }[] = [];
   const memo = new Map<string, boolean>();
   for (const c of combos) {
     const tier = tierOf(c.tier);
+    if (c.mode.includes("W") && tier.rank < ix.wordsFromRank) {
+      // the youngest cannot read
+      f.add({ code: "WORDS_TIER_TOO_YOUNG", severity: "blocking", path: "policy.words.from_tier", measured: tier.id, required: `a tier from rank ${ix.wordsFromRank} on`, fix: `Words are offered from ${ix.tiers.find((t) => t.rank === ix.wordsFromRank)?.id ?? "T3"} on; use a picture mode at ${tier.id}.` }, [c]);
+      usable.set(comboId(c), []);
+      continue;
+    }
     const fams = comboFamilies(ctx, tier, c.options, c.mode);
     const ok: FamilyId[] = [];
     for (const fam of fams) {
@@ -270,7 +306,7 @@ function diversity(ctx: Ctx, f: Findings, combos: Combo[], tierOf: (id: string) 
   const withCategory = catCombos("category");
   if (basics.length > 0 && eff < thr.balance * basics.length) f.add({ code: "DIV_BALANCE", severity: "limiting", path: "concepts", measured: { effective: Math.round(eff * 100) / 100, concepts: basics.length }, required: `effective number of at least ${thr.balance * 100}% of ${basics.length}`, fix: "Move pictograms from the largest concept to the small ones, or add members to the small concepts." }, withCategory);
   // independence between a rule facet (basic concept) and a noise facet (natural colour), over pictograms whose colour is fixed
-  const fixed = ix.pictos.map((p, i) => ({ p, i })).filter(({ p }) => !p.recolourable);
+  const fixed = ix.pictos.map((p, i) => ({ p, i })).filter(({ p }) => !p.recolourable && !p.word);
   if (fixed.length >= 4 && basics.length > 0) {
     const basicOf = (i: number): string => {
       const k = basics.find((b) => ix.memb[i * ix.kIds.length + b] === TRUE);
@@ -293,20 +329,23 @@ function diversity(ctx: Ctx, f: Findings, combos: Combo[], tierOf: (id: string) 
     capacities.set(comboId(c), Math.round(total));
     if (total < thr.capacity) f.add({ code: "DIV_CAPACITY", severity: "limiting", path: "$", measured: Math.round(total), required: thr.capacity, fix: "Add content (pictograms, concepts, colours) until at least 200 distinct puzzles are possible for this combination." }, [c]);
   }
-  // concept size and spread for category puzzles
+  // concept size and spread for category puzzles (words: per part of speech, a puzzle's words share one)
   const seen = new Set<string>();
   for (const c of withCategory) {
-    const key = `${c.tier}|${c.options}|${c.mode.includes("C")}`;
+    const word = c.mode.includes("W");
+    const key = `${c.tier}|${c.options}|${c.mode.includes("C")}|${word}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const tier = tierOf(c.tier);
-    const same = withCategory.filter((x) => x.tier === c.tier && x.options === c.options && x.mode.includes("C") === c.mode.includes("C"));
-    const plan = analysisPlanFor(ctx, tier, c);
-    const cands = categoryCandidatesFor(plan);
-    const distinct = new Set(cands.map((x) => x.value)).size;
-    const biggest = Math.max(0, ...cands.map((x) => x.members.length));
-    if (distinct < thr.concept_spread) f.add({ code: "DIV_CONCEPT_SPREAD", severity: "limiting", path: "concepts", measured: distinct, required: thr.concept_spread, fix: `Give at least ${thr.concept_spread} concepts ${c.options - 1} or more members each (and known outsiders).` }, same);
-    if (biggest < c.options + thr.concept_size_min_offset - 1) f.add({ code: "DIV_CONCEPT_SIZE", severity: "note", path: "concepts", measured: biggest, required: c.options + thr.concept_size_min_offset - 1, fix: `Concepts with ${c.options + thr.concept_size_min_offset - 1} or more members (n + 2) give more varied ${c.options}-option puzzles.` }, same);
+    const same = withCategory.filter((x) => x.tier === c.tier && x.options === c.options && x.mode.includes("C") === c.mode.includes("C") && x.mode.includes("W") === word);
+    const plans = analysisPlans(ctx, tier, c.options, c.mode, 7);
+    const perPlan = plans.map((plan) => categoryCandidates(plan, false));
+    const distinct = new Set(perPlan.flat().map((x) => x.value)).size;
+    const biggestBy = perPlan.map((cands) => Math.max(0, ...cands.map((x) => x.members.length)));
+    const biggest = Math.max(0, ...biggestBy);
+    const byPos = (n: number[]): unknown => (word ? Object.fromEntries(plans.map((p, i) => [p.pos, n[i]])) : undefined);
+    if (distinct < thr.concept_spread) f.add({ code: "DIV_CONCEPT_SPREAD", severity: "limiting", path: "concepts", measured: word ? { concepts: distinct, by_pos: byPos(perPlan.map((cands) => new Set(cands.map((x) => x.value)).size)) } : distinct, required: thr.concept_spread, fix: `Give at least ${thr.concept_spread} concepts ${c.options - 1} or more members each (and known outsiders).` }, same);
+    if (biggest < c.options + thr.concept_size_min_offset - 1) f.add({ code: "DIV_CONCEPT_SIZE", severity: "note", path: "concepts", measured: word ? { biggest, by_pos: byPos(biggestBy) } : biggest, required: c.options + thr.concept_size_min_offset - 1, fix: `Concepts with ${c.options + thr.concept_size_min_offset - 1} or more members (n + 2) give more varied ${c.options}-option puzzles.` }, same);
   }
   // identity needs enough glyphs for 200 ordered pairs
   for (const c of catCombos("identity")) {
@@ -392,20 +431,11 @@ const SCREEN_PASS = 6;
 
 // ---- small helpers used above ---------------------------------------------------------------------------------------------------
 
-import { analysisPlan } from "./analysis";
+import { analysisPlans } from "./analysis";
 import { categoryCandidates } from "../generate/realise/category";
 import { unitPool } from "../generate/kit";
-import type { Plan } from "../generate/types";
 
-function analysisPlanFor(ctx: Ctx, tier: TierCfg, c: Combo): Plan {
-  return analysisPlan(ctx, tier, c.options, c.mode, 7);
-}
-
-function categoryCandidatesFor(plan: Plan): ReturnType<typeof categoryCandidates> {
-  return categoryCandidates(plan, false);
-}
-
+/** Glyphs a combination's identity puzzles can draw on (words: the largest part of speech, a puzzle's words share one). */
 function identityGlyphs(ctx: Ctx, tier: TierCfg, c: Combo): number {
-  const plan = analysisPlan(ctx, tier, c.options, c.mode, 5);
-  return plan.unitKind === "swatch" ? ctx.ix.cIds.length : unitPool(plan).length;
+  return Math.max(0, ...analysisPlans(ctx, tier, c.options, c.mode, 5).map((plan) => (plan.unitKind === "swatch" ? ctx.ix.cIds.length : unitPool(plan).length)));
 }

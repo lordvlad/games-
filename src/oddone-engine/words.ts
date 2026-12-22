@@ -48,6 +48,9 @@ export const WORDS: Table = {
     count: "number",
     item: "item",
     items: "items",
+    word_one: "word",
+    words: "words",
+    words_of: "words",
   },
   de: {
     small: "klein",
@@ -89,6 +92,9 @@ export const WORDS: Table = {
     count: "Anzahl",
     item: "Stück",
     items: "Stück",
+    word_one: "Wort",
+    words: "Wörter",
+    words_of: "Wörtern",
   },
 };
 

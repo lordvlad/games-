@@ -17,7 +17,7 @@ const cache = new WeakMap<Index, Map<string, Candidate[]>>();
 
 export function relationCandidates(plan: Plan): Candidate[] {
   const ix = plan.ix;
-  const key = `${plan.tier.id}|${plan.hasC && !plan.colourFree ? "r" : ""}`;
+  const key = `${plan.tier.id}|${plan.hasC && !plan.colourFree ? "r" : ""}${plan.hasW ? `|w${plan.pos}` : ""}`;
   let m = cache.get(ix);
   if (!m) {
     m = new Map();
@@ -47,7 +47,7 @@ export function relationCandidates(plan: Plan): Candidate[] {
 
 export const relationRealiser: Realiser = {
   family: "relation",
-  supports: (mode) => mode.includes("P"),
+  supports: (mode) => mode.includes("P") || mode.includes("W"),
   pick(plan: Plan): Draft | null {
     const ix = plan.ix;
     const rng = plan.rng;

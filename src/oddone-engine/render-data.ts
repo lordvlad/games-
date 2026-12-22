@@ -49,6 +49,8 @@ export function describeOption(c: Compiled, scene: Scene, locale?: string): stri
   };
   const items = canon.els.map((e) => part(e.glyph, e.colour, e.fill, e.size, e.turn, e.mirror));
   if (canon.arrangement === "single") return items[0] as string;
+  // words are lines of text: the description is the words themselves
+  if (canon.els.every((e) => e.word)) return items.join(", ");
   if (canon.arrangement === "nested") return `${items.slice(1).join(", ")} ${word(loc, "in")} ${items[0]}`;
   return `${word(loc, canon.arrangement)}: ${items.join(", ")}`;
 }

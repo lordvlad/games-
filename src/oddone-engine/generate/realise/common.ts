@@ -3,6 +3,7 @@ import { mainConcept } from "../../distance";
 import type { Index } from "../../index-dict";
 import type { Rule } from "../../rules";
 import type { FamilyId } from "../../types";
+import { MAX_WORD_UNITS } from "../../types";
 import { glyphsCompatible, newSpec, shapePool, spreadPick } from "../kit";
 import type { Draft, FrameSpec, NoiseId, Plan, Spec } from "../types";
 
@@ -15,7 +16,7 @@ export function unitsPerOption(plan: Plan): number {
 export function unitRange(plan: Plan, frame = plan.framed): [number, number] {
   const [lo, hi] = plan.tier.elements;
   const f = frame ? 1 : 0;
-  return [Math.max(1, lo - f), Math.min(9 - f, hi - f)];
+  return [Math.max(1, lo - f), Math.min(plan.hasW ? MAX_WORD_UNITS : 9 - f, hi - f)];
 }
 
 /** Grouping key that spreads picks over kinds of things: a pictogram's most specific concept, a shape's side count. */

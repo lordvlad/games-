@@ -15,8 +15,18 @@ export const SCHEMA_VERSION = "1";
 export type TierId = string;
 
 /** Which ingredients a puzzle uses: Pictograms, Colours, Shapes. */
-export type Mode = "P" | "C" | "S" | "PC" | "PS" | "CS" | "PCS";
+export type Mode = "P" | "C" | "S" | "PC" | "PS" | "CS" | "PCS" | "W" | "WC";
+/** The picture modes: the ones `mode: "any"` stands for in a dictionary without words. */
 export const MODES: readonly Mode[] = ["P", "C", "S", "PC", "PS", "CS", "PCS"];
+/**
+ * The word modes (a dictionary has to switch them on with `policy.words`): W words as glyphs (text), WC words in a palette colour.
+ * Words are never mixed with pictures or shapes, so PW, WS and the like are not modes.
+ */
+export const WORD_MODES: readonly Mode[] = ["W", "WC"];
+export const ALL_MODES: readonly Mode[] = [...MODES, ...WORD_MODES];
+ 
+/** Most words one option may show (set as lines of text one below the other). */
+export const MAX_WORD_UNITS = 4;
 
 export type FamilyId =
   | "identity"
@@ -94,6 +104,14 @@ export interface PictogramDef {
   familiarity: number;
   /** Whether it stays legible when shown several times in one option. Default true. */
   repeatable?: boolean;
+  /**
+   * Marks a WORD glyph (modes W, WC): it is drawn as text (its label in the locale), never as artwork, and used only by the word modes.
+   * `pos` is its part of speech: all words of one puzzle share one (a locked facet, so a German noun never gives itself away by its capital,
+   * and "the only verb" is never an argument). Give a word `asset` "text", `natural_colours` [], rotation_order and mirror_axes "inf"
+   * (text is never turned or mirrored), and `recolourable` true when WC may set it in a palette colour. Concepts, facts and familiarity
+   * work exactly as for pictograms; a word may have several concepts (tags).
+   */
+  word?: { pos: string };
 }
 
 export type ConceptLevel = "super" | "basic" | "sub";
@@ -138,6 +156,17 @@ export interface TierDef {
   band: [number, number];
   /** Pictograms below this familiarity are not used (0 = no limit). */
   min_familiarity: number;
+  /**
+   * Window of familiarity for WORDS at this tier, inclusive (default [min_familiarity, 1]): the old game's "words of tiers 2 to 3" is
+   * a window of familiarity here. Words have no noise facets to speak of, so a word mode ignores the tier's noise minimum.
+   */
+  word_familiarity?: [number, number];
+  /**
+   * Difficulty band of WORD puzzles at this tier (default: `band`). A words puzzle has little to vary besides its content (no size, turn or
+   * fill, colour only in WC), so by the difficulty formula it scores lower than a picture puzzle of the same effort; a dictionary that
+   * offers words at a tier lowers the band to what words can reach.
+   */
+  word_band?: [number, number];
 }
 
 export interface Thresholds {
@@ -170,6 +199,11 @@ export interface BannedRule {
   value?: string | number | boolean;
 }
 
+export interface WordsPolicy {
+  /** First tier that may use words. Default "T3". */
+  from_tier?: TierId;
+}
+
 export interface Policy {
   tiers?: Record<TierId, Partial<TierDef>>;
   thresholds?: Partial<Thresholds>;
@@ -177,6 +211,8 @@ export interface Policy {
   /** Glyph ids (pictograms or shapes) or colour ids that must never appear together in one puzzle. */
   excluded_pairs?: [string, string][];
   banned_rules?: BannedRule[];
+  /** Switches the word modes on: `true`, or the first tier that may use words (default T3: the youngest cannot read). */
+  words?: true | WordsPolicy;
 }
 
 export interface Dictionary {

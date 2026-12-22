@@ -162,6 +162,10 @@ function pictogram(c: Checker, o: Obj, p: string): void {
   if (fam === undefined) c.missing(`${p}.familiarity`, `the number ${p}.familiarity (0 to 1)`);
   else if (c.type(`${p}.familiarity`, fam, "a number", typeof fam === "number")) c.range(`${p}.familiarity`, fam, "between 0 and 1", (fam as number) >= 0 && (fam as number) <= 1);
   if (o.repeatable !== undefined) c.type(`${p}.repeatable`, o.repeatable, "true or false", typeof o.repeatable === "boolean");
+  if (o.word !== undefined && c.type(`${p}.word`, o.word, "an object { pos }", isObj(o.word))) {
+    const pos = c.str(o.word as Obj, "pos", `${p}.word`);
+    if (pos !== undefined) c.range(`${p}.word.pos`, pos, "a non-empty part of speech", pos.length > 0);
+  }
 }
 
 function concept(c: Checker, o: Obj, p: string): void {
@@ -178,7 +182,7 @@ function relation(c: Checker, o: Obj, p: string): void {
 }
 
 function policyCheck(c: Checker, p: Obj): void {
-  const known = ["tiers", "thresholds", "families", "excluded_pairs", "banned_rules"];
+  const known = ["tiers", "thresholds", "families", "excluded_pairs", "banned_rules", "words"];
   for (const k of Object.keys(p)) c.range(`policy.${k}`, k, `one of ${known.join(", ")}`, known.includes(k));
   if (p.families !== undefined && c.type("policy.families", p.families, "an object", isObj(p.families))) {
     for (const k of Object.keys(p.families as Obj)) c.range(`policy.families.${k}`, k, `a rule family: ${FAMILY_IDS.join(", ")}`, (FAMILY_IDS as readonly string[]).includes(k));
@@ -187,4 +191,5 @@ function policyCheck(c: Checker, p: Obj): void {
   if (p.banned_rules !== undefined) c.type("policy.banned_rules", p.banned_rules, "a list of objects", Array.isArray(p.banned_rules) && p.banned_rules.every(isObj));
   if (p.tiers !== undefined) c.type("policy.tiers", p.tiers, "an object", isObj(p.tiers));
   if (p.thresholds !== undefined) c.type("policy.thresholds", p.thresholds, "an object", isObj(p.thresholds));
+  if (p.words !== undefined && c.type("policy.words", p.words, "true or an object { from_tier }", p.words === true || isObj(p.words)) && isObj(p.words)) c.str(p.words, "from_tier", "policy.words", false);
 }

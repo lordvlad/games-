@@ -21,7 +21,7 @@ const DIMS: Partial<Record<NoiseId, { facet: string; key: (v: string) => string 
 
 export const conditionalRealiser: Realiser = {
   family: "conditional",
-  supports: () => true,
+  supports: (mode) => !mode.includes("W"),
   pick(plan: Plan): Draft | null {
     if (plan.n < 6) return null;
     const rng = plan.rng;

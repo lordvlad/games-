@@ -14,7 +14,7 @@
  */
 import { atomsOf, condRule, scanConditional } from "./families/conditional";
 import { keyOf, type Ctx, type FacetDef, type Rule } from "./rules";
-import { canonScene, sceneProblems, type CScene } from "./scene";
+import { canonScene, puzzleProblems, sceneProblems, type CScene } from "./scene";
 import type { Scene } from "./types";
 import { MAX_OPTIONS, MIN_OPTIONS, VERIFIER_VERSION } from "./types";
 
@@ -303,6 +303,7 @@ export function verifyRaw(ctx: Ctx, scenes: readonly Scene[]): { verification: V
   scenes.forEach((s, i) => {
     for (const p of sceneProblems(ctx.ix, s)) problems.push(`option ${i}: ${p}`);
   });
+  if (problems.length === 0) for (const p of puzzleProblems(ctx.ix, scenes)) problems.push(p);
   const canon: CScene[] = [];
   if (problems.length === 0) {
     for (const s of scenes) {

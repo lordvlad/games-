@@ -11,7 +11,7 @@ import { canonScene } from "./scene";
 import { canonicalJson, sha256 } from "./sha256";
 import type { TierCfg } from "./tiers";
 import type { Combination, Dictionary, EngineError, FamilyId, Mode, Puzzle, Request, RuleJson, ValidateOptions, ValidateScope, ValidationReport, WeakRivals } from "./types";
-import { ENGINE_VERSION, FAMILY_IDS, MAX_OPTIONS, MIN_OPTIONS, MODES, VERIFIER_VERSION, type Scene } from "./types";
+import { ALL_MODES, ENGINE_VERSION, FAMILY_IDS, MAX_OPTIONS, MIN_OPTIONS, MODES, VERIFIER_VERSION, WORD_MODES, type Scene } from "./types";
 import { runValidation } from "./validate/validate";
 
 /** Validation report for a dictionary, optionally for a scope of tiers, option counts and modes. */
@@ -57,7 +57,8 @@ function resolve(c: Compiled, req: Request): Resolved | EngineError {
     counts = [o];
   }
   const modeReq = req.mode ?? "any";
-  if (modeReq !== "any" && !MODES.includes(modeReq)) return err("REQUEST_INVALID", `unknown mode ${String(modeReq)}`);
+  if (modeReq !== "any" && !ALL_MODES.includes(modeReq)) return err("REQUEST_INVALID", `unknown mode ${String(modeReq)}`);
+  if (modeReq !== "any" && modeReq.includes("W") && !ix.wordsOn) return err("REQUEST_INVALID", `mode ${modeReq} needs the dictionary's policy.words: the dictionary has not switched the word modes on`);
   const weak: WeakRivals = req.weak_rivals ?? "margin";
   if (weak !== "margin" && weak !== "forbid") return err("REQUEST_INVALID", `weak_rivals must be margin or forbid`);
   const locale = req.locale ?? ix.dict.meta.default_locale;
@@ -70,7 +71,7 @@ function resolve(c: Compiled, req: Request): Resolved | EngineError {
   if (families.length === 0) return err("REQUEST_INVALID", "no rule family is left after the tier, the exclusions and the dictionary's policy");
 
   // colour-free: colour is neither rule nor noise, so modes with colour as an ingredient (a swatch needs one) are out
-  const modes: Mode[] = (modeReq === "any" ? [...MODES] : [modeReq]).filter((m) => req.colour_free !== true || !m.includes("C"));
+  const modes: Mode[] = (modeReq === "any" ? [...MODES, ...(ix.wordsOn ? WORD_MODES : [])] : [modeReq]).filter((m) => req.colour_free !== true || !m.includes("C"));
   if (modes.length === 0) return err("REQUEST_INVALID", "colour_free excludes every mode that was asked for: colours are an ingredient of mode " + String(modeReq));
   const allowedModes = new Map<number, Mode[]>();
   const famOf = new Map<string, FamilyId[]>();

@@ -43,7 +43,7 @@ function kinds(plan: Plan): Kind[] {
 
 export const symmetryRealiser: Realiser = {
   family: "symmetry_regions",
-  supports: (mode, ix) => mode !== "C" && (!mode.includes("S") || ix.shapes.length > 0),
+  supports: (mode, ix) => mode !== "C" && !mode.includes("W") && (!mode.includes("S") || ix.shapes.length > 0),
   pick(plan: Plan): Draft | null {
     const ks = kinds(plan);
     if (ks.length === 0) return null;

@@ -24,7 +24,7 @@ const cache = new WeakMap<Index, Map<string, Map<number, Map<string, string[]>>>
 /** Pictograms of the tier's pool grouped by their key under each concept facet. */
 function groupsOf(plan: Plan): Map<number, Map<string, string[]>> {
   const ix = plan.ix;
-  const key = `${plan.tier.id}|${plan.hasC && !plan.colourFree ? "r" : ""}`;
+  const key = `${plan.tier.id}|${plan.hasC && !plan.colourFree ? "r" : ""}${plan.hasW ? `|w${plan.pos}` : ""}`;
   let m = cache.get(ix);
   if (!m) {
     m = new Map();
@@ -72,7 +72,7 @@ function makeRealiser(finer: boolean): Realiser {
   const family: FamilyId = finer ? "finer_category" : "category";
   return {
     family,
-    supports: (mode) => mode.includes("P"),
+    supports: (mode) => mode.includes("P") || mode.includes("W"),
     pick(plan: Plan): Draft | null {
       const ix = plan.ix;
       const rng = plan.rng;

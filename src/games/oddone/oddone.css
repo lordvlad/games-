@@ -10,7 +10,7 @@
 /* Every option gets the same square frame, padding and white ground: the engine proves uniqueness on the scenes, so the tile adds no difference. */
 .odd-tile {
   position: absolute; display: flex; align-items: center; justify-content: center; padding: 0;
-  border-radius: 18%; background: #fff; line-height: 1; touch-action: manipulation;
+  border-radius: 18%; background: #fff; line-height: 1; touch-action: manipulation; font-family: inherit; /* words are set in the page's rounded font */
   box-shadow: 0 5px 14px rgb(84 98 160 / 0.18), inset 0 0 0 4px #f1f3fb;
   transition: transform 0.15s, box-shadow 0.2s, opacity 0.3s, left 0.3s, top 0.3s, width 0.3s, height 0.3s;
   animation: odd-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;

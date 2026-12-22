@@ -24,8 +24,11 @@ export class Brute {
   private readonly disjoint = new Map<string, Set<string>>();
   private readonly closureCache = new Map<string, Set<string>>();
   private readonly explicit = new Map<string, boolean | "contested">();
+  /** The dictionary has word glyphs: the checker then also reads the part of speech and the "some word belongs to" guards. */
+  private readonly hasWords: boolean;
 
   constructor(private readonly dict: Dictionary) {
+    this.hasWords = Object.values(dict.pictograms ?? {}).some((p) => p.word !== undefined);
     for (const [id, c] of Object.entries(dict.concepts ?? {})) {
       this.parents.set(id, c.parents);
       for (const d of c.disjoint ?? []) {
@@ -172,7 +175,7 @@ export class Brute {
       out.set("match:shape", !isShape(outer.glyph) || innerShapes.length === 0 ? "na" : innerShapes.every((e) => e.glyph === outer.glyph) ? "1" : "0");
       out.set("match:count-sides", !isShape(outer.glyph) ? "na" : inner.length === this.dict.shapes![outer.glyph]!.sides ? "1" : "0");
     } else for (const f of ["match:colour", "match:shape", "match:count-sides"]) out.set(f, "na");
-    const pictures = raw.filter((e) => this.dict.pictograms?.[e.glyph] !== undefined);
+    const pictures = raw.filter((e) => this.dict.pictograms?.[e.glyph] !== undefined && this.dict.pictograms[e.glyph]!.word === undefined);
     out.set("match:natural", pictures.length === 0 ? "na" : pictures.every((e) => e.colour === undefined || this.dict.pictograms![e.glyph]!.natural_colours.includes(e.colour)) ? "1" : "0");
     // knowledge
     const pics = els.filter((e) => e.pic);
@@ -198,6 +201,15 @@ export class Brute {
           key = vs.some((v) => v === false) ? "0" : vs.some((v) => v === null) ? null : "1";
         }
         out.set(`rel:${rid}:${o}`, key);
+      }
+    }
+    // words: the part of speech (a locked facet: the generator keeps it constant) and, for every concept, "some word of the option belongs to it"
+    if (this.hasWords) {
+      const words = pics.filter((p) => this.dict.pictograms![p.glyph]!.word !== undefined);
+      out.set("word:pos", words.length === 0 ? "na" : uni(words.map((w) => this.dict.pictograms![w.glyph]!.word!.pos)));
+      for (const c of Object.keys(this.dict.concepts ?? {})) {
+        const bs = words.map((w) => this.belongs(w.glyph, c));
+        out.set(`has:${c}`, words.length === 0 ? "na" : bs.some((b) => b === true) ? "1" : bs.every((b) => b === false) ? "0" : null);
       }
     }
     return out;

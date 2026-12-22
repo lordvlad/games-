@@ -15,7 +15,7 @@ import { History, type Plan } from "../generate/types";
 import { familyEnabled } from "../index-dict";
 import { Rng, seedOf } from "../prng";
 import type { Ctx } from "../rules";
-import type { TierCfg } from "../tiers";
+import { tierFor, type TierCfg } from "../tiers";
 import type { FamilyId, Mode } from "../types";
 import type { Combo } from "./findings";
 
@@ -41,10 +41,20 @@ export function specFor(ctx: Ctx, tier: TierCfg, n: number, mode: Mode): GenSpec
   };
 }
 
-/** A plan for probing data adequacy, with a fixed element count. */
-export function analysisPlan(ctx: Ctx, tier: TierCfg, n: number, mode: Mode, seed: number): Plan {
+/** The parts of speech a combination ranges over: those of the dictionary's words for a word mode, else one unnamed choice. */
+export function posChoices(ctx: Ctx, mode: Mode): (string | undefined)[] {
+  return mode.includes("W") ? ctx.ix.wordPos : [undefined];
+}
+
+/** A plan for probing data adequacy, with a fixed element count (and, for a word mode, a fixed part of speech). */
+export function analysisPlan(ctx: Ctx, tier: TierCfg, n: number, mode: Mode, seed: number, pos?: string): Plan {
   const rng = new Rng(seed);
-  return makePlan(ctx, specFor(ctx, tier, n, mode), rng, new History(), n, mode, rng.int(n));
+  return makePlan(ctx, specFor(ctx, tier, n, mode), rng, new History(), n, mode, rng.int(n), null, pos);
+}
+
+/** One plan per part of speech of a word mode, else one plan. */
+export function analysisPlans(ctx: Ctx, tier: TierCfg, n: number, mode: Mode, seed: number): Plan[] {
+  return posChoices(ctx, mode).map((pos) => analysisPlan(ctx, tier, n, mode, seed, pos));
 }
 
 const TRIES = 10;
@@ -54,15 +64,17 @@ export function comboFamilies(ctx: Ctx, tier: TierCfg, n: number, mode: Mode): F
   return tier.families.filter((f) => familyEnabled(ctx.ix, f) && REALISERS[f].supports(mode, ctx.ix) && !(f === "conditional" && n < 6));
 }
 
-/** Whether the family's realiser can build a draft at all for this combination (data only: no verification). */
+/** Whether the family's realiser can build a draft at all for this combination (data only: no verification). A word mode needs one part of speech that works. */
 export function plausible(ctx: Ctx, tier: TierCfg, family: FamilyId, n: number, mode: Mode): boolean {
   if (family === "conditional" && n < 6) return false;
-  for (let i = 0; i < TRIES; i++) {
-    const plan = analysisPlan(ctx, tier, n, mode, seedOf("plausible", family, tier.id, n, mode, i));
-    const draft = REALISERS[family].pick(plan);
-    if (draft) {
-      const facet = ctx.facetById.get(draft.rule.facet);
-      if (!facet || facet.minRank <= tier.rank) return true;
+  for (const pos of posChoices(ctx, mode)) {
+    for (let i = 0; i < TRIES; i++) {
+      const plan = analysisPlan(ctx, tier, n, mode, seedOf("plausible", family, tier.id, n, mode, i), pos);
+      const draft = REALISERS[family].pick(plan);
+      if (draft) {
+        const facet = ctx.facetById.get(draft.rule.facet);
+        if (!facet || facet.minRank <= tier.rank) return true;
+      }
     }
   }
   return false;
@@ -70,7 +82,10 @@ export function plausible(ctx: Ctx, tier: TierCfg, family: FamilyId, n: number, 
 
 /** Why a family cannot work for a combination: code, path, numbers and a concrete fix. */
 export function diagnose(ctx: Ctx, tier: TierCfg, family: FamilyId, n: number, mode: Mode): Diagnosis {
-  const plan = analysisPlan(ctx, tier, n, mode, seedOf("diagnose", family, tier.id, n, mode));
+  const plans = posChoices(ctx, mode).map((pos) => analysisPlan(ctx, tier, n, mode, seedOf("diagnose", family, tier.id, n, mode), pos));
+  // a word mode ranges over the parts of speech: the one with the most words is the one closest to working
+  const plan = plans.reduce((best, p) => (unitPool(p).length > unitPool(best).length ? p : best), plans[0] as Plan);
+  if (!plan) return { code: "REL_WORDS_NONE", path: "pictograms", measured: 0, required: n, fix: "Add word glyphs (pictograms with `word: { pos }`) and switch the word modes on with policy.words." };
   const ix = ctx.ix;
   switch (family) {
     case "identity": {
@@ -133,9 +148,17 @@ export function diagnose(ctx: Ctx, tier: TierCfg, family: FamilyId, n: number, m
 
 const CAP_LIMIT = 1e12;
 
-/** A lower estimate of the distinct puzzles one family can build for a combination, ignoring option order and noise. */
+/**
+ * A lower estimate of the distinct puzzles one family can build for a combination, ignoring option order and noise. A word mode adds up
+ * the parts of speech: a puzzle's words share one, so the puzzles of different parts of speech are different puzzles.
+ */
 export function familyCapacity(ctx: Ctx, tier: TierCfg, family: FamilyId, n: number, mode: Mode): number {
-  const plan = analysisPlan(ctx, tier, n, mode, 1);
+  let sum = 0;
+  for (const plan of analysisPlans(ctx, tier, n, mode, 1)) sum += planCapacity(ctx, plan, family, n);
+  return Math.min(CAP_LIMIT, sum);
+}
+
+function planCapacity(ctx: Ctx, plan: Plan, family: FamilyId, n: number): number {
   const ix = ctx.ix;
   const cap = (x: number): number => Math.min(CAP_LIMIT, x);
   const poolSize = plan.unitKind === "swatch" ? ix.cIds.length : unitPool(plan).length;
@@ -143,7 +166,7 @@ export function familyCapacity(ctx: Ctx, tier: TierCfg, family: FamilyId, n: num
     case "identity":
       return identityCapacity(plan.unitKind === "swatch" ? ix.cIds.length : poolSize);
     case "single_attribute": {
-      const values = (plan.hasC ? ix.cIds.length : 0) + (plan.hasS ? ix.sIds.length : 0) + 3 + 3 + TURNS.length - 1;
+      const values = plan.hasW ? ix.cIds.length : (plan.hasC ? ix.cIds.length : 0) + (plan.hasS ? ix.sIds.length : 0) + 3 + 3 + TURNS.length - 1;
       return cap(values * (values - 1) * binom(poolSize, n));
     }
     case "count": {
@@ -184,7 +207,7 @@ export function noiseFactor(ctx: Ctx, tier: TierCfg, mode: Mode, n: number): num
   sizes.push(TURNS.length);
   sizes.sort((a, b) => b - a);
   let f = 1;
-  for (let i = 0; i < Math.min(tier.noise[0], sizes.length); i++) f *= sizes[i] as number;
+  for (let i = 0; i < Math.min(tierFor(tier, mode).noise[0], sizes.length); i++) f *= sizes[i] as number;
   return f;
 }
 

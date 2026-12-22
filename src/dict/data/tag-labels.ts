@@ -42,6 +42,35 @@ fixture: house fittings
 school: school things
 gadget: gadgets
 body: body parts
+kitchenware: kitchen things
+job: jobs
+family: family members
+building: buildings
+g-colours: colours
+colour: colours
+g-feelings: feelings
+feelgood: good feelings
+feelbad: bad feelings
+g-verbs-do: verbs of doing
+move: verbs of moving
+eat: verbs of eating and drinking
+g-verbs-sense: verbs of speaking and looking
+speak: verbs of speaking
+look: verbs of looking
+g-size: words about size
+big: words meaning big
+tiny: words meaning small
+g-speed: words about speed
+fast: words meaning fast
+slow: words meaning slow
+g-stuff: materials
+material: materials
+g-shapes: shapes
+shape: shapes
+g-units: units of measurement
+timeunit: units of time
+lengthunit: units of length
+weightunit: units of weight
 `,
   de: `
 g-animals: Tiere
@@ -82,5 +111,34 @@ fixture: Hausausstattung
 school: Schulsachen
 gadget: Geräte
 body: Körperteile
+kitchenware: Küchensachen
+job: Berufe
+family: Familienmitglieder
+building: Gebäude
+g-colours: Farben
+colour: Farben
+g-feelings: Gefühle
+feelgood: schöne Gefühle
+feelbad: unangenehme Gefühle
+g-verbs-do: Verben des Tuns
+move: Verben der Bewegung
+eat: Verben des Essens und Trinkens
+g-verbs-sense: Verben des Sprechens und Schauens
+speak: Verben des Sprechens
+look: Verben des Schauens
+g-size: Wörter für die Größe
+big: Wörter für „groß“
+tiny: Wörter für „klein“
+g-speed: Wörter für das Tempo
+fast: Wörter für „schnell“
+slow: Wörter für „langsam“
+g-stuff: Materialien
+material: Materialien
+g-shapes: Formen
+shape: Formen
+g-units: Maßeinheiten
+timeunit: Zeiteinheiten
+lengthunit: Längeneinheiten
+weightunit: Gewichtseinheiten
 `,
 };

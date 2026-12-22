@@ -9,16 +9,16 @@
 import { difficulty, type DifficultyInput } from "../difficulty";
 import { FALSE, TRUE, colourUsable } from "../index-dict";
 import { Rng, seedOf } from "../prng";
-import { canonScene, coloursUsed, detailLegible, elementCount, elementExtent, sceneToJson, type CScene } from "../scene";
+import { canonScene, coloursUsed, detailLegible, elementCount, elementExtent, sceneToJson, wordExtent, type CScene } from "../scene";
 import { keyOf, type Ctx, type Rule } from "../rules";
 import { countRivals, decide, verifyScenes, type Decision, type Verification } from "../verify";
 import { canonicalJson, sha256 } from "../sha256";
 import { fingerprintOf } from "../fingerprint";
 import type { TierCfg } from "../tiers";
 import type { BannedRule, FamilyId, Mode, Puzzle, RuleJson, WeakRivals } from "../types";
-import { ENGINE_VERSION } from "../types";
+import { ENGINE_VERSION, MAX_WORD_UNITS } from "../types";
 import { buildScenes, cloneSpec, FAMILY_COST, legibleAt, planningWindow, rawScenes, usedColours } from "./kit";
-import { priced } from "../tiers";
+import { priced, tierFor } from "../tiers";
 import { sceneProblems } from "../scene";
 import { applyNoise, availableNoise, clearNoise, NOISE_FACETS } from "./noise";
 import { REALISERS } from "./realisers";
@@ -77,8 +77,8 @@ function isBanned(banned: readonly BannedRule[], draft: Draft): boolean {
   return banned.some((b) => (b.family === undefined || b.family === draft.family || b.family === draft.rule.family) && (b.facet === undefined || b.facet === draft.rule.facet) && (b.value === undefined || String(b.value) === draft.rule.value));
 }
 
-function modeFlags(mode: Mode): { hasP: boolean; hasC: boolean; hasS: boolean } {
-  return { hasP: mode.includes("P"), hasC: mode.includes("C"), hasS: mode.includes("S") };
+function modeFlags(mode: Mode): { hasP: boolean; hasC: boolean; hasS: boolean; hasW: boolean } {
+  return { hasP: mode.includes("P"), hasC: mode.includes("C"), hasS: mode.includes("S"), hasW: mode.includes("W") };
 }
 
 function costRange(ctx: Ctx, family: FamilyId): [number, number] {
@@ -86,32 +86,35 @@ function costRange(ctx: Ctx, family: FamilyId): [number, number] {
   return [priced(ctx.ix.dict, family, lo), priced(ctx.ix.dict, family, hi)];
 }
 
-/** Elements per option the tier allows and the units can legibly be drawn at (medium size). */
+/** Elements per option the tier allows and the units can legibly be drawn at (medium size). Words: lines of text, at most MAX_WORD_UNITS. */
 function elementBounds(tier: TierCfg, mode: Mode): [number, number] {
-  const { hasP, hasS } = modeFlags(mode);
+  const { hasP, hasS, hasW } = modeFlags(mode);
   const framed = hasP && hasS;
-  const kind = hasP ? "pictogram" : hasS ? "shape" : "swatch";
-  let maxE = Math.min(tier.elements[1], 9);
+  const kind = hasW ? "word" : hasP ? "pictogram" : hasS ? "shape" : "swatch";
+  let maxE = Math.min(tier.elements[1], hasW ? MAX_WORD_UNITS : 9);
   while (maxE > 1 && !legibleAt(kind, maxE - (framed ? 1 : 0), framed, "medium")) maxE--;
   return [Math.max(tier.elements[0], framed ? 2 : 1), maxE];
 }
 
 /** Whether a family can still reach the tier's difficulty band with this option count and mode. */
 function reachable(ctx: Ctx, spec: GenSpec, family: FamilyId, n: number, mode: Mode): boolean {
-  const [minE, maxE] = elementBounds(spec.tier, mode);
+  const tier = tierFor(spec.tier, mode);
+  const [minE, maxE] = elementBounds(tier, mode);
   if (maxE < minE) return false;
-  return planningWindow(spec.tier, family, costRange(ctx, family), n, minE, maxE).elements.length > 0;
+  return planningWindow(tier, family, costRange(ctx, family), n, minE, maxE).elements.length > 0;
 }
 
-export function makePlan(ctx: Ctx, spec: GenSpec, rng: Rng, history: History, n: number, mode: Mode, odd: number, family: FamilyId | null = null): Plan {
-  const { hasP, hasC, hasS } = modeFlags(mode);
+/** `pos`: the part of speech of a word mode (default: drawn at random, spread by history). */
+export function makePlan(ctx: Ctx, spec: GenSpec, rng: Rng, history: History, n: number, mode: Mode, odd: number, family: FamilyId | null = null, pos?: string): Plan {
+  const { hasP, hasC, hasS, hasW } = modeFlags(mode);
   const ix = ctx.ix;
+  const tier = tierFor(spec.tier, mode);
   const framed = hasP && hasS;
-  const [minE, maxE] = elementBounds(spec.tier, mode);
+  const [minE, maxE] = elementBounds(tier, mode);
   let elements = maxE >= minE ? rng.range(minE, maxE) : minE;
   let dRange: [number, number] = [0, 1];
   if (family && maxE >= minE) {
-    const win = planningWindow(spec.tier, family, costRange(ctx, family), n, minE, maxE);
+    const win = planningWindow(tier, family, costRange(ctx, family), n, minE, maxE);
     if (win.elements.length > 0) {
       // prefer element counts that leave the widest range of distances
       const widths = win.elements.map((e) => win.distance(e)[1] - win.distance(e)[0] + 0.05);
@@ -119,27 +122,31 @@ export function makePlan(ctx: Ctx, spec: GenSpec, rng: Rng, history: History, n:
       dRange = win.distance(elements);
     }
   }
-  return {
+  const plan: Plan = {
     ctx,
     ix,
-    tier: spec.tier,
+    tier,
     mode,
     n,
     odd,
     hasP,
     hasC,
     hasS,
+    hasW,
+    pos: null,
     framed,
     dRange,
     neutral: family !== null && FAMILY_COST[family][0] >= 4,
     colourFree: spec.colourFree,
-    unitKind: hasP ? "pictogram" : hasS ? "shape" : "swatch",
+    unitKind: hasP || hasW ? "pictogram" : hasS ? "shape" : "swatch",
     rng,
     history,
     elements,
     styleSeed: rng.int(1 << 20),
     baseColour: hasC ? rng.pick(ix.cIds) : null,
   };
+  if (hasW) plan.pos = pos ?? (ix.wordPos.length > 0 ? rng.pickWeighted(ix.wordPos, (p) => history.weight("pos", p)) : null);
+  return plan;
 }
 
 // ---- scene checks (step 5) ----------------------------------------------------------------------------------------------------
@@ -159,8 +166,8 @@ function checkScenes(plan: Plan, family: FamilyId, scenes: readonly CScene[], sp
       if (e.kind === "pictogram" && ix.pictos[e.gi].familiarity < plan.tier.min_familiarity) return "scene:familiarity";
       if (e.colour !== null) explicit = true;
       const frame = s.arrangement === "nested" && e === s.els[0];
-      const extent = elementExtent(s.arrangement, frame ? 1 : units, e.size) * (frame ? 1 : s.arrangement === "nested" ? 0.85 : 1);
-      if (!detailLegible(e.kind, extent)) return "scene:illegible_size";
+      const extent = e.word ? wordExtent(units, e.size) : elementExtent(s.arrangement, frame ? 1 : units, e.size) * (frame ? 1 : s.arrangement === "nested" ? 0.85 : 1);
+      if (!detailLegible(e.word ? "word" : e.kind, extent)) return "scene:illegible_size";
     }
     for (const c of coloursUsed(ix, s)) colours.add(c);
   }
@@ -265,7 +272,15 @@ export function generateOne(ctx: Ctx, spec: GenSpec, seed: number, history: Hist
     const family = rng.pickWeighted(fams, (f) => history.weight("family", f));
     const odd = planner ? planner.peek(n) : rng.int(n);
     const plan = makePlan(ctx, spec, rng, history, n, mode, odd, family);
-    const draft = REALISERS[family].pick(plan);
+    let draft = REALISERS[family].pick(plan);
+    if (!draft && plan.hasW) {
+      // another part of speech may have what this family needs
+      for (const pos of rng.shuffled(ix.wordPos.filter((p) => p !== plan.pos))) {
+        plan.pos = pos;
+        draft = REALISERS[family].pick(plan);
+        if (draft) break;
+      }
+    }
     if (!draft) {
       rej.add(`no_rule:${family}`);
       continue;
@@ -286,6 +301,7 @@ export function generateOne(ctx: Ctx, spec: GenSpec, seed: number, history: Hist
     }
     if (result) {
       history.note("family", draft.family);
+      if (plan.hasW && plan.pos !== null) history.note("pos", plan.pos);
       history.note("rule", `${draft.rule.facet}=${draft.rule.value}`);
       for (const s of result.scenes) for (const e of s.els) history.note("item", e.glyph);
       history.decay();

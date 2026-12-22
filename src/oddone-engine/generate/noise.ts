@@ -34,6 +34,8 @@ export function noiseValues(plan: Plan, specs: readonly Spec[], id: NoiseId): st
   const framed = specs.every((s) => s.frame !== null);
   const split = specs.some((s) => s.split !== null);
   if (split) return id === "size" ? ["small", "medium", "large"] : [];
+  // words are set in one size and never turned, mirrored, filled or repeated for the sake of variety: the colour of WC is their only noise
+  if (plan.hasW && id !== "colour") return [];
   switch (id) {
     case "colour": {
       if (!plan.hasC || plan.colourFree) return [];

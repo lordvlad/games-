@@ -69,6 +69,9 @@ export interface Plan {
   hasP: boolean;
   hasC: boolean;
   hasS: boolean;
+  /** Word modes: the content units are words (glyphs of the dictionary with `word`), all of the part of speech `pos`. The tier is `tierFor` the word mode. */
+  hasW: boolean;
+  pos: string | null;
   /** Pictogram content inside a shape frame (modes with both P and S). */
   framed: boolean;
   colourFree: boolean;

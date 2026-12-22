@@ -67,7 +67,8 @@ export function checkReferences(dict: Dictionary, f: Findings, assetExists: (ass
     p.natural_colours.forEach((c, i) => {
       if (!colours[c]) bad("REF_UNKNOWN_ID", `pictograms.${id}.natural_colours[${i}]`, c, "an existing palette colour", `Add the colour ${c} to colours or fix the natural colour of ${id}.`);
     });
-    if (!assetExists(p.asset)) bad("REF_ASSET_UNRESOLVED", `pictograms.${id}.asset`, p.asset, "an asset that resolves", `Provide the asset ${p.asset} or fix the reference.`);
+    // a word is text, not artwork: its "asset" is a placeholder
+    if (!p.word && !assetExists(p.asset)) bad("REF_ASSET_UNRESOLVED", `pictograms.${id}.asset`, p.asset, "an asset that resolves", `Provide the asset ${p.asset} or fix the reference.`);
   }
   for (const [id, s] of Object.entries(shapes)) if (outlinePolygon(s.outline) === null) bad("REF_ASSET_UNRESOLVED", `shapes.${id}.outline`, s.outline, "builtin:<name> or poly:x,y ...", `Use a built-in outline or a valid poly: outline for ${id}.`);
   for (const [id, r] of Object.entries(relations)) {

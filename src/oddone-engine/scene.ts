@@ -6,7 +6,7 @@
  * elements of unordered arrangements are sorted. Two scenes that look the same therefore have the same `key`.
  */
 import type { Arrangement, Element, Fill, Scene, Size, SplitSpec } from "./types";
-import { BUILTIN_ARRANGEMENTS, MAX_ELEMENTS, SWATCH } from "./types";
+import { BUILTIN_ARRANGEMENTS, MAX_ELEMENTS, MAX_WORD_UNITS, SWATCH } from "./types";
 import { hasAxis, rotOrder, type Index } from "./index-dict";
 
 export type GlyphKind = "pictogram" | "shape" | "swatch";
@@ -22,6 +22,8 @@ export interface CElement {
   turn: number;
   mirror: boolean;
   slot: number;
+  /** A word glyph (text), see `PictogramDef.word`. Words are of kind "pictogram": knowledge facets read them like pictures. */
+  word: boolean;
 }
 
 export interface CScene {
@@ -107,6 +109,7 @@ export function canonElement(ix: Index, el: Element, index: number): CElement | 
     turn: reduceTurn(el.turn ?? 0, order),
     mirror: (el.mirror ?? false) && !glyphHasAxis(ix, g.kind, g.gi),
     slot: el.slot ?? index,
+    word: g.kind === "pictogram" && ix.pictos[g.gi].word !== undefined,
   };
 }
 
@@ -182,10 +185,10 @@ export function contentCount(s: CScene): number {
 export const MIN_DETAIL = 0.04;
 
 /** Share of an element's extent taken by its smallest meaningful detail. */
-const DETAIL_SHARE: Record<GlyphKind, number> = { swatch: 1, shape: 0.2, pictogram: 0.15 };
+const DETAIL_SHARE: Record<GlyphKind | "word", number> = { swatch: 1, shape: 0.2, pictogram: 0.15, word: 0.35 };
 
-/** Whether an element drawn with the given extent keeps its smallest detail legible. */
-export function detailLegible(kind: GlyphKind, extent: number): boolean {
+/** Whether an element drawn with the given extent keeps its smallest detail legible (a word's extent is its line height, see `wordExtent`). */
+export function detailLegible(kind: GlyphKind | "word", extent: number): boolean {
   return extent * DETAIL_SHARE[kind] >= MIN_DETAIL - 1e-9;
 }
 
@@ -195,6 +198,41 @@ const SIZE_FACTOR: Record<Size, number> = { small: 0.6, medium: 0.8, large: 1 };
 export function elementExtent(arrangement: string, units: number, size: Size): number {
   const cell = units <= 1 ? 1 : 1 / Math.ceil(Math.sqrt(units));
   return cell * SIZE_FACTOR[size];
+}
+
+/** Share of the option's height one word occupies: words are set as lines of text, one below the other. */
+export function wordExtent(units: number, size: Size): number {
+  return SIZE_FACTOR[size] / Math.max(1, units);
+}
+
+/** Whether a glyph id names a word glyph. */
+export function glyphIsWord(ix: Index, glyph: string): boolean {
+  const p = ix.pIdx.get(glyph);
+  return p !== undefined && ix.pictos[p].word !== undefined;
+}
+
+/**
+ * Problems of a set of options as one puzzle: words all of one part of speech (a locked facet: it is the generator's job to keep it
+ * constant, and a puzzle that varies it would hold an extra argument the verifier does not weigh), and words or pictures, not both.
+ */
+export function puzzleProblems(ix: Index, scenes: readonly Scene[]): string[] {
+  const pos = new Set<string>();
+  let words = 0;
+  let others = 0;
+  for (const s of scenes) {
+    for (const el of s.elements) {
+      const p = ix.pIdx.get(el.glyph);
+      const word = p === undefined ? undefined : ix.pictos[p].word;
+      if (word) {
+        words++;
+        pos.add(word.pos);
+      } else others++;
+    }
+  }
+  const out: string[] = [];
+  if (words > 0 && others > 0) out.push("the options mix words with pictures or shapes");
+  if (pos.size > 1) out.push(`the words of a puzzle must share one part of speech, found ${[...pos].sort().join(", ")}`);
+  return out;
 }
 
 /** Problems that make a raw scene unusable (illegal structure, unknown ids, a pictogram that cannot be recoloured ...). */
@@ -232,6 +270,14 @@ export function sceneProblems(ix: Index, scene: Scene): string[] {
     if (!scene.split) out.push("split needs a split spec");
   }
   for (const [a, b] of scene.pairs ?? []) if (a === b || a < 0 || b < 0 || a >= n || b >= n) out.push(`pair ${a}-${b} is out of range`);
+  if (scene.arrangement === "split" || scene.arrangement === "nested") {
+    if (scene.elements.some((el) => glyphIsWord(ix, el.glyph))) out.push(`words cannot be ${scene.arrangement === "nested" ? "framed" : "split"}`);
+  } else {
+    const words = scene.elements.filter((el) => glyphIsWord(ix, el.glyph)).length;
+    if (words > 0 && words < n) out.push("an option shows words or pictures, not both");
+    if (words > 0 && scene.arrangement !== "single" && scene.arrangement !== "row") out.push("words are set in lines: arrangement single or row");
+    if (words > MAX_WORD_UNITS) out.push(`an option shows at most ${MAX_WORD_UNITS} words, found ${words}`);
+  }
   return out;
 }
 

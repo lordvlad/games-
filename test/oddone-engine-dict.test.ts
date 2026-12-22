@@ -3,7 +3,7 @@ import type { Lang } from "../src/core/i18n";
 import { dict, pictureRelations, picturesOf, POS, tagLabel } from "../src/dict";
 import { colourPairOk, compile, describeOption, isEngineError, verify, type Mode } from "../src/oddone-engine";
 import { measureSymmetry } from "../src/oddone-engine/outline";
-import { buildEngineDictionary, FAMILIARITY, FRAME_SHAPES, kindOf, type DictKind } from "../src/games/oddone/engine-dict";
+import { buildEngineDictionary, contrastOnWhite, FAMILIARITY, FRAME_SHAPES, kindOf, WORD_MIN_CONTRAST, type DictKind } from "../src/games/oddone/engine-dict";
 import { enginesFor, makePuzzle, readinessKey, type Engines } from "../src/games/oddone/engine";
 import { LEVELS, levelFor, usedCombinations, type Slot } from "../src/games/oddone/levels";
 import { COLOURS, SHAPES } from "../src/games/oddone/palette";
@@ -127,8 +127,8 @@ test("the engine dictionary compiles in both languages and keeps the shape of th
 
 test("readiness table: made for exactly this dictionary content, every slot of every level is Ready with at least 95 % probe success and 90 % distinct puzzles", () => {
   for (const lang of LANGS) {
-    for (const kind of ["pictures", "figures"] as DictKind[]) {
-      const c = compile(buildEngineDictionary(lang, kind).dictionary, { skipProbe: true, scope: { tiers: ["T1"], options: [4], modes: [kind === "pictures" ? "P" : "S"] } });
+    for (const kind of ["pictures", "figures", "words"] as DictKind[]) {
+      const c = compile(buildEngineDictionary(lang, kind).dictionary, { skipProbe: true, scope: { tiers: ["T3"], options: [5], modes: [kind === "pictures" ? "P" : kind === "words" ? "W" : "S"] } });
       expect(c.ok).toBe(true);
       expect(DICTIONARY_HASH[lang][kind], `${lang} ${kind}: data changed, run bun scripts/oddone-dict-report.ts --write`).toBe(c.ok ? c.hash : "");
     }
@@ -143,9 +143,72 @@ test("readiness table: made for exactly this dictionary content, every slot of e
       expect(r.distinct, name).toBeGreaterThanOrEqual(180);
       expect(r.families.length, name).toBeGreaterThan(0);
       // no pictogram, and no frame shape, is in more than half of the probe's puzzles (the colour/shape pools of S and CS are small by nature)
-      if (u.mode === "P" || u.mode === "PC") expect(r.reuse, name).toBeLessThan(0.25);
+      if (u.mode === "P" || u.mode === "PC" || u.mode.includes("W")) expect(r.reuse, name).toBeLessThan(0.25);
       else if (u.mode.includes("P")) expect(r.reuse, name).toBeLessThan(0.6);
     }
+  }
+});
+
+// ---- the words dictionary -------------------------------------------------------------------------------------------------------
+
+test("words: every tagged word is a text glyph of its part of speech, tags are its concepts, no word is left out, colours stay readable, labels exist for every group and tag", () => {
+  for (const lang of LANGS) {
+    const d = dict(lang);
+    const { dictionary, conflicts } = buildEngineDictionary(lang, "words");
+    expect(conflicts, lang).toEqual([]);
+    expect(dictionary.policy?.words).toBe(true);
+    const pics = dictionary.pictograms as NonNullable<typeof dictionary.pictograms>;
+    const concepts = dictionary.concepts as NonNullable<typeof dictionary.concepts>;
+    const labels = dictionary.labels[lang] as Record<string, string>;
+    const tagged = [...d.tagsOf.keys()].filter(id => POS[d.pos[id] as number] !== "o");
+    expect(Object.keys(pics).length, lang).toBe(tagged.length);
+    for (const [id, p] of Object.entries(pics)) {
+      expect(p.word?.pos, id).toMatch(/^[nav]$/);
+      expect(p.concepts.length).toBe(1);
+      expect(concepts[p.concepts[0] as string], id).toBeTruthy();
+      expect(Object.values(FAMILIARITY)).toContain(p.familiarity);
+      if (lang === "de") expect(labels[id]?.[0] === labels[id]?.[0]?.toUpperCase(), id).toBe(p.word?.pos === "n");
+      else expect(labels[id], id).toBe(labels[id]?.toLowerCase());
+    }
+    for (const id of Object.keys(concepts)) expect(labels[id], `${lang} ${id}`).toBeTruthy();
+    // every tag and group with words has an explicit on-screen label of its own (the tag's name is no label)
+    for (const id of Object.keys(concepts)) {
+      const tag = d.tagByName.get(id.slice(2));
+      if (tag !== undefined && d.tags[tag]?.abstract && id !== "k.weather") expect(labels[id], id).not.toBe(id.slice(2));
+    }
+    for (const c of Object.values(dictionary.colours ?? {})) expect(contrastOnWhite(c.hex)).toBeGreaterThanOrEqual(WORD_MIN_CONTRAST);
+    expect(Object.keys(dictionary.colours ?? {}).length).toBeGreaterThanOrEqual(6);
+    expect(dictionary.shapes).toBeUndefined();
+  }
+});
+
+test("words: T1 and T2 never ask for words, the youngest band never meets them, every word slot of the ladder is a word mode from T3 on", () => {
+  const slots = LEVELS.flatMap(l => l.slots).filter(s => s.mode.includes("W"));
+  expect(slots.length).toBeGreaterThan(8);
+  for (const s of slots) expect(Number(s.tier.slice(1))).toBeGreaterThanOrEqual(3);
+  for (const l of LEVELS) for (const s of levelFor(l, "tiny").slots) expect(s.mode.includes("W")).toBe(false);
+  expect(Math.min(...LEVELS.filter(l => l.slots.some(s => s.mode.includes("W"))).map(l => l.level))).toBe(4);
+  expect(kindOf("W")).toBe("words");
+  expect(kindOf("WC")).toBe("words");
+});
+
+test("words: puzzles of both languages carry the group names of the dictionary, one part of speech, and read as word puzzles", () => {
+  for (const lang of LANGS) {
+    const d = dict(lang);
+    const sl: Slot = { tier: "T4", n: 6, mode: "W", w: 1 };
+    const engines = enginesFor(lang, [sl]);
+    const pos = new Set<string>();
+    for (let i = 0; i < 30; i++) {
+      const p = makePuzzle(lang, engines, sl, counter(300 + i * 13), []);
+      const labelOf = (g: string) => (engines.of("W").dict.labels[lang] as Record<string, string>)[g] as string;
+      const words = p.options.flatMap(o => o.elements.map(e => e.glyph));
+      expect(new Set(words.map(g => g.slice(g.lastIndexOf(".") + 1))).size).toBe(1);
+      pos.add(words[0]!.slice(words[0]!.lastIndexOf(".") + 1));
+      expect(p.explanation).toContain(labelOf(p.options[p.answer_index]!.elements[0]!.glyph));
+      expect(p.explanation).toMatch(lang === "de" ? /Wörter/ : /words/);
+    }
+    expect(d.size).toBeGreaterThan(0);
+    expect(pos.size, lang).toBeGreaterThan(1);
   }
 });
 

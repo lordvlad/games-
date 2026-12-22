@@ -8,6 +8,7 @@ import { carrierSets, frameBase, makeDraft, redrawGlyphs, specsFor, unitsPerOpti
 type Attr = "colour" | "shape" | "size" | "fill" | "turn";
 
 function candidates(plan: Plan): Attr[] {
+  if (plan.hasW) return plan.hasC && !plan.colourFree ? ["colour"] : [];
   const out: Attr[] = ["size"];
   if (plan.hasC && !plan.colourFree) out.push("colour");
   if (plan.hasS && (plan.framed || plan.unitKind === "shape")) out.push("shape");
@@ -39,11 +40,14 @@ function lockedFor(attr: Attr): Set<NoiseId> {
 
 export const attributeRealiser: Realiser = {
   family: "single_attribute",
-  supports: () => true,
+  // words have one size and are never turned or filled: only the colour of WC is an attribute of a word
+  supports: (mode) => mode !== "W",
   pick(plan: Plan): Draft | null {
     const ix = plan.ix;
     const rng = plan.rng;
-    const attr = rng.pickWeighted(candidates(plan), (a) => plan.history.weight("attr", a));
+    const choices = candidates(plan);
+    if (choices.length === 0) return null;
+    const attr = rng.pickWeighted(choices, (a) => plan.history.weight("attr", a));
     const k = unitsPerOption(plan);
     let pool = unitPool(plan);
     if (attr === "turn") {

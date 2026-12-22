@@ -6,8 +6,8 @@ import type { CScene } from "../scene";
 import type { Dictionary } from "../types";
 
 const TEMPLATES: Record<string, Templates> = {
-  en: { all: "All the others show exactly the same picture; this one is different." },
-  de: { all: "Alle anderen zeigen genau dasselbe Bild; dieses ist anders." },
+  en: { all: "All the others show exactly the same picture; this one is different.", all_w: "All the others show exactly the same word; this one is different." },
+  de: { all: "Alle anderen zeigen genau dasselbe Bild; dieses ist anders.", all_w: "Alle anderen zeigen genau dasselbe Wort; dieses ist anders." },
 };
 
 export function sceneGlyphs(s: CScene): string[] {
@@ -39,8 +39,8 @@ export const identityFamily = defineFamily({
   describe(_facet, value) {
     return { picture: value };
   },
-  explain(_facet, _value, _ctx, _odd, locale) {
-    return fill(TEMPLATES, "all", locale, {});
+  explain(_facet, _value, _ctx, odd, locale) {
+    return fill(TEMPLATES, odd.els.every((e) => e.word) ? "all_w" : "all", locale, {});
   },
   subtlety(_facet, _value, ctx, odd, others) {
     return meanOver(others, odd, (o, x) => figureDistance(ctx.ix, o, x));

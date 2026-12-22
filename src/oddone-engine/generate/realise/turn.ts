@@ -19,7 +19,7 @@ function turnableOrder1(plan: Plan, pool: string[]): string[] {
 
 export const turnRealiser: Realiser = {
   family: "turn_mirror",
-  supports: (mode) => mode !== "C",
+  supports: (mode) => mode !== "C" && !mode.includes("W"),
   pick(plan: Plan): Draft | null {
     const mirror = plan.tier.rank >= 7 && plan.rng.bool(0.5);
     return mirror ? pickMirror(plan) : pickTurn(plan);

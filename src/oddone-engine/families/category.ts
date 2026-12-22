@@ -23,13 +23,26 @@ export const CAT_ROOT = "cat:^";
 export const HAS_PREFIX = "has:";
 
 const TEMPLATES: Record<string, Templates> = {
-  en: { all: "The others are all {value}. This one, {odd}, is {oddConcept}.", many: "The others are all {value}. This one shows {odd}: none of them is." },
-  de: { all: "Die anderen sind alle {value}. Dieses, {odd}, ist {oddConcept}.", many: "Die anderen sind alle {value}. Dieses zeigt {odd}: keines davon ist es." },
+  en: {
+    all: "The others are all {value}. This one, {odd}, is {oddConcept}.",
+    many: "The others are all {value}. This one shows {odd}: none of them is.",
+    // words: the group names are plural nouns ("birds", "bad feelings"), so the odd word is placed with "belongs to the group"
+    all_w: "The other words are all {value}. “{odd}” is not: it belongs to the group {oddConcept}.",
+    all_ws: "The words on the other cards are all {value}. On this one, {odd} belong to the group {oddConcept}.",
+    many_w: "The words on the other cards are all {value}. This one shows {odd}: none of them is.",
+  },
+  de: {
+    all: "Die anderen sind alle {value}. Dieses, {odd}, ist {oddConcept}.",
+    many: "Die anderen sind alle {value}. Dieses zeigt {odd}: keines davon ist es.",
+    all_w: "Die anderen Wörter sind alle {value}. „{odd}“ nicht: Es gehört zur Gruppe {oddConcept}.",
+    all_ws: "Die Wörter auf den anderen Karten sind alle {value}. Auf dieser gehören {odd} zur Gruppe {oddConcept}.",
+    many_w: "Die Wörter auf den anderen Karten sind alle {value}. Auf dieser stehen {odd}: keines davon ist es.",
+  },
 };
 
 const HAS_TEMPLATES: Record<string, Templates> = {
-  en: { all: "Each of the others shows at least one {concept}. This one, {odd}, shows none." },
-  de: { all: "Jedes der anderen zeigt mindestens ein Bild aus der Gruppe {concept}. Dieses, {odd}, zeigt keines." },
+  en: { all: "Each of the others shows at least one {concept}. This one, {odd}, shows none.", all_w: "Each of the other cards shows at least one word of the group {concept}. This one, {odd}, shows none." },
+  de: { all: "Jedes der anderen zeigt mindestens ein Bild aus der Gruppe {concept}. Dieses, {odd}, zeigt keines.", all_w: "Auf jeder der anderen Karten steht mindestens ein Wort der Gruppe {concept}. Auf dieser, {odd}, steht keines." },
 };
 
 const isGuard = (id: string): boolean => id.startsWith(HAS_PREFIX);
@@ -157,7 +170,7 @@ export const categoryFamily = defineFamily({
   },
   explain(facet, value, ctx, odd, locale) {
     const ix = ctx.ix;
-    if (isGuard(facet.id)) return fill(HAS_TEMPLATES, "all", locale, { concept: nameOf(ix.dict, facet.id.slice(HAS_PREFIX.length), locale), odd: sceneName(odd, ix.dict, locale) });
+    if (isGuard(facet.id)) return fill(HAS_TEMPLATES, odd.els.every((e) => e.word) ? "all_w" : "all", locale, { concept: nameOf(ix.dict, facet.id.slice(HAS_PREFIX.length), locale), odd: sceneName(odd, ix.dict, locale) });
     const c = valueConcept(ix, facet.id, value);
     const oc = oddConcept(ix, odd);
     // an odd option outside the rule's parent is named by its top-level concept ("food"); a close one by its own concept
@@ -169,8 +182,10 @@ export const categoryFamily = defineFamily({
     }
     const valueText = c === null ? `not ${nameOf(ix.dict, ix.kIds[catConcept(ix, facet.id)] ?? "thing", locale)}` : nameOf(ix.dict, ix.kIds[c] as string, locale);
     const concepts = new Set(odd.els.filter((e) => e.kind === "pictogram").map((e) => mainConcept(ix, e.gi)));
-    if (concepts.size > 1 || shown < 0) return fill(TEMPLATES, "many", locale, { value: valueText, odd: sceneName(odd, ix.dict, locale) });
-    return fill(TEMPLATES, "all", locale, { value: valueText, odd: sceneName(odd, ix.dict, locale), oddConcept: nameOf(ix.dict, ix.kIds[shown] as string, locale) });
+    const words = odd.els.every((e) => e.word);
+    if (concepts.size > 1 || shown < 0) return fill(TEMPLATES, words ? "many_w" : "many", locale, { value: valueText, odd: sceneName(odd, ix.dict, locale) });
+    const key = words ? (odd.els.length > 1 ? "all_ws" : "all_w") : "all";
+    return fill(TEMPLATES, key, locale, { value: valueText, odd: sceneName(odd, ix.dict, locale), oddConcept: nameOf(ix.dict, ix.kIds[shown] as string, locale) });
   },
   subtlety(facet, value, ctx, odd) {
     const ix = ctx.ix;

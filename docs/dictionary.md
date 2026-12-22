@@ -101,9 +101,23 @@ A word may carry several tags (tomato: fruit and vegetable), tags nest in the tr
 | facts | none derivable | `data/relations.ts`: one relation ("found in the sky / water / on the road / in the garden / on the farm"), about 80 facts in 30 lines, shared by both languages |
 | colours, shapes | the first game's palette hues and shape list (`src/games/oddone/palette.ts`); symmetry of a shape is measured by the engine, not typed | 12 colours (all pairs pass CIEDE2000 >= 20 and >= 10 under colour blindness) and 25 shapes |
 
-The unambiguity rule of the word-only game (an item that a tag singles out is a second answer) lives on in the engine, which applies it to every facet, concept and relation and also to unknown facts. The `AMBIGUOUS` list, `oddQuestion` and `singledOut` are gone.
+The unambiguity rule of the word-only game (an item that a tag singles out is a second answer) lives on in the engine, which applies it to every facet, concept and relation and also to unknown facts, for pictures and for words alike. The `AMBIGUOUS` list, `oddQuestion` and `singledOut` are gone.
 
 `bun scripts/oddone-dict-report.ts` runs the engine's full validation with the probe (200 trial puzzles per combination) and prints the Ready / Limited / Blocked matrix; `--write` stores what the levels use in `src/games/oddone/readiness.ts`, which the game reads at runtime (it compiles without the probe and requests exactly the rule families that survived it). A test fails when a data change makes that table stale.
+
+### The words themselves (modes W and WC)
+
+Odd one out also plays the words themselves, as text cards: `buildEngineDictionary(lang, "words")` (a third dictionary next to `pictures` and `figures`; modes W, WC) makes **every word that carries a tag** (366 English, 364 German; particles `o` excluded) a *word glyph*, the engine's pictogram with `word: { pos }`:
+
+| Engine dictionary (words) | From the word dictionary |
+|---|---|
+| glyph `w.<text>.<pos>` | the word; its label is `shown` (German nouns capitalised, everything else lower case); `pos` n / a / v is the part of speech that all words of one puzzle share |
+| concepts | the tags of the word (most specific kept); the groups of the tree (concrete and abstract alike) hang under one root `k.word`, siblings are disjoint; a word in two tags that do not nest cannot be in two disjoint concepts and is left out and reported (`conflicts`, empty today). The tags are the old `far` (another group) and `close` (a sibling tag) questions; their on-screen names, including the abstract groups (feelings, verbs of moving, words meaning big, units of time ...), are `data/tag-labels.ts` |
+| familiarity | the tier: 0.97 / 0.92 / 0.78 / 0.6. Per game tier a *window*: T3 tiers 1-2, T4 to T6 tiers 2-3, T7 tiers 2-4 (T8 tiers 3-4, too few words per concept, not used); T1 and T2 never use words |
+| colours | the palette colours with contrast 3:1 on the white tile |
+| facts | none: the facts about pictures cover 96 of 366 words, and an unknown fact makes every other rule hold a possible rival (the engine supports facts for words; the relation family is switched off in this dictionary) |
+
+Words with several tags are legal in the engine and the verifier finds second answers through any of them. Counts per concept and part of speech (the size of a concept inside the tier's window) are measured by the validation (`DIV_CONCEPT_SIZE`, `DIV_CONCEPT_SPREAD` give them per part of speech); small tags (6 to 12 words) are the reason T8 words are Limited and why levels with words use five to eight options at most.
 
 ## Prototype results
 

@@ -52,7 +52,7 @@ export const numberFamily = defineFamily({
     return { property, value };
   },
   explain(facet, value, ctx, odd, locale) {
-    const what = word(locale, facet.id === "num:count:parity" ? "elements" : "sides");
+    const what = word(locale, facet.id === "num:count:parity" ? (odd.els.every((e) => e.word) ? "words_of" : "elements") : "sides");
     const oddKey = facet.key(odd, ctx.ix) ?? "?";
     const show = (v: string): string => (v === "even" || v === "odd" ? word(locale, `${v}_number`) : v);
     return fill(TEMPLATES, facet.id === "num:sides" ? "total" : "parity", locale, { value: show(value), odd: show(oddKey), what });

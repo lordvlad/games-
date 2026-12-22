@@ -99,6 +99,24 @@ function Figure({ it, uid }: { it: DrawItem; uid: number }) {
 
 function Item({ it, uid }: { it: DrawItem; uid: number }) {
   const transform = `translate(${it.cx} ${it.cy})${it.turn ? ` rotate(${it.turn})` : ""}${it.mirror ? " scale(-1 1)" : ""}`;
+  if (it.text !== null) {
+    // a word is text: one size for all short words, a palette colour (or the neutral ink); a very light colour gets a thin darker rim
+    const rim = it.colour !== null && isLight(it.colour);
+    return (
+      <g transform={`translate(${it.cx} ${it.cy})`}>
+        <text
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-size={it.fontSize}
+          font-weight="700"
+          fill={it.colour ?? ink}
+          {...(rim ? { stroke: darken(it.colour as string), "stroke-width": it.fontSize * 0.04, "paint-order": "stroke", "stroke-linejoin": "round" } : {})}
+        >
+          {it.text}
+        </text>
+      </g>
+    );
+  }
   if (it.kind === "pictogram") {
     const filter = it.tint === "duotone" ? `url(#t${uid}-${idPart(it.colour ?? ink)}${it.halo ? "h" : ""})` : undefined;
     return (

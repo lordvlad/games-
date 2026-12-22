@@ -11,7 +11,7 @@
  *   the neutral ink; a pictogram with a colour is tinted with it (see `paintOf`).
  */
 import type { Dictionary, Fill, Scene, Size } from "../../oddone-engine";
-import { buildIndex, type Index } from "../../oddone-engine/index-dict";
+import { buildIndex, labelOf, type Index } from "../../oddone-engine/index-dict";
 import { outlinePolygon, splitRegions, type Pt } from "../../oddone-engine/outline";
 import { canonScene, elementExtent, type CElement, type CScene, type GlyphKind } from "../../oddone-engine/scene";
 
@@ -72,6 +72,9 @@ export interface DrawItem {
   tint: "duotone" | "none";
   /** Pictograms only: the emoji text. */
   emoji: string | null;
+  /** Words only: the word to set (as the dictionary spells it in the locale) and its font size in frame units; text is centred on (cx, cy). */
+  text: string | null;
+  fontSize: number;
   /** Shapes and swatches only. */
   geometry: Geometry | null;
   /** Split scenes only. */
@@ -232,6 +235,7 @@ function indexOf(dict: Dictionary): Index {
 interface Ctx {
   ix: Index;
   dict: Dictionary;
+  locale: string;
   splitSpec: CScene["split"];
 }
 
@@ -253,7 +257,7 @@ export function darken(hex: string): string {
  * canonical form already turns that into "no colour").
  */
 function paintOf(ctx: Ctx, el: CElement): { colour: string | null; tint: "duotone" | "none" } {
-  if (el.kind !== "pictogram") return { colour: hexOf(ctx, el.colour), tint: "none" };
+  if (el.kind !== "pictogram" || el.word) return { colour: hexOf(ctx, el.colour), tint: "none" };
   const def = ctx.ix.pictos[el.gi];
   if (!def.recolourable) return { colour: null, tint: "none" };
   if (el.colour !== null) return { colour: hexOf(ctx, el.colour), tint: "duotone" };
@@ -263,7 +267,7 @@ function paintOf(ctx: Ctx, el: CElement): { colour: string | null; tint: "duoton
 function makeItem(ctx: Ctx, el: CElement, index: number, role: "content" | "frame", cx: number, cy: number, extent: number, halo: boolean): DrawItem {
   const paint = paintOf(ctx, el);
   const built = buildGeometry(ctx.ix, el, extent, role === "content" && ctx.splitSpec ? ctx.splitSpec : null);
-  const emoji = el.kind === "pictogram" ? ctx.ix.pictos[el.gi].asset : null;
+  const emoji = el.kind === "pictogram" && !el.word ? ctx.ix.pictos[el.gi].asset : null;
   return {
     index,
     role,
@@ -280,6 +284,8 @@ function makeItem(ctx: Ctx, el: CElement, index: number, role: "content" | "fram
     colour: paint.colour,
     tint: paint.tint,
     emoji,
+    text: null,
+    fontSize: 0,
     geometry: built.geometry,
     split: built.split,
     stroke: round3(extent * (role === "frame" ? 0.05 : 0.07)),
@@ -488,12 +494,48 @@ function discInside(poly: XY[], x: number, y: number, r: number): boolean {
   return inside;
 }
 
+// ---- words --------------------------------------------------------------------------------------------------------------
+
+/** Average width of one character as a share of the font size (a sans-serif word with a capital); the fit is deliberately roomy. */
+export const CHAR_W = 0.6;
+/** Share of the arrangement width a word may take. */
+const WORD_FIT = 0.94;
+/** Largest font size (frame units) a single word is set in; words of seven characters and more shrink to fit the width instead. */
+export const WORD_FONT_MAX = 26;
+
+/**
+ * Font size of a word on a line of height `line` (frame units): the same size for every short word (so the length of a word never looks
+ * like a difference between options), smaller only when the word would not fit the width, or the line.
+ */
+export function wordFont(text: string, line: number, size: Size): number {
+  const scale = sizeFactor(size) / sizeFactor("medium");
+  const cap = Math.min(WORD_FONT_MAX, line * 0.5) * scale;
+  const fit = (INNER * WORD_FIT * scale) / (Math.max(text.length, 1) * CHAR_W);
+  return round3(Math.min(cap, fit));
+}
+
+/** Words are lines of text, one below the other, centred: the same frame and padding as every other option. Text, not artwork: `text` is the word. */
+function layoutWords(ctx: Ctx, canon: CScene): SceneLayout {
+  const k = canon.els.length;
+  const line = INNER / k;
+  const items = canon.els.map((el, i) => {
+    const text = labelOf(ctx.dict, el.glyph, ctx.locale);
+    const fontSize = wordFont(text, line, el.size);
+    const width = text.length * CHAR_W * fontSize;
+    const it = makeItem(ctx, el, i, "content", FRAME / 2, PAD + (i + 0.5) * line, line, false);
+    return { ...it, text, fontSize, emoji: null, reach: round3(Math.hypot(width / 2, fontSize / 2)) };
+  });
+  return { arrangement: canon.arrangement, lines: [], items, lineWidth: 2.4 };
+}
+
 // ---- layout -------------------------------------------------------------------------------------------------------------
 
-export function layoutScene(scene: Scene, dict: Dictionary, ix: Index = indexOf(dict)): SceneLayout {
+/** `locale` names the language of the words (default: the dictionary's own). */
+export function layoutScene(scene: Scene, dict: Dictionary, ix: Index = indexOf(dict), locale: string = dict.meta.default_locale): SceneLayout {
   const canon = canonScene(ix, scene);
   if (!canon || canon.els.length === 0) return { arrangement: scene.arrangement, lines: [], items: [], lineWidth: 0 };
-  const ctx: Ctx = { ix, dict, splitSpec: canon.split };
+  const ctx: Ctx = { ix, dict, locale, splitSpec: canon.split };
+  if (canon.els.every((e) => e.word)) return layoutWords(ctx, canon);
   const { arrangement, els } = canon;
   const lineWidth = 2.4;
 

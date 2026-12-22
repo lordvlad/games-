@@ -66,6 +66,12 @@ export interface Index {
   templates: Map<string, number>;
   /** Pictogram indices with familiarity >= x are looked up through this sorted-by-familiarity list. */
   byFamiliarity: number[];
+  /** `policy.words` is on: the word modes exist. */
+  wordsOn: boolean;
+  /** Rank of the first tier that may use words. */
+  wordsFromRank: number;
+  /** Parts of speech of the dictionary's word glyphs, sorted (empty when words are off). */
+  wordPos: string[];
 }
 
 export function pairKey(a: string, b: string): string {
@@ -259,6 +265,9 @@ export function buildIndex(dict: Dictionary): Index {
   for (const [a, b] of dict.policy?.excluded_pairs ?? []) excluded.add(pairKey(a, b));
 
   const tiers = effectiveTiers(dict);
+  const wordsOn = Boolean(dict.policy?.words);
+  const fromTier = typeof dict.policy?.words === "object" ? (dict.policy.words.from_tier ?? "T3") : "T3";
+  const wordsFromRank = tiers.find((t) => t.id === fromTier)?.rank ?? 3;
   return {
     dict,
     pIds,
@@ -289,6 +298,9 @@ export function buildIndex(dict: Dictionary): Index {
     thr,
     templates: new Map(Object.entries(dict.templates ?? {}).map(([id, t]) => [id, t.slots.length])),
     byFamiliarity: pIds.map((_, i) => i).sort((a, b) => (pictos[b]?.[1].familiarity ?? 0) - (pictos[a]?.[1].familiarity ?? 0)),
+    wordsOn,
+    wordsFromRank,
+    wordPos: wordsOn ? [...new Set(pictos.flatMap(([, p]) => (p.word ? [p.word.pos] : [])))].sort() : [],
   };
 }
 

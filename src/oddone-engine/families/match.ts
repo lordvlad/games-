@@ -38,7 +38,7 @@ function yes(b: boolean): string {
 }
 
 function naturalKey(ix: Index, s: CScene): string {
-  const pics = s.els.filter((e) => e.kind === "pictogram");
+  const pics = s.els.filter((e) => e.kind === "pictogram" && !e.word);
   if (pics.length === 0) return "na";
   return yes(pics.every((e) => e.colour === null || ix.pictos[e.gi].natural_colours.includes(e.colour)));
 }

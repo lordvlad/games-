@@ -2,8 +2,8 @@
 import { colourUsable, rotOrder, type Index } from "../index-dict";
 import { difficulty } from "../difficulty";
 import type { Rng } from "../prng";
-import { canonScene, detailLegible, elementExtent, glyphKind, type CScene, type GlyphKind } from "../scene";
-import type { TierCfg } from "../tiers";
+import { canonScene, detailLegible, elementExtent, glyphKind, wordExtent, type CScene, type GlyphKind } from "../scene";
+import { wordWindow, type TierCfg } from "../tiers";
 import type { Element, FamilyId, Fill, Scene, Size } from "../types";
 import type { Plan, Spec } from "./types";
 
@@ -36,13 +36,21 @@ function cached(ix: Index, key: string, build: () => number[]): number[] {
   return v;
 }
 
-/** Pictograms usable at the plan's tier (familiarity) with the given properties. Indices into the dictionary's pictograms. */
+/**
+ * Pictograms usable at the plan's tier (familiarity) with the given properties. Indices into the dictionary's pictograms. Word modes
+ * draw only on word glyphs of the plan's part of speech inside the tier's word window; the picture modes never draw on words.
+ */
 export function pictoPool(plan: Plan, o: PoolOpts = {}): number[] {
-  const key = `p|${plan.tier.id}|${o.recolourable ? "r" : ""}${o.repeatable ? "t" : ""}${o.chiral ? "c" : ""}${o.symmetric ? "s" : ""}${o.turnable ? "u" : ""}`;
+  const words = plan.hasW;
+  const window = wordWindow(plan.tier);
+  const key = `${words ? `w${plan.pos}|${window.join("-")}` : "p"}|${plan.tier.id}|${o.recolourable ? "r" : ""}${o.repeatable ? "t" : ""}${o.chiral ? "c" : ""}${o.symmetric ? "s" : ""}${o.turnable ? "u" : ""}`;
   return cached(plan.ix, key, () => {
     const out: number[] = [];
     plan.ix.pictos.forEach((p, i) => {
+      if ((p.word !== undefined) !== words) return;
+      if (p.word && p.word.pos !== plan.pos) return;
       if (p.familiarity < plan.tier.min_familiarity) return;
+      if (p.word && p.familiarity > window[1] + 1e-9) return;
       if (o.recolourable && !p.recolourable) return;
       if (o.repeatable && p.repeatable === false) return;
       const axis = p.mirror_axes === "inf" || p.mirror_axes > 0;
@@ -208,6 +216,7 @@ export function newSpec(plan: Plan, glyphs: string[]): Spec {
 /** The arrangement for `k` units, constant over the puzzle through `styleSeed`. */
 export function arrangementFor(plan: Plan, k: number, ks: readonly number[]): string {
   if (k <= 1) return "single";
+  if (plan.hasW) return "row"; // words are set as lines of text
   const styles = ["row", "scatter", "grid"];
   if (ks.every((x) => x >= 3 || x <= 1)) styles.push("ring");
   if (k <= 9 && ks.every((x) => x === k || x <= 1)) for (const [id, slots] of plan.ix.templates) if (slots === k) styles.push(id);
@@ -394,11 +403,12 @@ export function fitsBand(plan: Plan, cost: number, distance: number, elements: n
 // ---- legibility ---------------------------------------------------------------------------------------------------------------
 
 /** Whether units of a kind stay legible at a size in an option with `units` units (inside a frame or not). */
-export function legibleAt(kind: GlyphKind, units: number, framed: boolean, size: Size): boolean {
+export function legibleAt(kind: GlyphKind | "word", units: number, framed: boolean, size: Size): boolean {
+  if (kind === "word") return detailLegible(kind, wordExtent(units, size));
   return detailLegible(kind, elementExtent("row", units, size) * (framed ? 0.85 : 1));
 }
 
 /** Sizes at which `units` units of the kind stay legible. */
-export function legibleSizes(kind: GlyphKind, units: number, framed: boolean): Size[] {
+export function legibleSizes(kind: GlyphKind | "word", units: number, framed: boolean): Size[] {
   return SIZE_VALUES.filter((s) => legibleAt(kind, units, framed, s));
 }

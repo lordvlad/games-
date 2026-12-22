@@ -64,6 +64,21 @@ export function effectiveTiers(dict: Dictionary): TierCfg[] {
   return out;
 }
 
+/** The familiarity window of words at a tier: inclusive [low, high]. */
+export function wordWindow(tier: TierDef): [number, number] {
+  return tier.word_familiarity ?? [tier.min_familiarity, 1];
+}
+
+/**
+ * The tier as a mode sees it. Picture, colour and shape modes see the tier as configured. A word mode sees the word window as the
+ * minimum familiarity, the word band as the band, and a noise minimum of 0: words have no size, turn or fill to vary, so the only noise
+ * a word puzzle can have is the colour of WC, which the tier's minimum (up to 2 at T5) could not always ask for.
+ */
+export function tierFor(tier: TierCfg, mode: string): TierCfg {
+  if (!mode.includes("W")) return tier;
+  return { ...tier, min_familiarity: wordWindow(tier)[0], band: tier.word_band ?? tier.band, noise: [0, tier.noise[1]] };
+}
+
 export function effectiveThresholds(dict: Dictionary): Thresholds {
   return { ...DEFAULT_THRESHOLDS, ...(dict.policy?.thresholds ?? {}) };
 }
