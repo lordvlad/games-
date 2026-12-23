@@ -36,6 +36,10 @@ interface View {
   /** Packed (first, second) of every chain of three, and (second, third). */
   prefix: Set<number>;
   suffix: Set<number>;
+  /** Spelling -> the spellings it makes a word with, in either order (pairs only). */
+  partners: Map<string, Set<string>>;
+  /** Spelling -> the two-piece compounds it is a piece of. */
+  withWord: Map<string, Compound[]>;
 }
 const views = new Map<Lang, View>();
 function view(lang: Lang): View {
@@ -50,7 +54,16 @@ function view(lang: Lang): View {
       prefix.add(c.parts[0] * d.size + c.parts[1]);
       suffix.add(c.parts[1] * d.size + c.parts[2]);
     }
-    v = { d, list, prefix, suffix };
+    const partners = new Map<string, Set<string>>();
+    const withWord = new Map<string, Compound[]>();
+    const meet = (a: string, b: string) => (partners.get(a) ?? partners.set(a, new Set()).get(a)!).add(b);
+    for (const c of list) {
+      if (c.parts.length !== 2) continue;
+      meet(c.parts[0], c.parts[1]);
+      meet(c.parts[1], c.parts[0]);
+      for (const w of c.parts) (withWord.get(w) ?? withWord.set(w, []).get(w)!).push(c);
+    }
+    v = { d, list, prefix, suffix, partners, withWord };
     views.set(lang, v);
   }
   return v;
@@ -81,6 +94,22 @@ export function joinWords(lang: Lang, left: string, right: string): Hit | null {
       }
   return null;
 }
+
+/** From this many partners on, a word is a hub: Haus, Vor, Aus, Hoch... fit so many others that a sheet with one of them looks ambiguous. */
+export const HUB_PARTNERS = 6;
+
+const NONE: ReadonlySet<string> = new Set();
+/** The words that make a word with this one, in either order (two-piece compounds of the dataset). */
+export const partnersOf = (lang: Lang, w: string): ReadonlySet<string> => view(lang).partners.get(w) ?? NONE;
+
+/** The two-piece compounds this word is a piece of. */
+export const pairsWith = (lang: Lang, w: string): readonly Compound[] => view(lang).withWord.get(w) ?? [];
+
+/** How many different words make a word with this one, in either order (two-piece compounds of the dataset). */
+export const partnerCount = (lang: Lang, w: string) => partnersOf(lang, w).size;
+
+/** A word that fits many others (see `HUB_PARTNERS`). Sheets never offer a second way to use one. */
+export const isHub = (lang: Lang, w: string) => partnerCount(lang, w) >= HUB_PARTNERS;
 
 /** The compound of exactly these three pieces in this order, if it exists. */
 export function joinThree(lang: Lang, a: string, b: string, c: string): Compound | null {

@@ -2,7 +2,7 @@ import { starsFor, type Stars } from "../../core/adaptive";
 import type { Lang } from "../../core/i18n";
 import type { Band } from "../../core/types";
 import { shuffle } from "../symbols";
-import { endsChain, joinThree, joinWords, pairsOf, startsChain, triplesOf, type Compound } from "./compounds";
+import { endsChain, isHub, joinThree, joinWords, pairsOf, pairsWith, partnersOf, startsChain, triplesOf, type Compound } from "./compounds";
 
 export const GAME_ID = "wordsplit";
 
@@ -14,7 +14,10 @@ export interface SheetLevel {
   n: number;
   /** Extra words in the last column that fit nothing. */
   extra: number;
-  /** At least this many look-alike links: a left word that also makes a word with another right word. Level 1-5 have none at all. */
+  /**
+   * At least this many look-alike links: a left word that also makes a word with another right word. Levels 1-5 have none at all. Hubs
+   * (words with many partners, see `isHub`) never take part in one, and the intended pairing stays the only complete one.
+   */
   cross: number;
   /** Chance that a compound sits the other way round (second piece on the left); the lookup accepts either order. */
   swap: number;
@@ -62,10 +65,16 @@ export function tiersFor(cfg: SheetLevel, band: Band): number[] {
 /** The compounds a level may use: its kind, the band's tiers and the card length (dropped when that leaves too few for a varied sheet). */
 export function poolFor(cfg: SheetLevel, band: Band, lang: Lang, strictLength = false): Compound[] {
   const tiers = tiersFor(cfg, band);
+  const key = `${lang}|${cfg.kind}|${tiers}|${cfg.maxPiece}|${cfg.n}|${strictLength}`;
+  const known = pools.get(key);
+  if (known) return known;
   const all = (cfg.kind === "pairs" ? pairsOf(lang) : triplesOf(lang)).filter(c => tiers.includes(c.tier));
   const short = all.filter(c => c.parts.every(w => w.length <= cfg.maxPiece));
-  return strictLength || short.length >= cfg.n * 4 ? short : all;
+  const pool = strictLength || short.length >= cfg.n * 4 ? short : all;
+  pools.set(key, pool);
+  return pool;
 }
+const pools = new Map<string, Compound[]>();
 
 /** A card: column and row. */
 export interface Ref {
@@ -91,45 +100,110 @@ export interface Sheet {
   cross: number;
 }
 
-const related = (lang: Lang, a: Compound, b: Compound) => a.parts.some(p => b.parts.some(q => joinWords(lang, p, q) !== null));
+/** A compound on a pair sheet and the side each of its pieces sits on. */
+interface Pick {
+  c: Compound;
+  left: string;
+  right: string;
+}
+
+/** The links between two picks that are not their own: left of one with right of the other, when they make a word (either order). */
+const lookAlikes = (lang: Lang, a: Pick, b: Pick) =>
+  ([[a.left, b.right], [b.left, a.right]] as const).filter(([x, y]) => joinWords(lang, x, y) !== null);
+
+/**
+ * May two picks share a sheet? Without look-alike levels there is no link between them at all. On look-alike levels there may be,
+ * but never one that uses a hub: Haus, Vor, Aus, Hoch fit so many words that a second way with them always looks right.
+ */
+const compatible = (cfg: SheetLevel, lang: Lang, a: Pick, b: Pick) => lookAlikes(lang, a, b).every(([x, y]) => cfg.cross > 0 && !isHub(lang, x) && !isHub(lang, y));
+
+/** In how many ways can every left word get a right word of its own? Counts up to two, which is all the generator needs to know. */
+function perfectMatchings(n: number, size: number, fits: (i: number, j: number) => boolean): number {
+  const taken: boolean[] = new Array(size).fill(false);
+  let found = 0;
+  const place = (i: number) => {
+    if (i === n) {
+      found++;
+      return;
+    }
+    for (let j = 0; j < size && found < 2; j++) {
+      if (taken[j] || !fits(i, j)) continue;
+      taken[j] = true;
+      place(i + 1);
+      taken[j] = false;
+    }
+  };
+  place(0);
+  return found;
+}
 
 function buildPairs(cfg: SheetLevel, band: Band, lang: Lang, rng: () => number, strict: boolean): Sheet | null {
   const pool = poolFor(cfg, band, lang);
   const linking = lang === "de" ? pool.filter(c => c.infix.some(Boolean)) : [];
   const used = new Set<string>();
-  const picks: Compound[] = [];
-  const free = (c: Compound) => c.parts.every(w => !used.has(w));
-  const take = (c: Compound) => {
-    c.parts.forEach(w => used.add(w));
-    picks.push(c);
+  const picks: Pick[] = [];
+  /** A compound on its sides. */
+  const place = (c: Compound, turn: boolean): Pick => ({ c, left: c.parts[turn ? 1 : 0], right: c.parts[turn ? 0 : 1] });
+  /** The ways a compound may sit, the likelier one (by the level's chance of turned compounds) first. */
+  const sides = (c: Compound) => (cfg.swap === 0 ? [place(c, false)] : rng() < cfg.swap ? [place(c, true), place(c, false)] : [place(c, false), place(c, true)]);
+  const fits = (p: Pick) => p.c.parts.every(w => !used.has(w)) && picks.every(q => compatible(cfg, lang, q, p));
+  /** Look-alike links the pick would add to the sheet. */
+  const adds = (p: Pick) => picks.reduce((n, q) => n + lookAlikes(lang, q, p).length, 0);
+  const quiet = (p: Pick) => cfg.cross === 0 || adds(p) === 0;
+  let crossSoFar = 0;
+  const take = (p: Pick) => {
+    crossSoFar += adds(p);
+    p.c.parts.forEach(w => used.add(w));
+    picks.push(p);
   };
 
-  for (const c of shuffle(linking, rng)) {
-    if (picks.length >= cfg.fugen) break;
-    if (free(c) && (cfg.cross > 0 || !picks.some(p => related(lang, p, c)))) take(c);
-  }
+  const wantLinking = lang === "de" ? cfg.fugen : 0;
+  const linkingPicks = () => picks.filter(p => p.c.infix.some(Boolean)).length;
   if (cfg.cross > 0) {
-    const want = Math.min(cfg.n, cfg.cross + 1);
-    if (!picks.length) take(pool[Math.floor(rng() * pool.length)]);
-    while (picks.length < want) {
-      const next = shuffle(pool, rng).find(c => free(c) && picks.some(p => related(lang, p, c)));
-      if (!next) break;
-      take(next);
+    // the look-alikes first: a chain of picks, each with a link to an earlier one (made of words that are no hubs), preferably
+    // made of the compounds with a linking element
+    const inPool = new Set(pool);
+    const bridges = (p: Pick) => [p.left, p.right].filter(x => !isHub(lang, x)).flatMap(x => [...partnersOf(lang, x)].filter(y => !isHub(lang, y)).flatMap(y => pairsWith(lang, y).filter(c => inPool.has(c))));
+    const near = (p: Pick) => fits(p) && adds(p) > 0 && crossSoFar + adds(p) <= cfg.cross + 4;
+    const grow = () => {
+      const options = shuffle(picks.flatMap(bridges), rng);
+      const find = (ok: (c: Compound) => boolean) => {
+        for (const c of options) if (ok(c)) for (const p of sides(c)) if (near(p)) return p;
+      };
+      return (linkingPicks() < wantLinking ? find(c => c.infix.some(Boolean)) : undefined) ?? find(() => true);
+    };
+    // (those with a linking element first; the sheet gets its linking elements from the other picks if none of them can lead a chain)
+    for (const start of [...shuffle(linking, rng), ...shuffle(pool, rng)].slice(0, 400)) {
+      take(sides(start)[0]);
+      for (let next = grow(); next && crossSoFar < cfg.cross && picks.length < cfg.n; next = grow()) take(next);
+      if (crossSoFar >= cfg.cross) break;
+      picks.length = 0;
+      used.clear();
+      crossSoFar = 0;
     }
   }
-  for (const c of shuffle(pool, rng)) {
-    if (picks.length >= cfg.n) break;
-    if (free(c) && (cfg.cross > 0 || !picks.some(p => related(lang, p, c)))) take(c);
-  }
+  // the rest brings no further look-alikes: the sheet has the ones it was built for
+  const rest = (from: Compound[], done: () => boolean) => {
+    for (const c of shuffle(from, rng)) {
+      if (done()) break;
+      const p = sides(c).find(x => fits(x) && quiet(x));
+      if (p) take(p);
+    }
+  };
+  rest(linking, () => picks.length >= cfg.n || linkingPicks() >= wantLinking);
+  rest(pool, () => picks.length >= cfg.n);
   if (picks.length < cfg.n) return null;
 
-  const flip = picks.map(() => rng() < cfg.swap);
-  const left = picks.map((c, i) => c.parts[flip[i] ? 1 : 0]);
-  const right = picks.map((c, i) => c.parts[flip[i] ? 0 : 1]);
+  const left = picks.map(p => p.left);
+  const right = picks.map(p => p.right);
 
+  // every valid link of the sheet: the intended ones on the diagonal, the look-alikes next to them (never with a hub, see `compatible`)
+  const valid = left.map(x => right.map(y => joinWords(lang, x, y) !== null));
   let cross = 0;
-  for (let i = 0; i < left.length; i++) for (let j = 0; j < right.length; j++) if (i !== j && joinWords(lang, left[i], right[j])) cross++;
+  for (let i = 0; i < left.length; i++) for (let j = 0; j < right.length; j++) if (i !== j && valid[i][j]) cross++;
   if (cfg.cross === 0 ? cross > 0 : strict && (cross < cfg.cross || cross > cfg.cross + 4)) return null;
+  // the intended pairing is the only complete one
+  if (cross > 0 && perfectMatchings(left.length, right.length, (i, j) => valid[i][j]) !== 1) return null;
 
   // extra words: no word of the left column makes a word with them
   const extras: string[] = [];
@@ -146,8 +220,12 @@ function buildPairs(cfg: SheetLevel, band: Band, lang: Lang, rng: () => number, 
 
   const cols = [shuffle(left, rng), shuffle([...right, ...extras], rng)];
   const solution = picks.map((_, k) => [cols[0].indexOf(left[k]), cols[1].indexOf(right[k])]);
-  return { lang, kind: "pairs", cols, solution, compounds: picks, cross };
+  return { lang, kind: "pairs", cols, solution, compounds: picks.map(p => p.c), cross };
 }
+
+/** Do two chains have words in neighbouring columns that make a word of two pieces? A player could try that link. */
+const chainsMeet = (lang: Lang, a: Compound, b: Compound) =>
+  a.parts.some((x, k) => b.parts.some((y, m) => Math.abs(k - m) === 1 && joinWords(lang, x, y) !== null));
 
 function buildChains(cfg: SheetLevel, band: Band, lang: Lang, rng: () => number): Sheet | null {
   const pool = poolFor(cfg, band, lang);
@@ -157,8 +235,9 @@ function buildChains(cfg: SheetLevel, band: Band, lang: Lang, rng: () => number)
     if (picks.length >= cfg.n) break;
     if (c.parts.some(w => used.has(w))) continue;
     const [a, b, d] = c.parts;
-    // no look-alike links between chains: every link of the sheet belongs to exactly one chain
-    const clash = picks.some(p => startsChain(lang, a, p.parts[1]) || startsChain(lang, p.parts[0], b) || endsChain(lang, b, p.parts[2]) || endsChain(lang, p.parts[1], d));
+    // no look-alike links between chains: every link of the sheet belongs to exactly one chain, and no two words of
+    // neighbouring columns make a word of two pieces either (a hub like Haus would tempt a second way)
+    const clash = picks.some(p => startsChain(lang, a, p.parts[1]) || startsChain(lang, p.parts[0], b) || endsChain(lang, b, p.parts[2]) || endsChain(lang, p.parts[1], d) || chainsMeet(lang, c, p));
     if (clash) continue;
     c.parts.forEach(w => used.add(w));
     picks.push(c);
@@ -170,7 +249,7 @@ function buildChains(cfg: SheetLevel, band: Band, lang: Lang, rng: () => number)
     for (const w of shuffle(c.parts, rng)) {
       if (extras.length >= cfg.extra) break;
       if (used.has(w) || extras.includes(w)) continue;
-      if (picks.some(p => endsChain(lang, p.parts[1], w))) continue;
+      if (picks.some(p => endsChain(lang, p.parts[1], w) || joinWords(lang, p.parts[1], w))) continue;
       extras.push(w);
     }
     if (extras.length >= cfg.extra) break;

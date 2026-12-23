@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { Lang } from "../src/core/i18n";
 import type { Band } from "../src/core/types";
 import { dict, joined, LINKS } from "../src/dict";
-import { compounds, DROPS, endsChain, joinThree, joinWords, LINK_ELEMENTS, pairsOf, segments, shown, startsChain, TIERS, triplesOf, type Compound } from "../src/games/wordsplit/compounds";
+import { compounds, DROPS, endsChain, HUB_PARTNERS, isHub, joinThree, joinWords, LINK_ELEMENTS, pairsOf, partnerCount, segments, shown, startsChain, TIERS, triplesOf, type Compound } from "../src/games/wordsplit/compounds";
 import { BANDS, buildSheet, canLink, cardAt, cardY, completable, fitSheet, formed, isSolved, LEVELS, MAX_LEVEL, parSeconds, poolFor, START_LEVELS, starsForSheet, tiersFor, tryLink, type Link, type Sheet } from "../src/games/wordsplit/logic";
 
 const LANGS: Lang[] = ["en", "de"];
@@ -158,7 +158,7 @@ test("validator rejects words that make no word of the dataset", () => {
     }
   }
   expect(joinWords("en", "sun", "moon")).toBeNull();
-  expect(joinWords("de", "haus", "maus")).toBeNull();
+  expect(joinWords("de", "haus", "mond")).toBeNull();
 });
 
 test("chains: the whole chain and its two links are known, in order only", () => {
@@ -253,7 +253,9 @@ test("every sheet has the right size, distinct words, a solution that the valida
       expect(completable(sheet, links), tag).toBe(true);
     }
     expect(isSolved(sheet, links), tag).toBe(true);
-    expect(formed(sheet, links).map(f => f.compound.word).sort(), tag).toEqual(sheet.compounds.map(c => c.word).sort());
+    // the shown word is the dataset's for the order the player gave (feuer+holz and holz+feuer are both words)
+    const parts = (cs: Compound[]) => cs.map(c => [...c.parts].sort().join("+")).sort();
+    expect(parts(formed(sheet, links).map(f => f.compound)), tag).toEqual(parts(sheet.compounds));
   }
 });
 
@@ -271,6 +273,98 @@ test("levels without look-alikes: every link that is not the intended one is ref
       }));
     }
     expect(sheet.cross, tag).toBe(0);
+  }
+});
+
+/** The ways to give every left word a right word of its own, counted from the dataset alone (stops at two). */
+function matchings(sheet: Sheet): number {
+  const [left, right] = sheet.cols;
+  const taken = new Set<number>();
+  let found = 0;
+  const place = (i: number) => {
+    if (i === left.length) {
+      found++;
+      return;
+    }
+    right.forEach((w, j) => {
+      if (found > 1 || taken.has(j) || !joinWords(sheet.lang, left[i], w)) return;
+      taken.add(j);
+      place(i + 1);
+      taken.delete(j);
+    });
+  };
+  place(0);
+  return found;
+}
+
+test("hubs: the particles and the words with many partners are found by their partner count", () => {
+  const particles = { de: ["ab", "an", "aus", "durch", "ein", "gegen", "hin", "hinter", "hoch", "mit", "nach", "über", "um", "unter", "vor", "zu"], en: ["out", "up", "over", "under", "back", "in", "down", "off", "on", "with", "by"] };
+  for (const lang of LANGS) {
+    for (const w of particles[lang]) expect(isHub(lang, w), `${lang} ${w} has ${partnerCount(lang, w)} partners`).toBe(true);
+    for (const w of lang === "de" ? ["haus", "buch", "platz", "wasser"] : ["light", "book", "work", "house"]) expect(isHub(lang, w), `${lang} ${w}`).toBe(true);
+    // the count is the number of different words that make a word with it, in either order
+    for (const c of pairsOf(lang)) {
+      expect(partnerCount(lang, c.parts[0]), c.word).toBeGreaterThanOrEqual(1);
+      expect(isHub(lang, c.parts[0])).toBe(partnerCount(lang, c.parts[0]) >= HUB_PARTNERS);
+    }
+    expect(isHub(lang, "xyzzy")).toBe(false);
+  }
+});
+
+test("the intended pairing is the only complete one on every pair sheet, look-alike levels included", () => {
+  for (const { lang, band, cfg, sheet } of sheets(40)) {
+    if (cfg.kind !== "pairs") continue;
+    expect(matchings(sheet), `${lang} ${band} level ${cfg.level}: ${sheet.cols.map(c => c.join(" ")).join(" | ")}`).toBe(1);
+  }
+});
+
+test("a hub never takes part in a look-alike link, at any level: on a sheet it has exactly one partner", () => {
+  let hubsSeen = 0;
+  for (const { lang, band, cfg, sheet } of sheets(40)) {
+    const tag = `${lang} ${band} level ${cfg.level}`;
+    if (cfg.kind === "pairs") {
+      const [left, right] = sheet.cols;
+      const mine = new Set(solutionLinks(sheet).map(l => `${l.from}:${l.to}`));
+      left.forEach((x, i) => right.forEach((y, j) => {
+        if (!joinWords(lang, x, y) || mine.has(`${i}:${j}`)) return;
+        expect(isHub(lang, x) || isHub(lang, y), `${tag}: look-alike ${x}+${y} uses a hub`).toBe(false);
+      }));
+      // a hub on the sheet: the one intended partner and nothing else (a hub that is an extra word has none)
+      left.forEach(x => {
+        if (!isHub(lang, x)) return;
+        hubsSeen++;
+        expect(right.filter(y => joinWords(lang, x, y)).length, `${tag}: ${x}`).toBe(1);
+      });
+      right.forEach((y, j) => {
+        if (!isHub(lang, y)) return;
+        hubsSeen++;
+        expect(left.filter(x => joinWords(lang, x, y)).length, `${tag}: ${y}`).toBe(sheet.solution.some(r => r[1] === j) ? 1 : 0);
+      });
+    } else {
+      // chains: no link of two neighbouring columns makes a word of the dataset, as a chain or as a pair, except the intended ones
+      for (let col = 0; col < 2; col++) {
+        const mine = new Set(sheet.solution.map(r => `${r[col]}:${r[col + 1]}`));
+        sheet.cols[col].forEach((x, i) => sheet.cols[col + 1].forEach((y, j) => {
+          if (mine.has(`${i}:${j}`)) return;
+          expect(joinWords(lang, x, y), `${tag}: ${x}+${y}`).toBeNull();
+          expect(col === 0 ? startsChain(lang, x, y) : endsChain(lang, x, y), `${tag}: ${x}+${y} as a chain`).toBe(false);
+        }));
+      }
+    }
+  }
+  expect(hubsSeen).toBeGreaterThan(500);
+});
+
+test("a sheet can be built at every level, band and language, however often (no hub restriction leaves a level without sheets)", () => {
+  for (const lang of LANGS) for (const band of Object.keys(BANDS) as Band[]) for (const cfg of LEVELS) {
+    let withLookAlikes = 0;
+    for (let s = 0; s < 60; s++) {
+      const sheet = buildSheet(cfg, band, lang, seeded(5000 + s * 17 + cfg.level));
+      expect(sheet.compounds.length, `${lang} ${band} level ${cfg.level}`).toBe(cfg.n);
+      if (sheet.cross > 0) withLookAlikes++;
+    }
+    // look-alike levels keep their look-alikes (made of words that are no hubs); the youngest band does not play the game
+    if (cfg.cross > 0 && band !== "tiny") expect(withLookAlikes, `${lang} ${band} level ${cfg.level}`).toBeGreaterThanOrEqual(54);
   }
 });
 
@@ -307,12 +401,12 @@ test("look-alike levels: other valid links exist, the sheet can still be finishe
   }
 });
 
-test("a word that makes sense but strands another is caught: Sonne + Licht leaves Mond without partner", () => {
-  const sheet: Sheet = { lang: "en", kind: "pairs", cols: [["sun", "moon"], ["flower", "light"]], solution: [[0, 0], [1, 1]], compounds: [], cross: 1 };
+test("a word that makes sense but strands another is caught: Snow + Ball leaves Basket without partner", () => {
+  const sheet: Sheet = { lang: "en", kind: "pairs", cols: [["snow", "basket"], ["man", "ball"]], solution: [[0, 0], [1, 1]], compounds: [], cross: 1 };
   expect(tryLink(sheet, [], { col: 0, i: 0 }, { col: 1, i: 1 }).ok).toBe(true);
   expect(completable(sheet, [{ col: 0, from: 0, to: 1 }])).toBe(false);
   expect(completable(sheet, [{ col: 0, from: 0, to: 0 }])).toBe(true);
-  // moon + flower is no word
+  // basket + man is no word
   const v = tryLink(sheet, [], { col: 0, i: 1 }, { col: 1, i: 0 });
   expect(v).toEqual({ ok: false, reason: "word" });
   // the validator also takes the other way round
