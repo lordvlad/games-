@@ -4,11 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eaf1ff">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Brain Train</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
+<script>
+// Sets the colour scheme before first paint (no flash). Mirrors core/theme.ts; keep the two colours in sync.
+(function () {
+  var d = document.documentElement, s = "system";
+  try { s = JSON.parse(localStorage.getItem("games:v1")).theme; } catch (e) {}
+  var dark = s === "dark" || (s !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  d.setAttribute("data-theme", dark ? "dark" : "light");
+  d.style.colorScheme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#151832" : "#eaf1ff");
+})();
+</script>
 <link rel="stylesheet" href="main.css">
 </head>
 <body>

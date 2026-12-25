@@ -1,11 +1,15 @@
 /* ---- number path ---- */
+:root { --np-rule-bg: #d3ebf2; --np-rule-ink: #2c6b80; --np-edge: #8791bd; --np-seen: #cfdafc; --np-seen-ok: #d5f1e0; }
+:root[data-theme="dark"] {
+  --np-rule-bg: #2b4a58; --np-rule-ink: #94d6ec; --np-edge: #5f6cb0; --np-seen: #3a4a8e; --np-seen-ok: #2b5a4d;
+}
 .np { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.5vmin, 14px); }
 .np-panel { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 0 4px; }
 .np-board { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
 
 .np-goal { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); }
 .np-chip { min-width: 40px; height: 40px; padding: 0 8px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); color: var(--ink); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.np-rule { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; height: 32px; padding: 0 10px 0 6px; border-radius: 999px; background: #d3ebf2; color: #2c6b80; font-size: 17px; font-weight: 800; }
+.np-rule { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; height: 32px; padding: 0 10px 0 6px; border-radius: 999px; background: var(--np-rule-bg); color: var(--np-rule-ink); font-size: 17px; font-weight: 800; }
 .np-next { min-width: 56px; height: 56px; padding: 0 12px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-sm), 0 0 0 4px #7f9cf544; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .np-next b { animation: nppop 0.3s ease-out; }
 .np-next.done { background: var(--good); box-shadow: var(--shadow-sm), 0 0 0 4px #7ccfa044; }
@@ -15,20 +19,20 @@
 @keyframes nppop { from { transform: scale(0.5); opacity: 0.2; } }
 
 .np-svg { touch-action: none; user-select: none; -webkit-user-select: none; display: block; overflow: visible; }
-.np-field { fill: #ffffffb8; stroke: #c3cbe8; stroke-width: 0.7; }
-.np-edges line { stroke: #8791bd; stroke-width: 0.55; stroke-linecap: round; }
+.np-field { fill: var(--glass); stroke: var(--dash); stroke-width: 0.7; }
+.np-edges line { stroke: var(--np-edge); stroke-width: 0.55; stroke-linecap: round; }
 .np-route { fill: none; stroke: var(--accent); stroke-opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.4s; }
 .np-svg.solved .np-route { stroke: var(--good); stroke-opacity: 1; }
 
 .np-node { pointer-events: none; }
-.np-disc { fill: #fff; stroke: var(--ink); stroke-width: 0.5; transition: fill 0.2s; }
+.np-disc { fill: var(--card); stroke: var(--ink); stroke-width: 0.5; transition: fill 0.2s; }
 .np-node text { fill: var(--ink); font-weight: 800; font-family: inherit; pointer-events: none; font-variant-numeric: tabular-nums; }
-.np-node.seen .np-disc { fill: #cfdafc; stroke: #5b7be0; stroke-width: 0.7; }
-.np-svg.solved .np-node.seen .np-disc { fill: #d5f1e0; stroke: #4fae7d; }
+.np-node.seen .np-disc { fill: var(--np-seen); stroke: #5b7be0; stroke-width: 0.7; }
+.np-svg.solved .np-node.seen .np-disc { fill: var(--np-seen-ok); stroke: #4fae7d; }
 .np-ring { fill: none; stroke: var(--accent); stroke-width: 0.8; transform-box: fill-box; transform-origin: center; animation: nppulse 1.3s ease-in-out infinite; }
 .np-halo { fill: #f6c45366; stroke: var(--gold); stroke-width: 0.8; transform-box: fill-box; transform-origin: center; animation: nppulse 0.9s ease-in-out infinite; }
 .np-node.slip { animation: npshake 0.45s ease-in-out; }
-.np-node.slip .np-disc { fill: #fdeee9; stroke: var(--warn); stroke-width: 0.9; }
+.np-node.slip .np-disc { fill: var(--bad-bg); stroke: var(--warn); stroke-width: 0.9; }
 @keyframes nppulse { 50% { transform: scale(1.22); opacity: 0.5; } }
 @keyframes npshake { 20% { transform: translateX(-1.4px); } 60% { transform: translateX(1.4px); } }
 

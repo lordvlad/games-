@@ -1,4 +1,8 @@
 /* ---- traffic jam ---- */
+:root { --tj-wall: #cbd5f0; --tj-floor: #eef1fc; --tj-cell: #f9faff; --tj-exit: #fff3df; --tj-solved-cell: #f4fbf6; --tj-solved-floor: #e4f5ea; --tj-shadow-a: 0.16; --tj-shadow-rgb: 54 64 107; }
+:root[data-theme="dark"] {
+  --tj-wall: #4b5496; --tj-floor: #252a52; --tj-cell: #323869; --tj-exit: #4a4130; --tj-solved-cell: #2d4f4d; --tj-solved-floor: #234642; --tj-shadow-a: 0.4; --tj-shadow-rgb: 3 4 18;
+}
 .tj { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 2vmin, 18px); }
 .tj-panel { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 0 4px; }
 .tj-info { display: inline-flex; align-items: center; gap: 12px; }
@@ -12,22 +16,23 @@
 @keyframes tjpop { from { transform: scale(0.6); opacity: 0.3; } }
 
 .tj-svg { touch-action: none; user-select: none; -webkit-user-select: none; display: block; overflow: visible; cursor: grab; }
-.tj-wall { fill: #cbd5f0; filter: drop-shadow(0 4px 8px rgb(84 98 160 / 0.22)); }
-.tj-floor { fill: #eef1fc; }
-.tj-cell { fill: #f9faff; }
-.tj-exit rect { fill: #fff3df; }
+.tj-wall { fill: var(--tj-wall); filter: drop-shadow(0 4px 8px rgb(var(--shade) / 0.22)); }
+.tj-floor { fill: var(--tj-floor); }
+.tj-cell { fill: var(--tj-cell); }
+.tj-exit rect { fill: var(--tj-exit); }
 .tj-exit path { fill: none; stroke: #f0a45a; stroke-width: 1.300; stroke-linecap: round; stroke-linejoin: round; animation: tjgo 1.2s ease-in-out infinite; }
 @keyframes tjgo { 50% { transform: translateX(1.2px); opacity: 0.55; } }
 
-.tj-dot { fill: #fff; stroke: var(--accent); stroke-width: 0.6; opacity: 0.9; pointer-events: none; }
+.tj-dot { fill: var(--card); stroke: var(--accent); stroke-width: 0.6; opacity: 0.9; pointer-events: none; }
+.tj-car-shadow { fill: rgb(var(--tj-shadow-rgb)); opacity: var(--tj-shadow-a); }
 .tj-car { cursor: grab; transition: transform 0.14s ease-out; }
 .tj-car.drag { transition: none; cursor: grabbing; }
 .tj-car.leave { transition-property: transform; transition-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
 .tj-car.pick > g { animation: tjpick 0.9s ease-in-out infinite; }
 .tj-car.pick rect:nth-child(2) { stroke: var(--accent); stroke-width: 1.3; }
 @keyframes tjpick { 50% { transform: translateY(-0.4px) scale(1.01); } }
-.tj-svg.solved .tj-cell { transition: fill 0.4s; fill: #f4fbf6; }
-.tj-svg.solved .tj-floor { fill: #e4f5ea; transition: fill 0.4s; }
+.tj-svg.solved .tj-cell { transition: fill 0.4s; fill: var(--tj-solved-cell); }
+.tj-svg.solved .tj-floor { fill: var(--tj-solved-floor); transition: fill 0.4s; }
 
 @media (orientation: landscape) {
   /* Board on the left over the full height; counters, stars and controls stacked on the right. */

@@ -2,18 +2,25 @@ import { useState } from "preact/hooks";
 import { t, type Key } from "../core/i18n";
 import { store } from "../core/store";
 import { BANDS, type Band, type Profile } from "../core/types";
-import { LangButton } from "./Chrome";
+import { FloatTools } from "./Chrome";
 import { Donate } from "./Donate";
 import { GateDialog } from "./Gate";
 import { Icon } from "./Icon";
 
 const AVATARS = ["🦊", "🐼", "🐸", "🦄", "🐙", "🦉", "🐯", "🐨", "🐰", "🐻", "🦁", "🐧"];
-const TINTS = ["#ffe3dc", "#dff1e6", "#e3e5ff", "#fff1cf", "#f6e1f5", "#d9f0f5"];
-export const tintFor = (p: Pick<Profile, "created">, i = 0) => TINTS[(i + Math.floor(p.created / 1000)) % TINTS.length];
+/** Avatar backgrounds: light pastel and its dark-mode counterpart. */
+const TINTS = [
+  ["#ffe3dc", "#5a453f"],
+  ["#dff1e6", "#3f5a4a"],
+  ["#e3e5ff", "#3f415a"],
+  ["#fff1cf", "#5a523f"],
+  ["#f6e1f5", "#5a3f58"],
+  ["#d9f0f5", "#3f555a"],
+];
 
 export function Avatar({ profile, index = 0, size = 56 }: { profile: Profile; index?: number; size?: number }) {
   return (
-    <span class="avatar" style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.56}px`, background: TINTS[index % TINTS.length] }} aria-hidden="true">
+    <span class="avatar" style={`width: ${size}px; height: ${size}px; font-size: ${size * 0.56}px; --tint: ${TINTS[index % TINTS.length][0]}; --tint-dark: ${TINTS[index % TINTS.length][1]}`} aria-hidden="true">
       {profile.avatar}
     </span>
   );
@@ -26,7 +33,7 @@ export function ProfilePicker({ profiles, onPick, onNew, onSettings }: { profile
   const [gate, setGate] = useState(false);
   return (
     <section class="screen center">
-      <LangButton float />
+      <FloatTools />
       <h1 class="title">{t("who")}</h1>
       <div class="profile-grid">
         {profiles.map((p, i) => (
@@ -74,7 +81,7 @@ export function NewProfile({ first, onDone, onCancel }: { first: boolean; onDone
 
   return (
     <form class="screen center form" onSubmit={submit}>
-      <LangButton float />
+      <FloatTools />
       <h1 class="title">{first ? t("firstRun") : t("newPlayer")}</h1>
       <div class="panel">
         <label class="field">

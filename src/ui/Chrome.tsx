@@ -1,7 +1,8 @@
-import { getLang, t } from "../core/i18n";
+import { getLang, t, type Key } from "../core/i18n";
 import { store, useStore } from "../core/store";
 import { sound } from "../core/sound";
-import { Icon } from "./Icon";
+import { nextTheme, type ThemeSetting } from "../core/theme";
+import { Icon, type IconName } from "./Icon";
 
 export function SoundButton() {
   const on = useStore().sound;
@@ -42,12 +43,35 @@ export function LevelBadge({ level, max }: { level: number; max: number }) {
   );
 }
 
-/** Toggles between English and German. `float` pins it to the top right on screens without a header. */
-export function LangButton({ float = false }: { float?: boolean }) {
+const THEME_LABEL = { system: "themeSystem", light: "themeLight", dark: "themeDark" } as const satisfies Record<ThemeSetting, Key>;
+const THEME_ICON = { system: "auto", light: "sun", dark: "moon" } as const satisfies Record<ThemeSetting, IconName>;
+
+/** Cycles the colour scheme: automatic (device) -> light -> dark. The icon shows the current setting. */
+export function ThemeButton() {
+  const theme = useStore().theme;
+  return (
+    <button class="btn round" aria-label={t(THEME_LABEL[theme])} title={t(THEME_LABEL[theme])} onClick={() => store.setTheme(nextTheme(theme))}>
+      <Icon name={THEME_ICON[theme]} />
+    </button>
+  );
+}
+
+/** Language and theme buttons pinned to the top right, for screens without a header. */
+export function FloatTools() {
+  return (
+    <div class="float-tools">
+      <ThemeButton />
+      <LangButton />
+    </div>
+  );
+}
+
+/** Toggles between English and German. */
+export function LangButton() {
   useStore();
   const lang = getLang();
   return (
-    <button class={`btn round lang ${float ? "float" : ""}`} aria-label={t("language")} title={t("language")} onClick={() => store.setLang(lang === "de" ? "en" : "de")}>
+    <button class="btn round lang" aria-label={t("language")} title={t("language")} onClick={() => store.setLang(lang === "de" ? "en" : "de")}>
       {lang === "de" ? "DE" : "EN"}
     </button>
   );

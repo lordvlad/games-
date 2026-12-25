@@ -8,11 +8,12 @@
         android:theme="@style/Theme"
         android:hardwareAccelerated="true"
         android:allowBackup="false">
+        <!-- configChanges leaves out uiMode on purpose: a system dark-mode switch recreates the activity, so the day/night theme and the WebView pick it up. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import type { ThemeSetting } from "./theme";
 import type { Weeks } from "./stats";
 
 /** Age bands pick the starting difficulty, pacing and (for the youngest) how forgiving a game is. */
@@ -36,5 +37,7 @@ export interface SaveData {
   sound: boolean;
   /** Chosen UI language; null follows the browser. */
   lang: "en" | "de" | null;
+  /** Colour scheme: follow the device or force light/dark. App-wide, not per player. Missing in older saves (= "system"). */
+  theme: ThemeSetting;
   profiles: Profile[];
 }

@@ -27,7 +27,10 @@ import java.io.InputStream;
  * Minimal WebView shell around the bundled web app (assets/).
  * The assets are served from a fake https origin instead of file:// so the page can use IndexedDB/localStorage,
  * read canvas pixels and fetch its own files like it does on the web.
- * The page sees window.AndroidBridge: isApp(), setKeepScreenOn(bool), vibrate(ms), openUrl(donationUrl).
+ * The page sees window.AndroidBridge: isApp(), setKeepScreenOn(bool), vibrate(ms), openUrl(donationUrl), setTheme(dark).
+ * Dark mode: the activity theme is light (res/values) or dark (res/values-night) following the system, which is what makes the WebView
+ * report prefers-color-scheme; algorithmic force-darkening stays off because the page ships its own dark theme. When the player picks
+ * light or dark inside the app, the page calls setTheme so the frame and system bars match.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.braintrain.local";
@@ -36,6 +39,7 @@ public class MainActivity extends Activity {
     /** Touch-heavy apps (drawing, games): no long-press selection/haptics and no pinch-zoom of the page. */
     private static final boolean KIOSK_TOUCH = true;
     private WebView web;
+    private FrameLayout frame;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +47,7 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        web.setBackgroundColor(android.graphics.Color.parseColor("#eaf1ff"));
+        web.setBackgroundColor(getResources().getColor(R.color.bg, getTheme()));
         if (KIOSK_TOUCH) {
             web.setLongClickable(false);
             web.setOnLongClickListener(new View.OnLongClickListener() {
@@ -53,7 +57,8 @@ public class MainActivity extends Activity {
         }
         // The WebView sits in a frame: a WebView ignores its own padding when drawing the page, so the system-bar insets go on the frame.
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(android.graphics.Color.parseColor("#eaf1ff"));
+        frame = root;
+        root.setBackgroundColor(getResources().getColor(R.color.bg, getTheme()));
         root.addView(web);
         setContentView(root);
         // Targeting API 35+ (required by Google Play) makes Android draw edge-to-edge: keep the page out from under the status/navigation
@@ -102,6 +107,18 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.loadUrl("https://" + HOST + "/index.html");
         if (IMMERSIVE) hideSystemBars();
+    }
+
+    private void applyTheme(boolean dark) {
+        int bg = android.graphics.Color.parseColor(dark ? "#151832" : "#eaf1ff");
+        if (frame != null) frame.setBackgroundColor(bg);
+        if (web != null) web.setBackgroundColor(bg);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
     }
 
     private static boolean isText(String p) {
@@ -158,6 +175,14 @@ public class MainActivity extends Activity {
                     if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 }
+            });
+        }
+
+        /** The page's resolved colour scheme: recolours the frame behind the WebView and the status/navigation bars (values match THEME_COLORS in core/theme.ts). */
+        @JavascriptInterface
+        public void setTheme(final boolean dark) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { applyTheme(dark); }
             });
         }
 

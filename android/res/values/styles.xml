@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Light by default; res/values-night/ swaps in the dark theme and colours when the device is in dark mode.
+         The theme being light or dark is what makes the WebView report prefers-color-scheme (no forced darkening: the page has its own dark theme). -->
     <color name="bg">#eaf1ff</color>
-    <style name="Theme" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

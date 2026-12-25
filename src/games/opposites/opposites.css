@@ -1,6 +1,10 @@
 /* ---- opposites ---- */
+:root { --opp-card: #ece4fb; --opp-card-ink: #4b3f8a; --opp-good-bg: #dff3e7; --opp-good-ink: #2f8f5f; }
+:root[data-theme="dark"] {
+  --opp-card: #3d3470; --opp-card-ink: #dcd2ff; --opp-good-bg: #285047; --opp-good-ink: #8fe0b6;
+}
 .opp-dots { display: flex; justify-content: center; gap: 8px; }
-.opp-dots i { width: 10px; height: 10px; border-radius: 50%; background: #d4daef; transition: all 0.3s; }
+.opp-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--track); transition: all 0.3s; }
 .opp-dots i.now { width: 22px; border-radius: 8px; background: var(--accent); }
 .opp-dots i.first { background: var(--good); }
 .opp-dots i.missed { background: var(--gold); }
@@ -9,7 +13,7 @@
 .opp-board { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(6px, 1.6vmin, 16px); animation: opp-in 0.25s ease-out; }
 .opp-card {
   align-self: center; max-width: 100%; padding: 0.35em 0.9em; border-radius: 28px;
-  background: #ece4fb; color: #4b3f8a; box-shadow: var(--shadow); font-weight: 700; text-align: center; line-height: 1.15;
+  background: var(--opp-card); color: var(--opp-card-ink); box-shadow: var(--shadow); font-weight: 700; text-align: center; line-height: 1.15;
   overflow-wrap: anywhere;
 }
 .opp-arrow { align-self: center; font-size: clamp(22px, 5vmin, 30px); line-height: 30px; height: 30px; opacity: 0.8; }
@@ -26,9 +30,9 @@
   transition: transform 0.12s, background 0.2s, opacity 0.25s;
 }
 .opp-option:active { transform: scale(0.97); }
-.opp-option:focus-visible { outline: 3px solid #7f9cf5aa; outline-offset: 3px; }
-.opp-option.miss { background: #fdeee9; color: #cf7a63; opacity: 0.55; animation: opp-shake 0.4s; pointer-events: none; }
-.opp-option.good { background: #dff3e7; color: #2f8f5f; border-color: var(--good); animation: opp-cheer 0.5s; }
+.opp-option:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.opp-option.miss { background: var(--bad-bg); color: var(--bad-ink); opacity: 0.55; animation: opp-shake 0.4s; pointer-events: none; }
+.opp-option.good { background: var(--opp-good-bg); color: var(--opp-good-ink); border-color: var(--good); animation: opp-cheer 0.5s; }
 .opp-option.rest { opacity: 0.45; pointer-events: none; }
 
 @keyframes opp-in { from { opacity: 0; transform: translateY(8px); } }

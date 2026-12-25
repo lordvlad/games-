@@ -52,7 +52,7 @@ function Body({ v, paint, target }: { v: Vehicle; paint: Paint; target: boolean 
   const nose = w - 1;
   return (
     <>
-      <rect x={0.9} y={2.1} width={w - 1.8} height={8} rx={2.8} fill="#36406b" opacity={0.16} />
+      <rect x={0.9} y={2.1} width={w - 1.8} height={8} rx={2.8} class="tj-car-shadow" />
       <rect x={0.9} y={1} width={w - 1.8} height={8} rx={2.8} fill={paint.fill} stroke={paint.edge} stroke-width={0.7} />
       {v.len === 2 ? (
         <>

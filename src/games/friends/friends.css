@@ -1,28 +1,32 @@
 /* ---- maze friends ---- */
+:root { --fr-field: #ffffffc8; --fr-field-line: #d6dff0; --fr-hull: #b9c7e2; --fr-f0: #fbf1d6; --fr-f1: #d7e6fa; --fr-f2: #e4d8f5; --fr-tile-line: #ffffffb0; --fr-dot: #eaf0fb; --fr-dot-cube: #ffffff99; --fr-gap: #fbd9d0; }
+:root[data-theme="dark"] {
+  --fr-field: #272c58c0; --fr-field-line: #3d4478; --fr-hull: #4f5a96; --fr-f0: #4d4533; --fr-f1: #2f4468; --fr-f2: #43396a; --fr-tile-line: #ffffff2e; --fr-dot: #343b6e; --fr-dot-cube: #ffffff30; --fr-gap: #6a3a4a;
+}
 .fr { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.5vmin, 14px); }
 .fr-panel { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 0 4px; }
 .fr-board { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
 
 .fr-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.fr-chip { --c: #ccc; position: relative; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 3px var(--c), var(--shadow-sm); font-size: 20px; line-height: 1; font-family: system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; transition: background 0.3s, transform 0.3s; }
-.fr-chip.on { background: color-mix(in srgb, var(--c) 55%, #fff); transform: scale(0.9); }
-.fr-chip.on::after { content: "✓"; position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--good); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+.fr-chip { --c: #ccc; position: relative; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 3px var(--c), var(--shadow-sm); font-size: 20px; line-height: 1; font-family: system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; transition: background 0.3s, transform 0.3s; }
+.fr-chip.on { background: color-mix(in srgb, var(--c) 55%, var(--card)); transform: scale(0.9); }
+.fr-chip.on::after { content: "✓"; position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--good); color: var(--on-good); font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; font-family: inherit; }
 .fr-tools { display: inline-flex; align-items: center; gap: 10px; }
 .fr-tip { font-size: 22px; line-height: 1; }
 .fr-tip:disabled { opacity: 0.4; }
 
 .fr-svg { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; display: block; overflow: visible; }
-.fr-field { fill: #ffffffc8; stroke: #d6dff0; stroke-width: 0.03; }
+.fr-field { fill: var(--fr-field); stroke: var(--fr-field-line); stroke-width: 0.03; }
 /* cube: three face tints (light from above: top lightest) with fine edges, and thinner paths so folds stay readable */
-.fr-hull { fill: none; stroke: #b9c7e2; stroke-width: 0.07; stroke-linejoin: round; }
-.fr-tile { stroke: #ffffffb0; stroke-width: 0.04; stroke-linejoin: round; pointer-events: none; }
-.fr-tile.f0 { fill: #fbf1d6; }
-.fr-tile.f1 { fill: #d7e6fa; }
-.fr-tile.f2 { fill: #e4d8f5; }
-.fr-svg.cube .fr-dot { fill: #ffffff99; }
+.fr-hull { fill: none; stroke: var(--fr-hull); stroke-width: 0.07; stroke-linejoin: round; }
+.fr-tile { stroke: var(--fr-tile-line); stroke-width: 0.04; stroke-linejoin: round; pointer-events: none; }
+.fr-tile.f0 { fill: var(--fr-f0); }
+.fr-tile.f1 { fill: var(--fr-f1); }
+.fr-tile.f2 { fill: var(--fr-f2); }
+.fr-svg.cube .fr-dot { fill: var(--fr-dot-cube); }
 .fr-svg.cube .fr-path { stroke-width: 0.3; }
 .fr-svg.cube .fr-tint { stroke-width: 0.07; }
-.fr-dot { fill: #eaf0fb; transition: fill 0.25s; pointer-events: none; }
+.fr-dot { fill: var(--fr-dot); transition: fill 0.25s; pointer-events: none; }
 .fr-path { fill: none; stroke-width: 0.46; stroke-linecap: round; stroke-linejoin: round; stroke-opacity: 0.8; pointer-events: none; transition: stroke-opacity 0.3s; }
 .fr-path.joined { stroke-opacity: 1; }
 .fr-svg.solved .fr-path { animation: frwave 0.9s ease-in-out; }
@@ -30,7 +34,7 @@
 .fr-flash { fill: none; stroke: var(--gold); stroke-width: 0.07; transform-box: fill-box; transform-origin: center; animation: frpulse 0.7s ease-in-out infinite; pointer-events: none; }
 
 .fr-friend { pointer-events: none; transform-box: fill-box; transform-origin: center; }
-.fr-disc { fill: #fff; }
+.fr-disc { fill: var(--card); }
 .fr-tint { fill-opacity: 0.22; stroke-width: 0.09; stroke-opacity: 0.95; transition: fill-opacity 0.3s; }
 .fr-friend.joined .fr-tint { fill-opacity: 0.6; }
 .fr-friend.pop { animation: frpop 0.5s ease-out; }
@@ -40,7 +44,7 @@
 @keyframes frpop { 40% { transform: scale(1.28); } }
 @keyframes frhop { 50% { transform: translateY(-0.12px); } }
 @keyframes frpulse { 50% { transform: scale(1.2); opacity: 0.45; } }
-@keyframes frgap { 50% { fill: #fbd9d0; } }
+@keyframes frgap { 50% { fill: var(--fr-gap); } }
 @keyframes frwave { 50% { stroke-width: 0.56; } }
 @keyframes frwavec { 50% { stroke-width: 0.38; } }
 .fr-svg.cube.solved .fr-path { animation-name: frwavec; }

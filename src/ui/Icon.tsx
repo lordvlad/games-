@@ -20,7 +20,7 @@ const paths: Record<string, string> = {
   users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.200-5.500 6.500-5.500s6 2 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.700c2 .7 3.200 2.500 3.500 5.300",
 };
 
-export type IconName = keyof typeof paths | "sound" | "mute" | "star";
+export type IconName = keyof typeof paths | "sound" | "mute" | "star" | "sun" | "moon" | "auto";
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   if (name === "star")
@@ -34,6 +34,19 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
       <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" />
         {name === "sound" ? <path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" /> : <path d="M16 9.500l5 5M21 9.500l-5 5" />}
+      </svg>
+    );
+  if (name === "sun" || name === "moon" || name === "auto")
+    return (
+      <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {name === "sun" && <path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.500v2M12 19.500v2M4.600 4.600l1.400 1.400M18 18l1.400 1.400M2.500 12h2M19.500 12h2M4.600 19.400 6 18M18 6l1.400-1.400" />}
+        {name === "moon" && <path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z" />}
+        {name === "auto" && (
+          <>
+            <circle cx="12" cy="12" r="8.500" />
+            <path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor" />
+          </>
+        )}
       </svg>
     );
   return (

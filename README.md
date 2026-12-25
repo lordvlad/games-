@@ -1,12 +1,20 @@
 # Brain Train
 
-A small library of brain-jogging games for ages 3 to adult. Local profiles, adaptive difficulty, offline-first, no backend and no account: everything lives in the browser's `localStorage` (key `games:v1`).
+A small library of brain-jogging games for ages 3 to adult. Local profiles, adaptive difficulty, a light and dark theme (follows the device by default, see Theme), offline-first, no backend and no account: everything lives in the browser's `localStorage` (key `games:v1`).
 
 Built with [Preact](https://preactjs.com/) + TypeScript, bundled by Bun. Live at <https://lordvlad.github.io/games-/>, with an Android WebView app (`braintrain.apk`) next to it.
 
 ## Languages
 
 English and German. The UI follows the browser language on first launch; the EN/DE button (home screen, player picker, new-player form) switches it and the choice is saved in the profile data. Strings live in `src/core/i18n.ts`: add a key to both tables (the type checker enforces it). The Play listing has `android/store/en-GB/` and `android/store/de-DE/`; push one with `bun run listing --lang de-DE --email <contact>`.
+
+## Theme (dark mode)
+
+Light, dark or automatic. The default is automatic: the app follows the device's `prefers-color-scheme`, live. The sun / moon / half-circle button (home header, player picker and new-player form top right, Settings header; not on game screens) cycles automatic -> light -> dark. The choice is app-wide (not per player), saved as `theme` in `games:v1` (`"system" | "light" | "dark"`; older saves without it load as automatic). Pure logic and tests: `src/core/theme.ts`, `test/theme.test.ts`.
+
+How it is applied: `<html data-theme="light|dark">` holds the resolved theme. A tiny inline script in `index.html` sets it (plus `color-scheme` and `<meta name="theme-color">`) before first paint; `core/theme.ts` keeps it in sync when the setting or the device scheme changes. All colours are CSS variables: the light values are the `:root` block in `src/styles.css`, dark overrides sit in `:root[data-theme="dark"]` (calm indigo, never pure black, lavender ink, AA text contrast); games with their own colours declare small local token sets at the top of their CSS file. New CSS must use tokens (`--card`, `--line`, `--ink`, `--good-bg`, ...), not hex values. Home tiles and avatars carry a `--tint` / `--tint-dark` pair. Gameplay colours stay identical in both themes: odd-one-out art sits on an (almost) white tile because its palette is verified against white, vehicles, friend rings, sudoku balls and dice keep their hues.
+
+Android: `res/values/styles.xml` is a light theme and `res/values-night/` the dark one, so the WebView reports the system scheme (no forced darkening). The activity no longer handles `uiMode` itself, so a system switch recreates it. When the player overrides the theme inside the app, the page calls `AndroidBridge.setTheme(dark)` and the frame and system bars follow. The PWA manifest colours are fixed at install time and stay light (no browser applies a dark variant yet).
 
 ## Games
 

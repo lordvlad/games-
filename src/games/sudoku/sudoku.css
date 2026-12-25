@@ -1,33 +1,37 @@
 /* ---- sudoku ---- */
+:root { --sdk-mine: #3f5fc4; --sdk-given: #eef3e2; --sdk-bad-ink: #c9553f; --sdk-line: var(--line); --sdk-near: #bfd0ff55; --sdk-same: #f6c45377; --sdk-clash: #f2a38f66; --sdk-sel: #9fb6ff66; }
+:root[data-theme="dark"] {
+  --sdk-mine: #9db4ff; --sdk-given: #272f58; --sdk-bad-ink: #ff9a85; --sdk-line: #454d86; --sdk-near: #9fb6ff2a; --sdk-same: #f6c45355; --sdk-clash: #f2a38f55; --sdk-sel: #9fb6ff44;
+}
 .sdk-area { overflow: auto; }
 .sdk { margin: auto; display: flex; flex-direction: column; align-items: center; gap: var(--gap); }
 .sdk.land { flex-direction: row; }
 
 .sdk-board {
   display: grid; box-sizing: content-box; flex: none;
-  border: 4px solid #8f9bc9; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: var(--shadow-sm);
+  border: 4px solid var(--grid-strong); border-radius: 14px; overflow: hidden; background: var(--card); box-shadow: var(--shadow-sm);
   transition: border-color 0.4s, box-shadow 0.4s;
 }
 .sdk.won .sdk-board { border-color: var(--good); box-shadow: 0 0 0 4px #7ccfa055, var(--shadow-sm); }
 
 .sdk-cell {
   position: relative; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0;
-  box-sizing: border-box; border: 0 solid #e3e8f7; border-right-width: 1px; border-bottom-width: 1px;
-  background-color: #fff; background-repeat: no-repeat;
-  font-size: calc(var(--cell) * 0.58); font-weight: 700; line-height: 1; color: #3f5fc4;
+  box-sizing: border-box; border: 0 solid var(--sdk-line); border-right-width: 1px; border-bottom-width: 1px;
+  background-color: var(--card); background-repeat: no-repeat;
+  font-size: calc(var(--cell) * 0.58); font-weight: 700; line-height: 1; color: var(--sdk-mine);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: background-color 0.25s;
 }
-.sdk-cell.tr { border-right: 3px solid #8f9bc9; }
-.sdk-cell.tb { border-bottom: 3px solid #8f9bc9; }
-.sdk-cell.given { background-color: #eef3e2; color: var(--ink); }
-.sdk-cell.near { background-image: linear-gradient(#bfd0ff55, #bfd0ff55); }
-.sdk-cell.same { background-image: linear-gradient(#f6c45377, #f6c45377); }
-.sdk-cell.clash { background-image: linear-gradient(#f2a38f66, #f2a38f66); }
-.sdk-cell.sel { background-image: linear-gradient(#9fb6ff66, #9fb6ff66); box-shadow: inset 0 0 0 3px var(--accent); z-index: 1; }
-.sdk-cell.bad { background-color: #fde3dc; color: #c9553f; animation: sdkshake 0.45s ease-in-out; }
-.sdk-cell.lit { background-color: #d9f2e2; animation: sdkpop 0.5s ease-out; }
-.sdk-dot { width: 76%; height: 76%; display: block; pointer-events: none; filter: drop-shadow(0 1px 1px rgb(84 98 160 / 0.25)); }
+.sdk-cell.tr { border-right: 3px solid var(--grid-strong); }
+.sdk-cell.tb { border-bottom: 3px solid var(--grid-strong); }
+.sdk-cell.given { background-color: var(--sdk-given); color: var(--ink); }
+.sdk-cell.near { background-image: linear-gradient(var(--sdk-near), var(--sdk-near)); }
+.sdk-cell.same { background-image: linear-gradient(var(--sdk-same), var(--sdk-same)); }
+.sdk-cell.clash { background-image: linear-gradient(var(--sdk-clash), var(--sdk-clash)); }
+.sdk-cell.sel { background-image: linear-gradient(var(--sdk-sel), var(--sdk-sel)); box-shadow: inset 0 0 0 3px var(--accent); z-index: 1; }
+.sdk-cell.bad { background-color: var(--bad-bg); color: var(--sdk-bad-ink); animation: sdkshake 0.45s ease-in-out; }
+.sdk-cell.lit { background-color: var(--good-fill); animation: sdkpop 0.5s ease-out; }
+.sdk-dot { width: 76%; height: 76%; display: block; pointer-events: none; filter: drop-shadow(0 1px 1px rgb(var(--shade) / 0.25)); }
 .sdk-cell.bad .sdk-dot { opacity: 0.8; }
 
 .sdk-notes { position: absolute; inset: 1px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); pointer-events: none; }
@@ -42,7 +46,7 @@
   transition: transform 0.12s, background 0.2s, opacity 0.3s, box-shadow 0.2s;
 }
 .sdk-key:active { transform: scale(0.94); }
-.sdk-key.armed { background: #dbe6ff; box-shadow: inset 0 0 0 3px var(--accent), var(--shadow-sm); transform: translateY(-3px); }
+.sdk-key.armed { background: var(--sel-bg); box-shadow: inset 0 0 0 3px var(--accent), var(--shadow-sm); transform: translateY(-3px); }
 .sdk-key.spent { opacity: 0.28; }
 .sdk-keys.ball .sdk-dot { width: 74%; height: 74%; }
 .sdk-tools { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--tool); }

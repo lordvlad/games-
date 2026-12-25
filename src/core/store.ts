@@ -2,12 +2,13 @@ import { useEffect, useState } from "preact/hooks";
 import { levelOf, nextRating, type Stars } from "./adaptive";
 import { setLang, type Lang } from "./i18n";
 import { addAbandoned, addRound, dayIndex, prune, weekKey, type RoundDetail } from "./stats";
+import { applyTheme, DEFAULT_THEME, parseTheme, type ThemeSetting } from "./theme";
 import type { Band, GameStats, Profile, SaveData } from "./types";
 
 const KEY = "games:v1";
 
 function fresh(): SaveData {
-  return { v: 1, activeId: null, sound: true, lang: null, profiles: [] };
+  return { v: 1, activeId: null, sound: true, lang: null, theme: DEFAULT_THEME, profiles: [] };
 }
 
 /** Profiles saved before time keeping existed gain empty stats. */
@@ -22,7 +23,7 @@ function load(): SaveData {
     if (!raw) return fresh();
     const d = JSON.parse(raw) as SaveData;
     if (d?.v !== 1 || !Array.isArray(d.profiles)) return fresh();
-    return { ...fresh(), ...d, profiles: d.profiles.map(migrate) };
+    return { ...fresh(), ...d, theme: parseTheme(d.theme), profiles: d.profiles.map(migrate) };
   } catch {
     return fresh();
   }
@@ -30,6 +31,7 @@ function load(): SaveData {
 
 let data = load();
 if (data.lang) setLang(data.lang);
+applyTheme(data.theme);
 const listeners = new Set<() => void>();
 
 function commit(next: SaveData) {
@@ -89,6 +91,11 @@ export const store = {
   setWordLang(lang: Lang) {
     const p = store.active();
     if (p) commit({ ...data, profiles: data.profiles.map(x => (x.id === p.id ? { ...x, wordLang: lang } : x)) });
+  },
+
+  setTheme(theme: ThemeSetting) {
+    applyTheme(theme);
+    commit({ ...data, theme });
   },
 
   setSound(on: boolean) {

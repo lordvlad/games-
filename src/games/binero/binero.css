@@ -1,4 +1,8 @@
 /* ---- binero ---- */
+:root { --bin-cell: #e9edf8; --bin-given: #c6cad6; --bin-given-ring: #b4b9c8; --bin-dots: #cfd6ee; --sym0-a: #6c76b0; --sym0-b: #3f497d; --sym0-shadow: rgb(54 64 107 / 0.35); --sym1: #fff; --sym1-ring: #f0a35e; }
+:root[data-theme="dark"] {
+  --bin-cell: #323a6b; --bin-given: #4a5288; --bin-given-ring: #5d66a3; --bin-dots: #5a64a2; --sym0-a: #b3bdf6; --sym0-b: #7b88d6; --sym0-shadow: rgb(3 4 18 / 0.4); --sym1: #1d2147; --sym1-ring: #e59a58;
+}
 .bin-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .bin-wrap.land { flex-direction: row; }
 
@@ -6,34 +10,34 @@
 .bin-info .pill { gap: 10px; color: var(--ink-soft); }
 .bin-info .time { min-width: 3ch; font-size: 20px; font-variant-numeric: tabular-nums; color: var(--ink); }
 .bin-left b { font-size: 20px; font-variant-numeric: tabular-nums; color: var(--ink); }
-.bin-dots { width: 16px; height: 16px; border-radius: 5px; background: #cfd6ee; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 8px #cfd6ee; }
+.bin-dots { width: 16px; height: 16px; border-radius: 5px; background: var(--bin-dots); box-shadow: inset 0 0 0 3px var(--card), inset 0 0 0 8px var(--bin-dots); }
 
 .bin-board {
   display: grid; gap: var(--gap); padding: var(--inset); flex: none;
-  border-radius: 20px; background: #ffffffb8; box-shadow: var(--shadow-sm);
+  border-radius: 20px; background: var(--glass); box-shadow: var(--shadow-sm);
   touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .bin-cell {
   position: relative; display: flex; align-items: center; justify-content: center; padding: 0;
   width: var(--cell); height: var(--cell); border-radius: 24%;
-  background: #e9edf8; transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+  background: var(--bin-cell); transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
 }
 .bin-cell:not(:disabled):active { transform: scale(0.9); }
 .bin-cell:disabled { cursor: default; }
-.bin-cell.given { background: #c6cad6; box-shadow: inset 0 0 0 1px #b4b9c8; }
+.bin-cell.given { background: var(--bin-given); box-shadow: inset 0 0 0 1px var(--bin-given-ring); }
 .bin-cell.given .sym { opacity: 0.88; }
-.bin-cell.tip { background: #fff2cc; }
+.bin-cell.tip { background: var(--gold-bg); }
 .bin-cell.tip::after { content: ""; position: absolute; top: 12%; right: 12%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: var(--gold); }
-.bin-cell.bad { background: #fde3dc; box-shadow: inset 0 0 0 2px #f3a894; }
+.bin-cell.bad { background: var(--bad-bg); box-shadow: inset 0 0 0 2px var(--warn); }
 .bin-cell.pulse { animation: binpulse 0.6s ease-in-out 2; z-index: 1; }
 .bin-board.won .sym { animation: binwin 0.6s ease-in-out; }
-.bin-board.won .bin-cell { background: #e6f6ec; box-shadow: none; }
+.bin-board.won .bin-cell { background: var(--good-bg); box-shadow: none; }
 
 /* Two symbols that differ in colour and shape: a filled dark disc and a light ring. */
 .sym { display: block; flex: none; width: 68%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
 .bin-board.dense .sym { width: 78%; }
-.sym.s0 { background: radial-gradient(circle at 35% 30%, #6c76b0, #3f497d); box-shadow: 0 1px 2px rgb(54 64 107 / 0.35); }
-.sym.s1 { background: #fff; box-shadow: inset 0 0 0 calc(var(--cell, 56px) * 0.115) #f0a35e; }
+.sym.s0 { background: radial-gradient(circle at 35% 30%, var(--sym0-a), var(--sym0-b)); box-shadow: 0 1px 2px var(--sym0-shadow); }
+.sym.s1 { background: var(--sym1); box-shadow: inset 0 0 0 calc(var(--cell, 56px) * 0.115) var(--sym1-ring); }
 
 .bin-tools { display: flex; align-items: center; justify-content: center; gap: 12px; height: 64px; }
 .bin-tool {
@@ -44,7 +48,7 @@
 }
 .bin-tool:active { transform: scale(0.94); }
 .bin-tool:disabled { opacity: 0.4; pointer-events: none; }
-.bin-tool.on { background: #fff; box-shadow: 0 0 0 3px var(--accent), var(--shadow-sm); }
+.bin-tool.on { background: var(--card); box-shadow: 0 0 0 3px var(--accent), var(--shadow-sm); }
 .bin-tool.eye.on { color: var(--accent); }
 .bin-tool.bulb { font-size: 28px; line-height: 1; }
 

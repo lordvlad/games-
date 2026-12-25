@@ -3,7 +3,7 @@ import { t } from "../core/i18n";
 import { CATEGORIES, categoryOf } from "../games/categories";
 import { gamesFor } from "../games/registry";
 import type { Profile } from "../core/types";
-import { LangButton, SoundButton, StarCount } from "./Chrome";
+import { LangButton, SoundButton, StarCount, ThemeButton } from "./Chrome";
 import { go } from "./hooks";
 import { Avatar } from "./Profiles";
 
@@ -18,6 +18,7 @@ export function Home({ profile, index, onSwitch }: { profile: Profile; index: nu
         <span class="spacer" />
         <StarCount stars={profile.stars} />
         <LangButton />
+        <ThemeButton />
         <SoundButton />
       </header>
 
@@ -38,7 +39,7 @@ export function Home({ profile, index, onSwitch }: { profile: Profile; index: nu
                   const stats = profile.games[g.id];
                   const level = levelOf(stats?.rating ?? g.start[profile.band], g.maxLevel);
                   return (
-                    <button key={g.id} class="game-tile" style={{ background: g.tint }} onClick={() => go(`g/${g.id}`)} title={t(g.hint)}>
+                    <button key={g.id} class="game-tile" style={`--tint: ${g.tint}; --tint-dark: ${g.tintDark}`} onClick={() => go(`g/${g.id}`)} title={t(g.hint)}>
                       <span class="game-icon">{g.icon}</span>
                       <span class="game-name">{t(g.name)}</span>
                       <span class="game-level" aria-label={`${t("level")} ${level}`}>{level}</span>

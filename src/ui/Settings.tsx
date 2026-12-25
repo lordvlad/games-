@@ -4,6 +4,7 @@ import { accuracy, daysPlayed, weekRows, type WeekStats } from "../core/stats";
 import { store } from "../core/store";
 import type { Profile } from "../core/types";
 import { GAMES } from "../games/registry";
+import { ThemeButton } from "./Chrome";
 import { Icon } from "./Icon";
 import { Avatar } from "./Profiles";
 import { fmtDuration } from "./session";
@@ -104,6 +105,8 @@ export function Settings({ profiles, onClose }: { profiles: Profile[]; onClose: 
           <Icon name="back" />
         </button>
         <h1 class="title small">{t("settings")}</h1>
+        <span class="spacer" />
+        <ThemeButton />
       </header>
       <div class="settings-list">
         {profiles.map((p, i) => (

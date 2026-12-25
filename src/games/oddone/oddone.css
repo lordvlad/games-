@@ -1,23 +1,28 @@
 /* ---- odd one out ---- */
+/* The puzzle art is verified against a white tile, so the tile stays (nearly) white in dark mode and only the chrome around it changes. */
+:root { --odd-tile: #fff; --odd-ring: #f1f3fb; --odd-ring-bad: #f6c3b6; --odd-pip: #ffffffb3; --odd-pip-ring: var(--line); }
+:root[data-theme="dark"] {
+  --odd-tile: #f4f5fc; --odd-ring: #dfe3f6; --odd-ring-bad: #f0b9ad; --odd-pip: #ffffff26; --odd-pip-ring: #6a76b8;
+}
 .odd-area { position: relative; }
 .odd-grid { position: relative; }
 .pips { display: flex; align-items: center; gap: clamp(5px, 1.6vmin, 10px); }
-.pip { display: block; width: clamp(12px, 3.4vmin, 18px); height: clamp(12px, 3.4vmin, 18px); border-radius: 50%; background: #ffffffb3; box-shadow: inset 0 0 0 2px var(--line); transition: background 0.2s, transform 0.2s; }
-.pip.now { background: #fff; box-shadow: inset 0 0 0 3px var(--accent); transform: scale(1.2); }
+.pip { display: block; width: clamp(12px, 3.4vmin, 18px); height: clamp(12px, 3.4vmin, 18px); border-radius: 50%; background: var(--odd-pip); box-shadow: inset 0 0 0 2px var(--odd-pip-ring); transition: background 0.2s, transform 0.2s; }
+.pip.now { background: var(--card); box-shadow: inset 0 0 0 3px var(--accent); transform: scale(1.2); }
 .pip.ok { background: var(--good); box-shadow: none; }
 .pip.miss { background: var(--warn); box-shadow: none; }
 
 /* Every option gets the same square frame, padding and white ground: the engine proves uniqueness on the scenes, so the tile adds no difference. */
 .odd-tile {
   position: absolute; display: flex; align-items: center; justify-content: center; padding: 0;
-  border-radius: 18%; background: #fff; line-height: 1; touch-action: manipulation; font-family: inherit; /* words are set in the page's rounded font */
-  box-shadow: 0 5px 14px rgb(84 98 160 / 0.18), inset 0 0 0 4px #f1f3fb;
+  border-radius: 18%; background: var(--odd-tile); line-height: 1; touch-action: manipulation; font-family: inherit; /* words are set in the page's rounded font */
+  box-shadow: var(--shadow-tok), inset 0 0 0 4px var(--odd-ring);
   transition: transform 0.15s, box-shadow 0.2s, opacity 0.3s, left 0.3s, top 0.3s, width 0.3s, height 0.3s;
   animation: odd-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
 }
 .odd-tile:active { transform: scale(0.96); }
 .odd-tile .scene { display: block; width: 100%; height: 100%; pointer-events: none; }
-.odd-tile.dim { opacity: 0.35; box-shadow: inset 0 0 0 4px #f6c3b6; }
+.odd-tile.dim { opacity: 0.35; box-shadow: inset 0 0 0 4px var(--odd-ring-bad); }
 .odd-tile.wobble { animation: odd-wobble 0.45s ease-in-out; }
 .odd-tile.yes { transform: scale(1.08); box-shadow: 0 8px 20px rgb(124 207 160 / 0.5), inset 0 0 0 5px var(--good); z-index: 2; }
 .odd-tile.rest { opacity: 0.4; }
@@ -31,7 +36,7 @@
 /* what the engine says about the puzzle, under the board, after a puzzle that needed more than one try */
 .odd-explain {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 16px;
-  background: #fff; border-radius: 28px; box-shadow: var(--shadow); padding: 12px 14px 12px 22px; animation: odd-up 0.25s ease-out;
+  background: var(--card); border-radius: 28px; box-shadow: var(--shadow); padding: 12px 14px 12px 22px; animation: odd-up 0.25s ease-out;
 }
 .odd-explain p { flex: 1; margin: 0; font-size: clamp(15px, 4.2vmin, 20px); line-height: 1.3; font-weight: 600; color: var(--ink); overflow-y: auto; max-height: 100%; }
 .odd-explain .btn { flex: none; }
