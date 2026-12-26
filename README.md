@@ -38,6 +38,7 @@ Android: `res/values/styles.xml` is a light theme and `res/values-night/` the da
 | Number path (Zahlenpfad) | 10 (12 circles, route 1 to 5, up to 60 circles, route 1 to 20; level 9 counts down or in twos / fives, level 10 also in twos) | circles, how far to count, the counting rule, how deep wrong routes run; one puzzle per round, drag or tap from a 1 along the lines to the next number, wrong neighbours are mistakes, a hint caps the stars at 2; stars from mistakes and time against a par that grows with steps and circles, scaled per age band |
 | Maze friends (Freunde verbinden) | 13 (3x3 with 2 pairs of emoji friends up to 8x8 with 8-9 pairs, look-alike faces from level 5; levels 11-13: the three visible faces of a cube, 27 / 48 / 75 dots with 3-9 pairs) | grid or cube size, pairs, shortest path length, how many friends look alike; one puzzle per round, press a friend and drag through the dots to its partner so that every dot is used, a path cut by another path or a full board with dots left empty is a mistake, a hint draws 3 dots of the solution and caps the stars at 2; stars from mistakes and time against a par from dots and pairs, scaled per age band |
 | Traffic jam (Autostau) | 10 (6x6 sliding-car puzzle in the style of Rush Hour: 5 vehicles and a solution of 1-3 drags up to 12 vehicles, four of them trucks, and 15+ drags) | vehicles on the board, trucks, fewest drags a solution needs; one puzzle per round, drag a car or truck along its lane (or tap it and tap where it should go) until the red car reaches the exit on the right edge, undo and "start again" buttons, no hint; stars from the drags made against the optimum (3 within par plus a slack that grows from 1 to 4 with the level, 2 within 1.6 x par, else 1); the youngest age band never gets past level 4 |
+| Code breaker (Codeknacker) | 10 (Mastermind-style deduction: a hidden code of 2 slots over 3 symbols up to 5 slots over 8 symbols with repeats; from level 7 the code may repeat a symbol) | slots, symbols, repeats, guesses allowed; one code per round, 4 rounds per session; stars from guesses against the reference player's count for that code, a hint caps at 2 stars, running out of guesses is 1 star; ages 3-5 play levels 1-3 only and are told per slot which symbols are right |
 
 ## How adaptation works
 
@@ -298,6 +299,33 @@ The sliding-car puzzle known as Rush Hour (the generator and the solver are orig
 | 10 | 11-12 | 4 | 15 or more | 80% (the rest 9-14, mostly 13-14) | 146 / 120 / 354 ms |
 
 The figures are 100 boards per level on a desktop machine (Bun); a phone will be slower (not measured), which is why the next board is generated while the result dialog is up. The windows were set from such runs: a level 10 window starting at 18 drags fell back to the deepest board found in about half of the cases with an earlier version of the climb, so it starts at 15.
+
+## Code breaker
+
+Mastermind in the style of the classic, with colour dots that also carry a mark each (`src/games/dots.tsx`, shared with Sudoku, eight in all). A hidden code of `slots` symbols is drawn from `symbols` distinct dots; the player fills a row (tap a dot below, then the slots; or tap a slot to run through the dots; the swap rule keeps a repeat-free row repeat-free) and checks it with the tick button. Logic in `src/games/codebreaker/logic.ts`:
+
+- **Feedback:** the standard scoring that is correct with repeats: filled peg = right symbol in the right slot, ring = right symbol in another slot, every symbol of the code matched at most once, exact matches first. The pegs are sorted and not tied to slots. Checked against Knuth's table of the 1296 codes of 6 symbols cut by the guess 1122.
+- **Youngest band (ages 3-5):** counted pegs need a deduction a toddler does not make, so levels are capped at 1-3 (2-3 slots, 3-4 symbols, never repeats) and the feedback is positional: every slot that holds the right symbol gets a green tick, the others nothing. That is still sound deduction (the code is consistent with the ticks) and every code is solved by the reference player in at most 4 guesses.
+- **Solver:** the code space (at most 8^5 = 32768 codes, cached) is filtered by the feedback so far. The reference player opens with all-different (pairs of one symbol when repeats are on) and then always plays the first consistent code in lexicographic order. Its guess count for the very code of a round is the par; it is deterministic, so it is also the check that every level is solvable.
+- **Stars:** 3 for at most par + slack guesses (slack 1 on levels 1-3, 2 on 4-6, 3 on 7-9, 4 on 10), 2 up to 1.6 x par (at least one more than the 3-star bound), else 1. A hint reveals one slot of the code (the slot where the codes still possible differ most; the symbol is the code's own, so it is never wrong) and stays in every later row; one or two hints cap the result at 2 stars, three at 1, and the last slot is never given. Running out of guesses shows the code and is 1 star, with no dead end.
+- **Layout:** the secret row and one row per guess are dealt into 1-3 columns, whichever gives the biggest dots, so every guess stays visible in portrait and landscape.
+
+Measured with the reference player on every code of a level (levels 9 and 10 too, 16807 and 32768 codes, about 3 and 13 s):
+
+| Level | Code | Codes | Mean guesses | Worst | Guess limit |
+|---|---|---|---|---|---|
+| 1 | 2 of 3 | 6 | 2.17 | 3 | 5 |
+| 2 | 3 of 3 | 6 | 2.50 | 4 | 6 |
+| 3 | 3 of 4 | 24 | 3.08 | 4 | 7 |
+| 4 | 4 of 4 | 24 | 3.67 | 6 | 8 |
+| 5 | 4 of 5 | 120 | 3.98 | 6 | 8 |
+| 6 | 4 of 6 | 360 | 4.15 | 6 | 9 |
+| 7 | 4 of 6, repeats | 1296 | 5.02 | 8 | 10 |
+| 8 | 5 of 6 | 720 | 5.04 | 8 | 10 |
+| 9 | 5 of 7, repeats | 16807 | 6.04 | 11 | 12 |
+| 10 | 5 of 8, repeats | 32768 | 6.63 | 12 | 13 |
+
+Positional feedback (ages 3-5) on levels 1-3: mean 2.17 / 2.00 / 2.83, worst 3 / 3 / 4. Levels 7 and 8 are close in mean (5.02 and 5.04) because the repeat-free 5 of 6 code space (720) is about as hard for the strategy as 4 of 6 with repeats; level 8 also has one more slot to fill and read.
 
 ## Settings (grown-ups)
 

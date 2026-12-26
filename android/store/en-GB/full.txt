@@ -13,7 +13,7 @@ NUMBER LADDER
 Tap the numbered tokens in order, fast. Later with several colours, each its own ladder, and some counting down.
 
 WORD SEARCH
-Find the hidden words, from 5x5 grids with three short words up to 14x14 with words in every direction. Starts with nouns, adds adjectives and verbs. The words match the player's age, and older players can switch the word language between English and German.
+Find the hidden words, from 5x5 grids with three short words up to 14x14 with words in every direction. Starts with nouns, adds adjectives and verbs. Older players can switch the word language between English and German.
 
 CHANGE
 How much do the things cost, and how much change do you get back? From whole dollars to every cent.
@@ -25,7 +25,7 @@ LABYRINTH
 Guide a little friend through the maze to the goal, collecting stars on the way. From a tiny maze for little ones to a big one with several routes.
 
 OPPOSITES (ages 6+)
-One word is shown: pick its opposite from several choices. Hundreds of word pairs in English and German, from hot and cold to ephemeral and permanent.
+One word is shown: pick its opposite from several choices. Hundreds of word pairs, from hot and cold to ephemeral and permanent.
 
 ODD ONE OUT
 Which one does not belong? Pictures, words, colours and puzzle figures, from four easy pictures to eight tricky look-alikes. Every puzzle has exactly one answer, and after a mistake the game explains why.
@@ -54,18 +54,21 @@ Connect each pair of friends with a path so that every dot is used and no two pa
 TRAFFIC JAM
 Slide cars and trucks out of the way to free the red car. From a handful of moves to real head-scratchers.
 
+CODE BREAKER
+Crack the hidden code of colourful symbols. After every guess you learn how many sit in the right place and how many only in the wrong one. From two slots to five.
+
 ADAPTS TO EACH PLAYER
-Every player gets their own profile with a name, an avatar and an age group (3-5, 6-9, 10-15, 16+). The game starts at a sensible level for that age and then follows you: clean rounds move you up, tough rounds ease you back down, so it always stays challenging but never frustrating.
+Every player gets their own profile with a name, an avatar and an age group (3-5, 6-9, 10-15, 16+). Each game starts at a sensible level and then follows you: clean rounds move you up, tough ones ease you back down, so it stays challenging but never frustrating.
 
 Games come in short sessions with a summary at the end.
 
 MADE FOR SHARING A TABLET
 - Several local profiles on one device, each with its own stars and progress
-- Large, friendly cards with soft sounds and almost no text, so little ones can play on their own
+- Friendly cards, soft sounds and almost no text, so little ones can play on their own
 - Layouts follow your screen: phones, tablets, portrait and landscape
 - English and German, switchable in the app
 
 PRIVATE BY DESIGN
 - No account, no ads, no tracking, no internet needed
 - All profiles and progress stay on your device
-- An optional heart button, hidden behind a grown-ups question, links to a voluntary tip jar
+- An optional heart button, behind a grown-ups question, links to a voluntary tip jar

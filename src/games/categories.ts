@@ -21,6 +21,7 @@ export const CATEGORY_OF: Record<string, Category> = {
   binero: "logic",
   friends: "logic",
   traffic: "logic",
+  codebreaker: "logic",
   words: "words",
   opposites: "words",
   wordsplit: "words",

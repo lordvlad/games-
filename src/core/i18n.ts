@@ -129,6 +129,17 @@ const en = {
   trafficReset: "Start again",
   trafficMoves: "Moves",
   trafficPar: "Moves for 3 stars",
+  codebreaker: "Code breaker",
+  codebreakerHint: "Crack the secret code of symbols",
+  codebreakerBoard: "Guesses and the secret code",
+  codebreakerSecret: "Secret code",
+  codebreakerSlot: "Slot",
+  codebreakerSymbol: "Symbol",
+  codebreakerCheck: "Check",
+  codebreakerClear: "Clear row",
+  codebreakerTip: "Hint",
+  codebreakerRight: "right place",
+  codebreakerWrong: "wrong place",
 };
 const de: typeof en = {
   app: "Brain Train",
@@ -261,6 +272,17 @@ const de: typeof en = {
   trafficReset: "Von vorn",
   trafficMoves: "Züge",
   trafficPar: "Züge für 3 Sterne",
+  codebreaker: "Codeknacker",
+  codebreakerHint: "Knacke den geheimen Code aus Zeichen",
+  codebreakerBoard: "Versuche und der geheime Code",
+  codebreakerSecret: "Geheimer Code",
+  codebreakerSlot: "Platz",
+  codebreakerSymbol: "Zeichen",
+  codebreakerCheck: "Prüfen",
+  codebreakerClear: "Reihe leeren",
+  codebreakerTip: "Tipp",
+  codebreakerRight: "richtiger Platz",
+  codebreakerWrong: "falscher Platz",
 };
 
 export type Key = keyof typeof en;

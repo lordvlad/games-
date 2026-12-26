@@ -38,6 +38,8 @@ import { Friends } from "./friends/Friends";
 import * as friends from "./friends/logic";
 import { Traffic } from "./traffic/Traffic";
 import * as traffic from "./traffic/logic";
+import { Codebreaker } from "./codebreaker/Codebreaker";
+import * as codebreaker from "./codebreaker/logic";
 
 /** A game in the library. Add one entry here to get a tile on the home screen and per-profile adaptive difficulty. */
 export interface GameDef {
@@ -256,6 +258,17 @@ export const GAMES: GameDef[] = [
     maxLevel: traffic.MAX_LEVEL,
     start: traffic.START_LEVELS,
     Component: Traffic,
+  },
+  {
+    id: codebreaker.GAME_ID,
+    name: "codebreaker",
+    hint: "codebreakerHint",
+    icon: "🔐",
+    tint: "#efe6fa",
+    tintDark: "#4a3f5a",
+    maxLevel: codebreaker.MAX_LEVEL,
+    start: codebreaker.START_LEVELS,
+    Component: Codebreaker,
   },
 ];
 

@@ -8,30 +8,14 @@ import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
 import { Icon } from "../../ui/Icon";
 import { Stars } from "../../ui/Stars";
+import { Dot } from "../dots";
 import { boxOf, clashes, colOf, emptyCount, freeDigits, GAME_ID, generate, geometry, LEVELS, MAX_LEVEL, parSeconds, rowOf, START_LEVELS, starsForRun, useDots } from "./logic";
 import "./sudoku.css";
 
 const now = () => performance.now() / 1000;
 
-/** Colour dots: every one has its own colour AND its own mark inside, so they stay apart without colour vision. */
-const DOTS = [
-  { fill: "#ec6a5e", edge: "#c8473b", ink: "#fff", mark: <path d="M50 27 73 68H27z" /> },
-  { fill: "#5b8def", edge: "#3967cb", ink: "#fff", mark: <rect x="32" y="32" width="36" height="36" rx="4" /> },
-  { fill: "#f4c542", edge: "#d19e17", ink: "#6b4f00", mark: <path d="M50 24 76 50 50 76 24 50z" /> },
-  { fill: "#52bd83", edge: "#2f995f", ink: "#fff", mark: <path d="M42 27h16v15h15v16H58v15H42V58H27V42h15z" /> },
-  { fill: "#a577e0", edge: "#7e4fbf", ink: "#fff", mark: <circle cx="50" cy="50" r="17" fill="none" stroke-width="9" /> },
-  { fill: "#f28c38", edge: "#cb6916", ink: "#fff", mark: <><rect x="27" y="34" width="46" height="10" rx="5" /><rect x="27" y="56" width="46" height="10" rx="5" /></> },
-];
-
 function Sym({ v, dots }: { v: number; dots: boolean }) {
-  if (!dots) return <>{v}</>;
-  const d = DOTS[v - 1];
-  return (
-    <svg class="sdk-dot" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="44" fill={d.fill} stroke={d.edge} stroke-width="5" />
-      <g fill={d.ink} stroke={d.ink}>{d.mark}</g>
-    </svg>
-  );
+  return dots ? <Dot i={v - 1} class="sdk-dot" /> : <>{v}</>;
 }
 
 const FRAME = 8; // board border, both sides
