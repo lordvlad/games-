@@ -19,7 +19,7 @@ export interface OppositesLevel {
   choices: number;
   /** Prompts per part of speech; adjectives come first, nouns from level 4, verbs from level 6 (particles never occur in pairs). */
   mix: Record<"a" | "n" | "v", number>;
-  /** How many tiers above the band's floor the prompts may reach (up to the band's ceiling); higher tiers weigh more. */
+  /** How many tiers above the band's floor the prompts may reach (up to the band's ceiling); the higher the number, the more the top tier weighs (1 + index * reach), so levels with the same range still differ. */
   reach: number;
   decoys: Decoys;
   /** Seconds an excellent player needs per option shown: the pace per option tightens as the options multiply. */
@@ -36,7 +36,7 @@ export const LEVELS: OppositesLevel[] = [
   { level: 7, choices: 5, mix: { a: 3, n: 3, v: 2 }, reach: 1, decoys: "alike", perChoice: 0.95 },
   { level: 8, choices: 5, mix: { a: 3, n: 2, v: 3 }, reach: 2, decoys: "alike", perChoice: 0.9 },
   { level: 9, choices: 6, mix: { a: 3, n: 2, v: 3 }, reach: 2, decoys: "alike", perChoice: 0.85 },
-  { level: 10, choices: 6, mix: { a: 3, n: 2, v: 3 }, reach: 2, decoys: "alike", perChoice: 0.8 },
+  { level: 10, choices: 7, mix: { a: 2, n: 2, v: 4 }, reach: 3, decoys: "alike", perChoice: 0.75 },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 1, teen: 3, adult: 4 };
@@ -69,10 +69,10 @@ export interface Question {
 }
 
 /** Prompt entries for one slot: unused pairs of the part of speech, tier picked with a weight that favours the higher tiers. */
-function pickEntry(pool: Entry[], tiers: number[], pos: Pos | null, used: Set<number>, rng: () => number): Entry | null {
+function pickEntry(pool: Entry[], tiers: number[], pos: Pos | null, used: Set<number>, reach: number, rng: () => number): Entry | null {
   const open = pool.filter(e => !used.has(e.pair) && (pos === null || e.pos === pos));
   const byTier = tiers.map(t => open.filter(e => e.tier === t));
-  const weights = byTier.map((list, i) => (list.length ? 1 + i : 0));
+  const weights = byTier.map((list, i) => (list.length ? 1 + i * reach : 0));
   const total = weights.reduce((s, x) => s + x, 0);
   if (total === 0) return null;
   let r = rng() * total;
@@ -123,7 +123,7 @@ export function buildRound(cfg: OppositesLevel, band: Band, lang: Lang, rng: () 
   const out: Question[] = [];
   for (const pos of slots) {
     // a part of speech that ran out falls back to any word of the tiers
-    const e = pickEntry(pool, tiers, pos, used, rng) ?? pickEntry(pool, tiers, null, used, rng);
+    const e = pickEntry(pool, tiers, pos, used, cfg.reach, rng) ?? pickEntry(pool, tiers, null, used, cfg.reach, rng);
     if (!e) break;
     used.add(e.pair);
     const options = shuffle([e.other, ...pickDecoys(cfg, band, lang, e, rng)], rng);
@@ -137,11 +137,14 @@ const bandPace: Record<Band, number> = { tiny: 2, kid: 1.7, teen: 1.25, adult: 1
 /** Time (s) for an excellent round: reading the prompt, then every option in turn. */
 export const parSeconds = (cfg: OppositesLevel, band: Band) => PROMPTS * (1.5 + cfg.perChoice * cfg.choices) * bandPace[band];
 
-/** Stars from first-try accuracy (weighs most) and speed: par pace or better costs nothing, twice par takes 30 %. */
+/**
+ * Stars from the share of prompts answered right on the first try and speed. The pace costs nothing at par or better and at most half:
+ * clean rounds keep three stars up to about 2.8 times par, a single slip up to about 1.8 times par, two slips only at a brisk pace.
+ */
 export function starsForRound(cfg: OppositesLevel, band: Band, firstTry: number, seconds: number): Stars {
   const accuracy = firstTry / PROMPTS;
-  const speed = Math.min(1, 0.4 + (0.6 * parSeconds(cfg, band)) / Math.max(0.1, seconds));
-  return starsFor(accuracy ** 1.5 * speed);
+  const speed = 0.5 + 0.5 * Math.min(1, parSeconds(cfg, band) / Math.max(0.1, seconds));
+  return starsFor(accuracy * speed);
 }
 
 export interface BoardFit {

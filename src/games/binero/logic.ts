@@ -42,9 +42,9 @@ export const LEVELS: BineroLevel[] = [
   { level: 5, n: 8, givens: 26, maxTech: 3, needTech: 2, marks: true },
   { level: 6, n: 8, givens: 20, maxTech: 3, needTech: 3, marks: true },
   { level: 7, n: 10, givens: 34, maxTech: 3, needTech: 3, marks: false },
-  { level: 8, n: 10, givens: 28, maxTech: 4, needTech: 4, marks: false },
-  { level: 9, n: 12, givens: 50, maxTech: 4, needTech: 4, marks: false },
-  { level: 10, n: 12, givens: 38, maxTech: 4, needTech: 4, marks: false },
+  { level: 8, n: 10, givens: 30, maxTech: 4, needTech: 4, marks: false },
+  { level: 9, n: 12, givens: 42, maxTech: 4, needTech: 4, marks: false },
+  { level: 10, n: 12, givens: 34, maxTech: 4, needTech: 4, marks: false },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
@@ -404,13 +404,13 @@ export const format = (g: Grid, n: number): string[] =>
 
 const bandPace: Record<Band, number> = { tiny: 3, kid: 1.8, teen: 1.2, adult: 1 };
 
-/** Seconds for an excellent solve: a look over the board plus a little more than a second per empty cell, rising with the level's depth of reasoning. */
+/** Seconds for an unhurried solve: a look over the board plus about two seconds per empty cell (tap and think), rising with the level's depth of reasoning. */
 export function parSeconds(level: number, open: number, band: Band): number {
-  return (4 + open * (1.2 + 0.15 * level)) * bandPace[band];
+  return (5 + open * (1.9 + 0.2 * level)) * bandPace[band];
 }
 
 /** 1 for no mistakes; each costs more on a small board (a wrong cell out of 7 hurts, out of 100 hardly). */
-export const mistakeFactor = (mistakes: number, open: number) => 1 / (1 + mistakes / (2 + open / 16));
+export const mistakeFactor = (mistakes: number, open: number) => 1 / (1 + mistakes / (3 + open / 12));
 
 /** 1 up to par, falling to 0.5 at three times par and staying there. */
 export const timeFactor = (par: number, seconds: number) => (seconds <= par ? 1 : Math.max(0.5, 1 - (0.25 * (seconds - par)) / par));

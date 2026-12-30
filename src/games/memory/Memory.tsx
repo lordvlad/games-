@@ -7,7 +7,7 @@ import type { Band, Profile } from "../../core/types";
 import { GameShell } from "../../ui/GameShell";
 import { useSize } from "../../ui/hooks";
 import { Icon } from "../../ui/Icon";
-import { bestFit, buildDeck, flipBackMs, GAME_ID, LEVELS, MAX_LEVEL, previewFor, START_LEVELS, starsForRound, type MemoryLevel } from "./logic";
+import { avoidableMiss, bestFit, buildDeck, flipBackMs, GAME_ID, LEVELS, MAX_LEVEL, previewFor, START_LEVELS, starsForRound, type MemoryLevel } from "./logic";
 
 interface Burst {
   id: number;
@@ -46,7 +46,7 @@ function Round({ cfg, band, onDone }: RoundProps) {
   const [bursts, setBursts] = useState<Burst[]>([]);
 
   // Mutable game state lives in a ref so the timers below never read stale closures.
-  const g = useRef({ locked: true, attempts: 0, pairs: 0, open: [] as number[] });
+  const g = useRef({ locked: true, attempts: 0, misses: 0, turned: new Set<number>(), pairs: 0, open: [] as number[] });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => void timers.current.push(setTimeout(fn, ms));
 
@@ -95,10 +95,12 @@ function Round({ cfg, band, onDone }: RoundProps) {
         burst(b);
         if (s.pairs === pairsTotal) {
           sound.celebrate();
-          later(() => onDone(starsForRound(pairsTotal, s.attempts), { tries: s.attempts, mistakes: s.attempts - pairsTotal }), 750);
+          later(() => onDone(starsForRound(pairsTotal, s.misses), { tries: s.attempts, mistakes: s.misses }), 750);
         } else s.locked = false;
       }, 260);
     } else {
+      if (avoidableMiss(deck, s.turned, a, b)) s.misses++;
+      s.turned.add(a).add(b);
       sound.miss();
       later(() => setWobble([a, b]), 280);
       later(() => {

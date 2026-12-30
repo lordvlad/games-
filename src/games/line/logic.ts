@@ -1,4 +1,4 @@
-import { starsFor, type Stars } from "../../core/adaptive";
+import type { Stars } from "../../core/adaptive";
 import type { Band } from "../../core/types";
 import { degrees, dist, makeEdge, oddVertices, orient, pointAt, project, type Oriented, type Pt, type Shape } from "./graph";
 import { allShapes } from "./shapes";
@@ -55,8 +55,11 @@ export function pickShape(level: number, avoid?: string, rng: () => number = Mat
   return variant(options[Math.floor(rng() * options.length)], rng);
 }
 
-/** First try 3 stars, second 2, then 1. Watching the solution caps the round at 1. */
-export const starsForAttempts = (attempts: number, peeked: boolean): Stars => (peeked ? 1 : starsFor(1 / Math.max(1, attempts)));
+/**
+ * A slipped finger or a dead end costs an attempt, and a second try is part of a normal round: tries 1-2 earn 3 stars, 3-4 earn 2,
+ * from the fifth on 1. Watching the solution caps the round at 1.
+ */
+export const starsForAttempts = (attempts: number, peeked: boolean): Stars => (peeked || attempts >= 5 ? 1 : attempts >= 3 ? 2 : 3);
 
 /** Distances in figure units (the figure is drawn in a 100x100 box). */
 const GRAB = 13;

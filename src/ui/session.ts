@@ -14,6 +14,7 @@ const ROUNDS: Record<string, number> = {
   binero: 4,
   traffic: 4,
   codebreaker: 4,
+  numpath: 4,
 };
 export const DEFAULT_ROUNDS = 6;
 export const roundsFor = (gameId: string, override?: number) => override ?? ROUNDS[gameId] ?? DEFAULT_ROUNDS;

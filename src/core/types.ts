@@ -9,6 +9,8 @@ export const BANDS: Band[] = ["tiny", "kid", "teen", "adult"];
 export interface GameStats {
   /** Skill estimate: floor(rating) is the level played next; the fraction is progress towards the next level. */
   rating: number;
+  /** Recent struggle at this level (see `nextRating`); absent in saves from before it existed. */
+  lows?: number;
   /** Highest level ever played. */
   best: number;
   rounds: number;

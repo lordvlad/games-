@@ -151,7 +151,7 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
     timers.current.push(window.setTimeout(() => setLeaving(true), 120));
     timers.current.push(
       window.setTimeout(() => {
-        onDone(starsForMoves(next.moves, par, level), { tries: next.moves, mistakes: Math.max(0, next.moves - par) });
+        onDone(starsForMoves(next.moves, par), { tries: next.moves, mistakes: Math.max(0, next.moves - par) });
         // the next board is made while the dialog is up
         window.setTimeout(() => {
           const key = spareKey(level, band);
@@ -263,7 +263,7 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
     return cells;
   }, [pick, pos, grid]);
 
-  const earned = starsForMoves(play.moves, par, level);
+  const earned = starsForMoves(play.moves, par);
   const row = vs[0].lane;
 
   return (
@@ -274,9 +274,9 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
             <Moves />
             <b key={play.moves}>{play.moves}</b>
           </div>
-          <div class="tj-par" aria-label={`${t("trafficPar")}: ${threeStarMoves(par, level)}`} title={t("trafficPar")}>
+          <div class="tj-par" aria-label={`${t("trafficPar")}: ${threeStarMoves(par)}`} title={t("trafficPar")}>
             <Flag />
-            <span>{threeStarMoves(par, level)}</span>
+            <span>{threeStarMoves(par)}</span>
           </div>
         </div>
         <Stars earned={earned} size={22} total={3} />

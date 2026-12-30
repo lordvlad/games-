@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-  begin, explore, generate, GOAL, isSolved, LEVELS, levelCfg, MAX_LEVEL, occupancy, release, restart, settle, SIZE, slack, slideRange, solve, starsForMoves, threeStarMoves,
+  begin, explore, generate, GOAL, isSolved, LEVELS, levelCfg, MAX_LEVEL, occupancy, release, restart, settle, SIZE, slideRange, solve, starsForMoves, threeStarMoves,
   TINY_CAP, twoStarMoves, undo, type Puzzle, type Vehicle,
 } from "../src/games/traffic/logic";
 
@@ -292,25 +292,22 @@ test("undo takes the last move back but the counter keeps it; restart puts every
   expect(GOAL).toBe(SIZE - 2);
 });
 
-test("stars: 3 within par plus a slack that grows with the level, 2 within about 1.6 times par, otherwise 1", () => {
-  expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(slack)).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 3, 4]);
-  // level 3, par 5: 6 moves still earn 3 stars, up to 8 earn 2
-  expect([5, 6, 7, 8, 9].map(m => starsForMoves(m, 5, 3))).toEqual([3, 3, 2, 2, 1]);
-  // level 10, par 17: 3 stars to 21, 2 stars to 28 (1.6 x 17 = 27.2, rounded up)
-  expect(threeStarMoves(17, 10)).toBe(21);
-  expect(twoStarMoves(17, 10)).toBe(28);
-  expect([17, 21, 22, 28, 29].map(m => starsForMoves(m, 17, 10))).toEqual([3, 3, 2, 2, 1]);
+test("stars: 3 within half as many moves again as par (plus one), 2 within two and a half times par, otherwise 1", () => {
+  // par 5: 3 stars to 8, 2 stars to 13
+  expect([5, 8, 9, 13, 14].map(m => starsForMoves(m, 5))).toEqual([3, 3, 2, 2, 1]);
+  // par 17: 3 stars to 26, 2 stars to 43 (2.5 x 17 = 42.5, rounded up)
+  expect(threeStarMoves(17)).toBe(26);
+  expect(twoStarMoves(17)).toBe(43);
+  expect([17, 26, 27, 43, 44].map(m => starsForMoves(m, 17))).toEqual([3, 3, 2, 2, 1]);
   // par 1: the two-star limit is still above the three-star one
-  expect(twoStarMoves(1, 1)).toBeGreaterThan(threeStarMoves(1, 1));
-  for (let level = 1; level <= MAX_LEVEL; level++) {
-    for (let par = 1; par <= 25; par++) {
-      let last = 3;
-      for (let m = 0; m <= 60; m++) {
-        const s = starsForMoves(m, par, level);
-        expect(s).toBeLessThanOrEqual(last);
-        last = s;
-      }
-      expect(starsForMoves(par, par, level)).toBe(3);
+  expect(twoStarMoves(1)).toBeGreaterThan(threeStarMoves(1));
+  for (let par = 1; par <= 25; par++) {
+    let last = 3;
+    for (let m = 0; m <= 90; m++) {
+      const s = starsForMoves(m, par);
+      expect(s).toBeLessThanOrEqual(last);
+      last = s;
     }
+    expect(starsForMoves(par, par)).toBe(3);
   }
 });

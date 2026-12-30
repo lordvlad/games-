@@ -27,19 +27,20 @@ export interface WordsLevel {
 /*
  * Rules of thumb from puzzle-maker and teacher sources (no formal norms exist): pre-K 5x5 with 3 short words across only;
  * ages 6-8 about 10x10 with 6-10 words across/down; diagonals from 7-8, backward words from about 10; grid size is the main
- * difficulty dial; older solvers take 12x12 and up with 12-18 words. The ladder below walks through exactly that.
+ * difficulty dial; older solvers take 12x12 and up. The ladder below grows the grid by one row and column per level (a player's search
+ * time per level then rises by about a third each step, see `parSeconds`), and the backward directions come in one by one.
  */
 export const LEVELS: WordsLevel[] = [
   { level: 1, size: 5, words: 3, minLen: 3, maxLen: 4, dirs: 1, adj: 0, verb: 0 },
   { level: 2, size: 6, words: 4, minLen: 3, maxLen: 5, dirs: 2, adj: 0, verb: 0 },
-  { level: 3, size: 8, words: 5, minLen: 3, maxLen: 5, dirs: 2, adj: 0, verb: 0 },
-  { level: 4, size: 8, words: 6, minLen: 4, maxLen: 6, dirs: 2, adj: 0, verb: 0 },
-  { level: 5, size: 10, words: 7, minLen: 4, maxLen: 6, dirs: 3, adj: 0.3, verb: 0 },
+  { level: 3, size: 7, words: 5, minLen: 3, maxLen: 5, dirs: 2, adj: 0, verb: 0 },
+  { level: 4, size: 8, words: 6, minLen: 4, maxLen: 6, dirs: 3, adj: 0, verb: 0 },
+  { level: 5, size: 9, words: 7, minLen: 4, maxLen: 6, dirs: 3, adj: 0.3, verb: 0 },
   { level: 6, size: 10, words: 8, minLen: 4, maxLen: 7, dirs: 3, adj: 0.3, verb: 0 },
-  { level: 7, size: 12, words: 9, minLen: 4, maxLen: 7, dirs: 4, adj: 0.25, verb: 0.25 },
-  { level: 8, size: 12, words: 10, minLen: 5, maxLen: 8, dirs: 8, adj: 0.25, verb: 0.25 },
-  { level: 9, size: 13, words: 12, minLen: 5, maxLen: 9, dirs: 8, adj: 0.25, verb: 0.25 },
-  { level: 10, size: 14, words: 14, minLen: 5, maxLen: 10, dirs: 8, adj: 0.25, verb: 0.25 },
+  { level: 7, size: 11, words: 9, minLen: 4, maxLen: 7, dirs: 4, adj: 0.25, verb: 0.25 },
+  { level: 8, size: 12, words: 9, minLen: 5, maxLen: 8, dirs: 5, adj: 0.25, verb: 0.25 },
+  { level: 9, size: 13, words: 10, minLen: 5, maxLen: 9, dirs: 6, adj: 0.25, verb: 0.25 },
+  { level: 10, size: 14, words: 11, minLen: 5, maxLen: 10, dirs: 8, adj: 0.25, verb: 0.25 },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
@@ -195,6 +196,17 @@ export const cellKey = key;
 
 const bandPace: Record<Band, number> = { tiny: 3, kid: 1.8, teen: 1.25, adult: 1 };
 
-/** Time (s) for an excellent run: finding a word takes longer in a bigger grid. */
-export const parSeconds = (cfg: WordsLevel, band: Band) => cfg.words * (2.5 + 0.35 * Math.max(cfg.size, BANDS[band].minSize)) * bandPace[band];
-export const starsForTime = (cfg: WordsLevel, band: Band, seconds: number): Stars => starsFor(parSeconds(cfg, band) / Math.max(0.1, seconds));
+/** Relative effort of scanning for a word when the first `n` directions are in use: diagonals and backwards words are harder to spot. */
+const SCAN = [1, 1.25, 1.5, 1.75, 2, 2.2, 2.3, 2.4];
+
+/**
+ * Time (s) for an excellent run: per word about 3 s to read it and drag over it, plus a search of the whole grid (0.045 s a cell, more
+ * with more directions). A competent player of the band takes about 1.1 times this; the time is the only thing that counts here.
+ */
+export const parSeconds = (cfg: WordsLevel, band: Band) => {
+  const size = Math.max(cfg.size, BANDS[band].minSize);
+  return 0.9 * cfg.words * (3.2 + 0.045 * size * size * SCAN[cfg.dirs - 1]) * bandPace[band];
+};
+/** Up to about 1.7 times par earns three stars, up to 2.9 times two (the ratio is softened so a clean, slow search is never one star). */
+export const starsForTime = (cfg: WordsLevel, band: Band, seconds: number): Stars =>
+  starsFor(Math.min(1, parSeconds(cfg, band) / Math.max(0.1, seconds)) ** 0.75);

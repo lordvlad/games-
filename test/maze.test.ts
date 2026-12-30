@@ -92,24 +92,18 @@ test("a loop gives a second route over part of the solution", () => {
   for (const cfg of LEVELS.filter(l => l.loops > 0)) for (const seed of SEEDS) {
     const m = generate({ ...cfg, stars: 0 }, seeded(seed), 1.4);
     const way = shortestPath(m, m.start, m.goal);
-    // blocking any single room on the shortest way except the ends must leave a way round for at least one of them
-    const bypass = way.slice(1, -1).some(skip => {
-      const { dist } = distances({ ...m, open: closeRoom(m, skip) }, [m.start]);
-      return dist[m.goal] >= 0;
+    // closing any single passage of the shortest way must leave a way round for at least one of them
+    const bypass = way.slice(1).some((to, i) => {
+      const from = way[i];
+      const open = m.open.slice();
+      const back = to === from + 1 ? [E, W] : to === from - 1 ? [W, E] : to === from + m.cols ? [S, N] : [N, S];
+      open[from] &= ~back[0];
+      open[to] &= ~back[1];
+      return distances({ ...m, open }, [m.start]).dist[m.goal] >= 0;
     });
     expect(bypass).toBe(true);
   }
 });
-
-function closeRoom(m: Maze, room: number) {
-  const open = m.open.slice();
-  open[room] = 0;
-  for (const nb of neighbours(m, room)) {
-    const back = nb === room - 1 ? E : nb === room + 1 ? W : nb === room - m.cols ? S : N;
-    open[nb] &= ~back;
-  }
-  return open;
-}
 
 test("stars are reachable, distinct, off the straight way, and counted into the optimal tour", () => {
   for (const { cfg, m } of mazes()) {
@@ -236,11 +230,14 @@ test("par grows with the maze and slows for younger players; stars follow time a
   const par = parSeconds(cfg, 30, "kid");
   expect(starsForRun(par, par * 0.5, 30, 30)).toBe(3);
   expect(starsForRun(par, par * 1.3, 30, 30)).toBe(3);
-  expect(starsForRun(par, par * 1.8, 30, 30)).toBe(2);
-  expect(starsForRun(par, par * 4, 30, 30)).toBe(1);
-  // quick but wandering into dead ends: 40 extra steps on a 30 step tour
-  expect(starsForRun(par, par, 30, 36)).toBe(3);
-  expect(starsForRun(par, par, 30, 60)).toBe(2);
+  // time is minor: up to twice par is free, a slow but clean solve is no worse than 2 stars until far over par
+  expect(starsForRun(par, par * 1.9, 30, 30)).toBe(3);
+  expect(starsForRun(par, par * 3, 30, 30)).toBe(2);
+  expect(starsForRun(par, par * 6, 30, 30)).toBe(1);
+  // quick but wandering into dead ends: a few extra steps are free, doubling the tour still earns 3 stars
+  expect(starsForRun(par, par, 30, 39)).toBe(3);
+  expect(starsForRun(par, par, 30, 60)).toBe(3);
+  expect(starsForRun(par, par, 30, 80)).toBe(2);
   expect(starsForRun(par, par, 30, 150)).toBe(1);
   expect(runScore(par, par, 30, 20)).toBe(1);
 });

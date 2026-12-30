@@ -19,22 +19,33 @@ export const threesOf = (rating: number, maxLevel: number) => {
   return Math.min(THREES_TO_LEVEL_UP - 1, Math.max(0, Math.round((rating - level) * THREES_TO_LEVEL_UP)));
 };
 
+/** Struggle a player may pile up at a level before moving down: a bad-luck run of one or two rounds never costs a level. */
+export const LOWS_TO_LEVEL_DOWN = 3;
+
+export interface Progress {
+  /** `level + threes / THREES_TO_LEVEL_UP`, see `threesOf`. */
+  rating: number;
+  /** Struggle count: up by one for a 1-star round, down by one for 2 stars, cleared by 3 stars or a level change. */
+  lows: number;
+}
+
 /**
- * Update after a round. A level is left upwards only after a few 3-star rounds at it, so one lucky round never moves a player on:
- * 3 stars counts one towards the next level, 2 stars changes nothing, 1 star takes one back (and at none, drops a level, landing
- * one short of moving up again). The top level keeps its count just below the next step.
+ * Update after a round. A level is left upwards only after a few 3-star rounds at it, so one lucky round never moves a player on.
+ * Going down needs sustained struggle: the first 1-star round costs nothing, the second in a row takes back one 3-star round,
+ * the third drops a level (landing one short of moving up again). The top level keeps its count just below the next step.
  */
-export function nextRating(rating: number, stars: Stars, maxLevel: number): number {
+export function nextRating({ rating, lows }: Progress, stars: Stars, maxLevel: number): Progress {
   const level = levelOf(rating, maxLevel);
   const threes = threesOf(rating, maxLevel);
-  const at = (l: number, t: number) => l + t / THREES_TO_LEVEL_UP;
-  if (stars === 2) return at(level, threes);
+  const at = (l: number, t: number, low: number): Progress => ({ rating: l + t / THREES_TO_LEVEL_UP, lows: low });
+  if (stars === 2) return at(level, threes, Math.max(0, lows - 1));
   if (stars === 3) {
-    if (threes + 1 < THREES_TO_LEVEL_UP) return at(level, threes + 1);
-    return level >= maxLevel ? at(level, THREES_TO_LEVEL_UP - 1) : at(level + 1, 0);
+    if (threes + 1 < THREES_TO_LEVEL_UP) return at(level, threes + 1, 0);
+    return level >= maxLevel ? at(level, THREES_TO_LEVEL_UP - 1, 0) : at(level + 1, 0, 0);
   }
-  if (threes > 0) return at(level, threes - 1);
-  return level <= 1 ? at(1, 0) : at(level - 1, THREES_TO_LEVEL_UP - 1);
+  const low = lows + 1;
+  if (low >= LOWS_TO_LEVEL_DOWN) return level <= 1 ? at(1, 0, 0) : at(level - 1, THREES_TO_LEVEL_UP - 1, 0);
+  return at(level, low > 1 ? Math.max(0, threes - 1) : threes, low);
 }
 
 /** Starting level per age band, as a rating. */

@@ -5,7 +5,7 @@ import { asGraph, cubeGraph, gridGraph, type Graph, type Shape } from "./graph";
 
 export const GAME_ID = "friends";
 export const MAX_LEVEL = 13;
-export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
+export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 6 };
 
 export type Rng = () => number;
 
@@ -720,7 +720,7 @@ const PACE: Record<Band, number> = { tiny: 3, kid: 1.8, teen: 1.3, adult: 1 };
 
 /** Seconds for full speed points: grows with the dots and the pairs, scaled per age band. */
 export function parSeconds(cells: number, pairs: number, band: Band): number {
-  return (4 + cells + 1.5 * pairs) * PACE[band];
+  return (4 + 1.3 * cells + 2 * pairs) * PACE[band];
 }
 
 /**

@@ -119,8 +119,8 @@ test("a line is never counted twice", () => {
   expect(t.status).toBe("drawing");
 });
 
-test("star rating follows attempts; watching the solution caps it", () => {
-  expect([1, 2, 3, 5].map(n => starsForAttempts(n, false))).toEqual([3, 2, 1, 1]);
+test("a second attempt is free, 3-4 attempts earn 2 stars, 5+ one; watching the solution caps it", () => {
+  expect([1, 2, 3, 4, 5, 8].map(n => starsForAttempts(n, false))).toEqual([3, 3, 2, 2, 1, 1]);
   expect(starsForAttempts(1, true)).toBe(1);
   expect(pickShape(5, "x").edges.length).toBeGreaterThan(0);
 });

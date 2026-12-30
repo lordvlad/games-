@@ -15,17 +15,19 @@ export interface LadderLevel {
   down: number;
 }
 
+// Tiles of one colour are sorted on its own, so extra colours split the scanning work; the boards grow with every level so the
+// effort (see parSeconds) rises steadily instead of dropping when colours arrive.
 export const LEVELS: LadderLevel[] = [
   { level: 1, tokens: 4, max: 9, colors: 1, down: 0 },
   { level: 2, tokens: 6, max: 20, colors: 1, down: 0 },
   { level: 3, tokens: 8, max: 50, colors: 1, down: 0 },
   { level: 4, tokens: 10, max: 99, colors: 1, down: 0 },
-  { level: 5, tokens: 8, max: 20, colors: 2, down: 0 },
-  { level: 6, tokens: 10, max: 50, colors: 2, down: 0 },
-  { level: 7, tokens: 12, max: 99, colors: 3, down: 0 },
-  { level: 8, tokens: 10, max: 50, colors: 2, down: 1 },
-  { level: 9, tokens: 12, max: 99, colors: 3, down: 1 },
-  { level: 10, tokens: 15, max: 99, colors: 3, down: 2 },
+  { level: 5, tokens: 14, max: 50, colors: 2, down: 0 },
+  { level: 6, tokens: 16, max: 50, colors: 2, down: 0 },
+  { level: 7, tokens: 18, max: 99, colors: 3, down: 0 },
+  { level: 8, tokens: 18, max: 99, colors: 2, down: 1 },
+  { level: 9, tokens: 22, max: 99, colors: 3, down: 1 },
+  { level: 10, tokens: 24, max: 99, colors: 3, down: 2 },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 4, adult: 5 };
@@ -61,12 +63,22 @@ export function buildDeal(cfg: LadderLevel, rng: () => number = Math.random): De
   return { tiles, chains, down: isDown };
 }
 
-const bandPace: Record<Band, number> = { tiny: 2.2, kid: 1.5, teen: 1.15, adult: 1 };
+const bandPace: Record<Band, number> = { tiny: 2.6, kid: 1.6, teen: 1.15, adult: 1 };
 
-/** Time (s) for an excellent run: more tiles to scan, bigger numbers, several chains and counting down all slow the eye. */
+/**
+ * Time (s) a competent player of the band needs at an unhurried pace: a second to take in the board, then per tap 0.6 s to aim
+ * and tap plus a scan for the next number among the tiles of its own colour still on the table (0.09 s each; bigger numbers,
+ * counting down and several colours to tell apart slow the scan). Dealt colours are split evenly.
+ */
 export function parSeconds(cfg: LadderLevel, band: Band): number {
-  const perTap = (0.8 + (cfg.max > 9 ? 0.2 : 0) + (cfg.max > 50 ? 0.2 : 0) + 0.25 * (cfg.colors - 1) + (cfg.down ? 0.3 : 0)) * (1 + 0.04 * cfg.tokens);
-  return cfg.tokens * perTap * bandPace[band];
+  const range = (cfg.max > 9 ? 1.3 : 1) * (cfg.max > 50 ? 1.2 : 1) * (1 + 0.1 * (cfg.colors - 1));
+  let seconds = 1;
+  for (let c = 0; c < cfg.colors; c++) {
+    const own = Math.floor(cfg.tokens / cfg.colors) + (c < cfg.tokens % cfg.colors ? 1 : 0);
+    const scan = 0.09 * range * (c < cfg.down ? 1.25 : 1);
+    seconds += 0.6 * own + (scan * own * (own + 1)) / 2;
+  }
+  return seconds * bandPace[band];
 }
 
 export const starsForTime = (cfg: LadderLevel, band: Band, seconds: number): Stars => starsFor(parSeconds(cfg, band) / Math.max(0.1, seconds));

@@ -57,7 +57,7 @@ export const LEVELS: Level[] = [
   { level: 6, nodes: 40, rules: [up(10)], shape: 2.2, r: 4.8, degree: 3.6, minDecoy: 6, maxDecoy: 9, twins: 0.5 },
   { level: 7, nodes: 48, rules: [up(12)], shape: 3, r: 4.6, degree: 3.7, minDecoy: 7, maxDecoy: 11, twins: 0.6 },
   { level: 8, nodes: 54, rules: [up(15)], shape: 3.2, r: 4.4, degree: 3.8, minDecoy: 9, maxDecoy: 14, twins: 0.7 },
-  { level: 9, nodes: 50, rules: [down(14), by(2, 12), by(5, 10)], shape: 3.2, r: 4.5, degree: 3.8, minDecoy: 6, maxDecoy: 13, twins: 0.7 },
+  { level: 9, nodes: 56, rules: [down(17), by(2, 15), by(5, 12)], shape: 3.2, r: 4.4, degree: 3.8, minDecoy: 9, maxDecoy: 15, twins: 0.7 },
   { level: 10, nodes: 60, rules: [up(20), down(20), by(2, 15)], shape: 3.6, r: 4.2, degree: 3.9, minDecoy: 10, maxDecoy: 19, twins: 0.8 },
 ];
 export const levelCfg = (level: number): Level => LEVELS[Math.min(MAX_LEVEL, Math.max(1, Math.round(level))) - 1];
@@ -475,11 +475,14 @@ export function parSeconds(steps: number, nodes: number, band: Band): number {
   return (5 + 2.2 * steps + 0.2 * nodes) * PACE[band];
 }
 
-/** Wrong touches allowed for 2 stars; clean play earns 3. Grows with the level (more and smaller circles to slip on). */
-export const mistakeLimit = (level: number) => 2 + Math.floor((Math.max(1, level) - 1) / 3);
+/** Wrong touches a 3-star round may have: the odd slip of a finger on small, close circles (a second one on the dense boards from level 6). */
+export const slipsAllowed = (level: number) => (level >= 6 ? 2 : 1);
+
+/** Wrong touches allowed for 2 stars; beyond it the round is a real struggle. Grows with the level (more and smaller circles to slip on). */
+export const mistakeLimit = (level: number) => 3 + Math.floor((Math.max(1, level) - 1) / 3);
 
 export function starsForMistakes(mistakes: number, level: number): Stars {
-  return mistakes <= 0 ? 3 : mistakes <= mistakeLimit(level) ? 2 : 1;
+  return mistakes <= slipsAllowed(level) ? 3 : mistakes <= mistakeLimit(level) ? 2 : 1;
 }
 
 /** At par or better costs nothing; about three par times beyond it leaves nothing. */

@@ -129,7 +129,7 @@ test("difficulty rises with the level: more options, higher tiers, more parts of
     expect(b.mix.a).toBeLessThanOrEqual(a.mix.a);
     expect(b.mix.v).toBeGreaterThanOrEqual(a.mix.v);
   }
-  expect([LEVELS[0].choices, LEVELS[9].choices]).toEqual([2, 6]);
+  expect([LEVELS[0].choices, LEVELS[9].choices]).toEqual([2, 7]);
   expect(LEVELS.every(c => c.mix.a + c.mix.n + c.mix.v === PROMPTS)).toBe(true);
   expect(LEVELS[0].mix.a).toBe(PROMPTS);
   expect(LEVELS.findIndex(c => c.mix.n > 0) + 1).toBe(4);
@@ -142,14 +142,17 @@ test("difficulty rises with the level: more options, higher tiers, more parts of
   expect(Object.values(START_LEVELS).every(l => l >= 1 && l <= LEVELS.length)).toBe(true);
 });
 
-test("stars: accuracy on the first try weighs most, speed a little", () => {
+test("stars: accuracy on the first try weighs most, speed a little; one slip never costs the third star at a normal pace", () => {
   for (const band of PLAYED_BANDS)
     for (const cfg of LEVELS) {
       const par = parSeconds(cfg, band);
       expect(starsForRound(cfg, band, PROMPTS, par)).toBe(3);
-      expect(starsForRound(cfg, band, PROMPTS, par * 2)).toBe(3);
+      expect(starsForRound(cfg, band, PROMPTS, par * 2.5)).toBe(3);
       expect(starsForRound(cfg, band, PROMPTS - 1, par)).toBe(3);
-      expect(starsForRound(cfg, band, PROMPTS - 2, par)).toBe(2);
+      expect(starsForRound(cfg, band, PROMPTS - 1, par * 1.5)).toBe(3);
+      expect(starsForRound(cfg, band, PROMPTS - 2, par)).toBe(3);
+      expect(starsForRound(cfg, band, PROMPTS - 2, par * 2)).toBe(2);
+      expect(starsForRound(cfg, band, PROMPTS - 3, par * 1.5)).toBe(2);
       expect(starsForRound(cfg, band, PROMPTS, par * 6)).toBe(2);
       expect(starsForRound(cfg, band, 3, par)).toBe(1);
       expect(starsForRound(cfg, band, PROMPTS - 4, par * 3)).toBe(1);

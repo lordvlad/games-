@@ -197,14 +197,14 @@ test("every level hits its brief: turns, crossings and revisits where promised",
   expect(crossed).toBe(60);
 });
 
-test("questions: level 1-4 top only, 5-6 top / bottom / front, 7+ any place; all asked places turn up", () => {
+test("questions: level 1-5 top only, 6 top / bottom / front, 7+ any place; all asked places turn up", () => {
   const asked = new Map<number, Set<Side>>();
   for (const { cfg, p } of puzzles(60)) {
     expect(cfg.asks).toContain(p.ask);
     (asked.get(cfg.level) ?? asked.set(cfg.level, new Set()).get(cfg.level)!).add(p.ask);
   }
-  for (let l = 1; l <= 4; l++) expect([...asked.get(l)!]).toEqual(["U"]);
-  for (const l of [5, 6]) expect([...asked.get(l)!].sort()).toEqual(["D", "S", "U"]);
+  for (let l = 1; l <= 5; l++) expect([...asked.get(l)!]).toEqual(["U"]);
+  expect([...asked.get(6)!].sort()).toEqual(["D", "S", "U"]);
   for (let l = 7; l <= 10; l++) expect(asked.get(l)!.size).toBe(6);
 });
 
@@ -252,16 +252,17 @@ test("generation is seedable", () => {
   expect(generate(9, seeded(43))).not.toEqual(a);
 });
 
-test("stars: first try 3, second 2, then 1; slowness costs stars; watching caps at 1", () => {
-  expect([0, 1, 2, 5].map(starsForMistakes)).toEqual([3, 2, 1, 1]);
+test("stars: one slip is free, two wrong picks 2, guessing 1; slowness costs stars; watching caps at 1", () => {
+  expect([0, 1, 2, 3, 5].map(starsForMistakes)).toEqual([3, 3, 2, 1, 1]);
   for (const band of BANDS) {
     const par = parSeconds(8, band, "U");
     expect(starsForRound(0, par * 0.5, par, false)).toBe(3);
     expect(starsForRound(0, par * 1.5, par, false)).toBe(3);
     expect(starsForRound(0, par * 2.3, par, false)).toBe(2);
     expect(starsForRound(0, par * 4, par, false)).toBe(1);
-    expect(starsForRound(1, par * 0.5, par, false)).toBe(2);
-    expect(starsForRound(2, par * 0.5, par, false)).toBe(1);
+    expect(starsForRound(1, par * 0.5, par, false)).toBe(3);
+    expect(starsForRound(2, par * 0.5, par, false)).toBe(2);
+    expect(starsForRound(3, par * 0.5, par, false)).toBe(1);
     expect(starsForRound(1, par * 4, par, false)).toBe(1);
     expect(starsForRound(0, par * 0.5, par, true)).toBe(1);
   }

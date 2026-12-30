@@ -42,7 +42,7 @@ function Round({ cfg, onDone }: { cfg: ShoppingLevel; onDone: (stars: StarRating
       setTimeout(() => {
         if (s.solved === PUZZLES) {
           sound.celebrate();
-          onDone(starsForPuzzles(s.solved, s.mistakes), { tries: s.solved + s.mistakes, mistakes: s.mistakes });
+          onDone(starsForPuzzles(cfg, s.solved, s.mistakes), { tries: s.solved + s.mistakes, mistakes: s.mistakes });
         } else {
           setPi(pi + 1);
           setPicked([]);

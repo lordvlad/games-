@@ -108,7 +108,7 @@ export const LEVELS: Level[] = [
   lv(2, 3, 2, 2, 0, 0, TOP),
   lv(3, 3, 3, 4, 1, 0, TOP),
   lv(4, 4, 4, 5, 2, 0, TOP),
-  lv(5, 4, 6, 7, 3, 0, SOME),
+  lv(5, 4, 6, 7, 3, 0, TOP),
   lv(6, 5, 7, 9, 3, 0, SOME),
   lv(7, 5, 10, 12, 4, 1, ANY),
   lv(8, 5, 12, 14, 5, 2, ANY),
@@ -218,8 +218,8 @@ export function parSeconds(steps: number, band: Band, ask: Side): number {
   return (4 + 2 * steps + (ask === "U" ? 0 : 2)) * PACE[band];
 }
 
-/** First try 3 stars, second try 2, then 1. */
-export const starsForMistakes = (mistakes: number): Stars => (mistakes <= 0 ? 3 : mistakes === 1 ? 2 : 1);
+/** One slip still earns 3 stars (six answers to pick from), two wrong picks 2; from three on the answer is being guessed. */
+export const starsForMistakes = (mistakes: number): Stars => (mistakes <= 1 ? 3 : mistakes === 2 ? 2 : 1);
 
 /** Time at par or better costs nothing; three par times beyond par leaves nothing. */
 export function timeScore(par: number, seconds: number): number {

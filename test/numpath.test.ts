@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { BANDS } from "../src/core/types";
 import {
-  countRoutes, crosses, generate, hintFor, inside, lastOf, LEVELS, levelCfg, MAX_LEVEL, mistakeLimit, nextNumber, parSeconds, routes, segDist, seqOf, START_LEVELS, starsForMistakes,
+  countRoutes, crosses, generate, hintFor, inside, lastOf, LEVELS, levelCfg, MAX_LEVEL, mistakeLimit, nextNumber, parSeconds, routes, segDist, seqOf, START_LEVELS, starsForMistakes, slipsAllowed,
   starsForRound, timeScore, touch, type Puzzle,
 } from "../src/games/numpath/logic";
 
@@ -36,7 +36,7 @@ test("ten levels with the planned sizes", () => {
   expect(LEVELS.length).toBe(10);
   expect(MAX_LEVEL).toBe(10);
   LEVELS.forEach((l, i) => expect(l.level).toBe(i + 1));
-  expect(LEVELS.map(l => l.nodes)).toEqual([12, 16, 20, 26, 32, 40, 48, 54, 50, 60]);
+  expect(LEVELS.map(l => l.nodes)).toEqual([12, 16, 20, 26, 32, 40, 48, 54, 56, 60]);
   expect(LEVELS.slice(0, 8).map(l => l.rules[0].n)).toEqual([5, 6, 7, 8, 9, 10, 12, 15]);
   for (let i = 1; i < 8; i++) expect(LEVELS[i].nodes).toBeGreaterThan(LEVELS[i - 1].nodes);
   // every level but the counting variants count up from 1 by one
@@ -233,7 +233,8 @@ test("the hint lights the next circle of the solution, or where the route left i
 test("stars: mistakes, time and hints", () => {
   for (const level of [1, 5, 10]) {
     expect(starsForMistakes(0, level)).toBe(3);
-    expect(starsForMistakes(1, level)).toBe(2);
+    expect(starsForMistakes(1, level)).toBe(3); // the odd slip does not cost the third star
+    expect(starsForMistakes(slipsAllowed(level) + 1, level)).toBe(2);
     expect(starsForMistakes(mistakeLimit(level), level)).toBe(2);
     expect(starsForMistakes(mistakeLimit(level) + 1, level)).toBe(1);
   }
@@ -245,7 +246,8 @@ test("stars: mistakes, time and hints", () => {
   expect(starsForRound(0, par * 1.5, par, 0, 6)).toBe(3);
   expect(starsForRound(0, par * 2.3, par, 0, 6)).toBe(2);
   expect(starsForRound(0, par * 5, par, 0, 6)).toBe(1);
-  expect(starsForRound(2, par, par, 0, 6)).toBe(2);
+  expect(starsForRound(1, par, par, 0, 6)).toBe(3);
+  expect(starsForRound(3, par, par, 0, 6)).toBe(2);
   expect(starsForRound(9, par, par, 0, 6)).toBe(1);
   expect(starsForRound(0, par, par, 1, 6)).toBe(2);
   expect(starsForRound(1, par, par, 3, 6)).toBe(2);

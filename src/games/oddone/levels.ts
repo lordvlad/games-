@@ -118,17 +118,20 @@ export function requestFor(sl: Slot, seed: number, locale: string, exclude: stri
 
 // ---- stars ------------------------------------------------------------------------------------------------------------------
 
+/** Seconds the board stays after a right answer before the next puzzle (OddOne.tsx). */
+const ANSWER_WAIT = 0.7;
+
 const bandPace: Record<Band, number> = { tiny: 2.2, kid: 1.5, teen: 1.15, adult: 1 };
 
-/** Seconds for an excellent round. */
+/** Seconds for an excellent round: the pace per puzzle by band plus the fixed wait after each answer (the clock runs through it). */
 export function parSeconds(cfg: OddLevel, band: Band): number {
-  return cfg.par * QUESTIONS * bandPace[band];
+  return (cfg.par * bandPace[band] + ANSWER_WAIT) * QUESTIONS;
 }
 
-/** First-try accuracy carries the score; pace only shaves off up to 45 % of it (a very slow round loses its third star). */
+/** First-try accuracy carries the score; pace only shaves off up to 40 % of it (a clean round needs five times par to lose its third star, one slip two and a third). */
 export function roundScore(firstTry: number, total: number, seconds: number, par: number): number {
   const speed = Math.min(1, par / Math.max(seconds, 0.1));
-  return (firstTry / total) * (0.55 + 0.45 * speed);
+  return (firstTry / total) * (0.6 + 0.4 * speed);
 }
 
 export const starsForRound = (firstTry: number, total: number, seconds: number, par: number): Stars => starsFor(roundScore(firstTry, total, seconds, par));

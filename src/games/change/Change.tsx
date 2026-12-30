@@ -16,7 +16,7 @@ function Round({ cfg, onDone }: { cfg: ChangeLevel; onDone: (stars: StarRating, 
   const [stage, setStage] = useState<"total" | "change">(first);
   const [text, setText] = useState("");
   const [shake, setShake] = useState(false);
-  const g = useRef({ answers: 0, mistakes: 0, busy: false });
+  const g = useRef({ answers: 0, mistakes: 0, slips: 0, missed: false, busy: false });
   const lang = getLang();
   const decimals = cfg.step % 100 !== 0;
   const money = (c: number) => fmtMoney(c, lang, decimals);
@@ -29,6 +29,7 @@ function Round({ cfg, onDone }: { cfg: ChangeLevel; onDone: (stars: StarRating, 
     if (s.busy || cents === null) return;
     if (cents === want) {
       s.answers++;
+      s.missed = false;
       sound.match();
       buzz(10);
       setText("");
@@ -36,13 +37,15 @@ function Round({ cfg, onDone }: { cfg: ChangeLevel; onDone: (stars: StarRating, 
       if (qi + 1 === QUESTIONS) {
         s.busy = true;
         sound.celebrate();
-        setTimeout(() => onDone(starsForAnswers(s.answers, s.mistakes), { tries: s.answers + s.mistakes, mistakes: s.mistakes }), 600);
+        setTimeout(() => onDone(starsForAnswers(s.answers, s.slips), { tries: s.answers + s.mistakes, mistakes: s.mistakes }), 600);
         return;
       }
       setQi(qi + 1);
       setStage(first);
     } else {
       s.mistakes++;
+      if (!s.missed) s.slips++;
+      s.missed = true;
       sound.miss();
       setText("");
       setShake(true);

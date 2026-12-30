@@ -37,9 +37,9 @@ export const LEVELS: PyramidLevel[] = [
   { level: 4, kind: "sum", height: 4, lo: 2, hi: 12, top: [30, 100], max: 100, blanks: [5, 6], order: "random", choices: false },
   { level: 5, kind: "sum", height: 5, lo: 1, hi: 15, top: [50, 200], max: 200, blanks: [7, 9], order: "random", choices: false },
   { level: 6, kind: "sum", height: 5, lo: 3, hi: 35, top: [100, 300], max: 300, blanks: [8, 10], order: "bottomFirst", choices: false },
-  { level: 7, kind: "diff", height: 4, lo: 1, hi: 40, top: [1, 40], max: 40, blanks: [5, 6], order: "random", choices: false },
-  { level: 8, kind: "prod", height: 4, lo: 2, hi: 4, top: [100, 2500], max: 2500, blanks: [4, 6], order: "random", choices: false },
-  { level: 9, kind: "diff", height: 5, lo: 1, hi: 50, top: [1, 50], max: 50, blanks: [6, 9], order: "random", choices: false },
+  { level: 7, kind: "diff", height: 5, lo: 1, hi: 40, top: [1, 40], max: 40, blanks: [7, 9], order: "random", choices: false },
+  { level: 8, kind: "prod", height: 4, lo: 2, hi: 4, top: [100, 2500], max: 2500, blanks: [6, 8], order: "random", choices: false },
+  { level: 9, kind: "diff", height: 6, lo: 1, hi: 50, top: [1, 50], max: 50, blanks: [9, 12], order: "random", choices: false },
   { level: 10, kind: "sum", height: 6, lo: 2, hi: 45, top: [300, 999], max: 999, blanks: [11, 15], order: "random", choices: false },
 ];
 export const MAX_LEVEL = LEVELS.length;
@@ -226,19 +226,19 @@ export function choicesFor(answer: number, rng: Rng = Math.random): number[] {
 // ---- scoring ----
 
 const bandPace: Record<Band, number> = { tiny: 3, kid: 1.8, teen: 1.2, adult: 1 };
-const kindWeight: Record<Kind, number> = { sum: 1, diff: 1.5, prod: 1.8 };
+const kindWeight: Record<Kind, number> = { sum: 1, diff: 1.3, prod: 1.15 };
 
 /** Seconds for an excellent solve: a look at the pyramid plus, per blank, working it out and entering its digits (tapping needs no digits). */
 export function parSeconds(cfg: Pick<PyramidLevel, "kind" | "max" | "choices">, blanks: number, band: Band): number {
   const digits = String(cfg.max).length;
-  const perBlank = (cfg.choices ? 2 : 1.5 + 0.7 * digits) * kindWeight[cfg.kind];
-  return (2 + blanks * perBlank) * bandPace[band];
+  const perBlank = (cfg.choices ? 2.6 : (1.5 + digits) * 1.15) * kindWeight[cfg.kind];
+  return (3 + blanks * perBlank) * bandPace[band];
 }
 
-/** Every wrong entry costs a fifth of the score; time at par or better costs nothing, three times par leaves nothing. */
+/** Every wrong entry costs 15 % of the score; time at par or better costs nothing, three times par halves it and that is the most time takes away. */
 export function runScore(par: number, seconds: number, mistakes: number): number {
-  const time = Math.min(1, Math.max(0, 1 - (seconds - par) / (2 * par)));
-  return time * Math.pow(0.8, mistakes);
+  const time = Math.min(1, Math.max(0.5, 1 - (seconds - par) / (2 * par)));
+  return time * Math.pow(0.85, mistakes);
 }
 
 export function starsForRun(par: number, seconds: number, mistakes: number): Stars {

@@ -415,9 +415,11 @@ export const restart = (p: Puzzle, play: Play): Play => (play.history.length ? {
 
 // ---- stars ----
 
-/** Moves over par that still earn 3 stars: a little more at higher levels, where the optimum is harder to see. */
-export const slack = (level: number) => 1 + Math.floor((Math.max(1, level) - 1) / 3);
-export const threeStarMoves = (par: number, level: number) => par + slack(level);
-export const twoStarMoves = (par: number, level: number) => Math.max(threeStarMoves(par, level) + 1, Math.ceil((par * 8) / 5));
+/**
+ * Moves that still earn 3 stars: par plus one, plus half of par again. Nobody sees the optimum on a crowded board, and the odd
+ * wasted drag is part of finding the way; 2 stars up to two and a half times par, beyond that is real struggle.
+ */
+export const threeStarMoves = (par: number) => par + 1 + Math.floor(par / 2);
+export const twoStarMoves = (par: number) => Math.max(threeStarMoves(par) + 1, Math.ceil(par * 2.5));
 
-export const starsForMoves = (moves: number, par: number, level: number): Stars => (moves <= threeStarMoves(par, level) ? 3 : moves <= twoStarMoves(par, level) ? 2 : 1);
+export const starsForMoves = (moves: number, par: number): Stars => (moves <= threeStarMoves(par) ? 3 : moves <= twoStarMoves(par) ? 2 : 1);

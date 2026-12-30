@@ -456,13 +456,14 @@ test("stars: flawless at par is 3; mistakes and slowness take them away; par ris
     const par = parSeconds(cfg, band);
     expect(starsForSheet(cfg, band, 0, par), `${band} ${cfg.level}`).toBe(3);
     expect(starsForSheet(cfg, band, 0, par * 2)).toBe(3);
-    expect(starsForSheet(cfg, band, 0, par * 3)).toBe(2);
-    expect(starsForSheet(cfg, band, 0, par * 15)).toBe(1);
-    expect(starsForSheet(cfg, band, 1, par)).toBeGreaterThanOrEqual(2);
-    expect(starsForSheet(cfg, band, 6, par)).toBe(1);
+    expect(starsForSheet(cfg, band, 0, par * 6)).toBe(2);
+    expect(starsForSheet(cfg, band, 0, par * 15)).toBe(2); // clean but slow: never one star
+    expect(starsForSheet(cfg, band, 1, par * 1.8)).toBe(3); // one slip at a normal pace
+    expect(starsForSheet(cfg, band, 3, par * 1.5)).toBeLessThanOrEqual(2); // a few slips
+    expect(starsForSheet(cfg, band, 10, par)).toBe(1);
     for (let m = 1; m < 8; m++) expect(starsForSheet(cfg, band, m, par * 1.5)).toBeLessThanOrEqual(starsForSheet(cfg, band, m - 1, par * 1.5));
   }
-  for (const band of PLAYED) for (let i = 1; i < 8; i++) expect(parSeconds(LEVELS[i], band)).toBeGreaterThanOrEqual(parSeconds(LEVELS[i - 1], band));
+  for (const band of PLAYED) for (let i = 1; i < LEVELS.length; i++) expect(parSeconds(LEVELS[i], band)).toBeGreaterThanOrEqual(parSeconds(LEVELS[i - 1], band));
   for (const cfg of LEVELS) expect(parSeconds(cfg, "kid")).toBeGreaterThan(parSeconds(cfg, "teen"));
   expect(parSeconds(LEVELS[0], "teen")).toBeGreaterThan(parSeconds(LEVELS[0], "adult"));
 });

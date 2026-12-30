@@ -1,32 +1,38 @@
 import { expect, test } from "bun:test";
 import { levelOf, nextRating, starsFor } from "../src/core/adaptive";
-import { bestFit, buildDeck, LEVELS, MAX_LEVEL } from "../src/games/memory/logic";
+import { avoidableMiss, bestFit, buildDeck, LEVELS, MAX_LEVEL, starsForRound as memoryStars } from "../src/games/memory/logic";
 import { POOLS } from "../src/games/symbols";
 
-test("a level is only left upwards after three 3-star rounds; 2 stars hold; 1 star takes one back, then drops a level", () => {
-  const step = (r: number, ...stars: (1 | 2 | 3)[]) => stars.reduce((x, s) => nextRating(x, s, 10), r);
-  expect(levelOf(step(3, 3, 3), 10)).toBe(3);
-  expect(levelOf(step(3, 3, 3, 3), 10)).toBe(4);
-  expect(levelOf(step(3, 3, 2, 3, 2, 3), 10)).toBe(4); // 2 stars neither count nor reset
-  expect(levelOf(step(3, 2, 2, 2, 2), 10)).toBe(3);
-  // lucky streak is undone by a struggle before it pays off
-  expect(levelOf(step(3, 3, 3, 1, 3), 10)).toBe(3);
-  // at no collected threes a struggle drops a level, landing one short of climbing back
-  const dropped = step(4, 1);
-  expect(levelOf(dropped, 10)).toBe(3);
-  expect(levelOf(nextRating(dropped, 3, 10), 10)).toBe(4);
-  // after climbing, the count starts again
-  expect(levelOf(step(3, 3, 3, 3, 3, 3), 10)).toBe(4);
-  expect(levelOf(step(3, 3, 3, 3, 3, 3, 3), 10)).toBe(5);
+const play = (rating: number, ...stars: (1 | 2 | 3)[]) => stars.reduce((p, s) => nextRating(p, s, 10), { rating, lows: 0 });
+const levelAfter = (rating: number, ...stars: (1 | 2 | 3)[]) => levelOf(play(rating, ...stars).rating, 10);
+
+test("a level is only left upwards after three 3-star rounds; 2 stars neither count nor reset them", () => {
+  expect(levelAfter(3, 3, 3)).toBe(3);
+  expect(levelAfter(3, 3, 3, 3)).toBe(4);
+  expect(levelAfter(3, 3, 3, 2, 3)).toBe(4);
+  expect(levelAfter(3, 3, 3, 3, 3, 3)).toBe(4); // the count starts again after climbing
+  expect(levelAfter(3, 3, 3, 3, 3, 3, 3)).toBe(5);
+});
+
+test("a level is only lost to sustained struggle", () => {
+  expect(levelAfter(4, 1)).toBe(4);
+  expect(levelAfter(4, 1, 1)).toBe(4);
+  expect(levelAfter(4, 1, 1, 1)).toBe(3);
+  expect(levelAfter(4, 1, 1, 3, 1, 1)).toBe(4); // a good round clears the slate
+  expect(levelAfter(4, 1, 1, 2, 1)).toBe(4); // a fair round forgives one
+  expect(levelAfter(4, 1, 1, 2, 1, 1)).toBe(3); // but mostly struggling still moves down
+  // one bad round keeps the collected 3-star rounds, a second in a row takes one back
+  expect(levelAfter(3, 3, 3, 1, 3)).toBe(4);
+  expect(levelAfter(3, 3, 3, 1, 1, 3)).toBe(3);
+  // after dropping, one 3-star round climbs back
+  expect(levelAfter(4, 1, 1, 1, 3)).toBe(4);
 });
 
 test("rating stays within bounds at both ends", () => {
-  let r = 1;
-  for (let i = 0; i < 60; i++) r = nextRating(r, 3, 10);
-  expect(levelOf(r, 10)).toBe(10);
-  expect(r).toBeLessThan(11);
-  for (let i = 0; i < 80; i++) r = nextRating(r, 1, 10);
-  expect(r).toBe(1);
+  const top = play(1, ...Array<3>(60).fill(3));
+  expect(levelOf(top.rating, 10)).toBe(10);
+  expect(top.rating).toBeLessThan(11);
+  expect(play(top.rating, ...Array<1>(80).fill(1)).rating).toBe(1);
 });
 
 test("star thresholds", () => {
@@ -48,6 +54,24 @@ test("every level deals exact pairs, a free centre card only on odd boards", () 
     }
   }
   expect(MAX_LEVEL).toBe(LEVELS.length);
+});
+
+test("memory: only misses a player could have avoided cost stars, never first looks", () => {
+  const deck = buildDeck(LEVELS[3]);
+  const symbol = deck[0].emoji;
+  const mate = deck.findIndex((c, i) => i > 0 && c.emoji === symbol);
+  const others = deck.map((_, i) => i).filter(i => i !== 0 && i !== mate);
+  const [x, y] = others.filter(i => deck[i].emoji !== deck[others[0]].emoji);
+  expect(avoidableMiss(deck, new Set(), others[0], y)).toBe(false); // two fresh cards: luck
+  expect(avoidableMiss(deck, new Set([y]), others[0], y)).toBe(true); // second card was known already
+  expect(avoidableMiss(deck, new Set([mate]), 0, x)).toBe(true); // its mate was known, yet another card was turned
+  expect(avoidableMiss(deck, new Set([0]), x, y)).toBe(false);
+  for (const pairs of [2, 6, 12, 21]) {
+    expect(memoryStars(pairs, 0)).toBe(3);
+    expect(memoryStars(pairs, 1)).toBe(3); // the odd slip keeps three stars
+    expect(memoryStars(pairs, 3 * pairs)).toBe(1);
+  }
+  expect(memoryStars(6, 3)).toBe(2);
 });
 
 test("board fit flips orientation to use the available shape", () => {

@@ -94,11 +94,13 @@ test("a request names the slot's tier, options and mode, takes the seed it is gi
   expect(r).toEqual({ tier: sl.tier, options: sl.n, mode: sl.mode, seed: 12345, locale: "de", exclude: ["sha256:a"], accept_limited: true });
 });
 
-test("stars: first-try accuracy decides, pace only takes a third star from very slow rounds", () => {
+test("stars: first-try accuracy decides, pace only takes a third star from very slow rounds (a clean one needs five times par, one slip two and a third)", () => {
   const par = 40;
   expect(starsForRound(8, 8, 30, par)).toBe(3);
   expect(starsForRound(8, 8, 80, par)).toBe(3);
+  expect(starsForRound(8, 8, 160, par)).toBe(3);
   expect(starsForRound(8, 8, 400, par)).toBe(2);
+  expect(starsForRound(7, 8, par * 2, par)).toBe(3);
   expect(starsForRound(7, 8, par, par)).toBe(3);
   expect(starsForRound(6, 8, par, par)).toBe(3);
   expect(starsForRound(4, 8, par, par)).toBe(2);

@@ -111,10 +111,11 @@ export const store = {
     const p = store.active();
     if (!p) return played.level;
     const prev: GameStats = p.games[gameId] ?? { rating: played.startRating, best: 1, rounds: 0, stars: 0, bests: {} };
-    const rating = nextRating(prev.rating, played.stars, played.maxLevel);
+    const { rating, lows } = nextRating({ rating: prev.rating, lows: prev.lows ?? 0 }, played.stars, played.maxLevel);
     const result = played.detail?.resultMs;
     const stats: GameStats = {
       rating,
+      lows,
       best: Math.max(prev.best, played.level),
       rounds: prev.rounds + 1,
       stars: prev.stars + played.stars,

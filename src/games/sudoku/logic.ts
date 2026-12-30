@@ -286,10 +286,10 @@ export interface SudokuLevel {
 }
 
 export const LEVELS: SudokuLevel[] = [
-  { level: 1, size: 4, givens: [11, 11], minTech: 1, maxTech: 1, help: true, perCell: 4 },
-  { level: 2, size: 4, givens: [9, 9], minTech: 1, maxTech: 1, help: true, perCell: 4 },
-  { level: 3, size: 4, givens: [7, 8], minTech: 1, maxTech: 1, help: true, perCell: 5 },
-  { level: 4, size: 4, givens: [5, 6], minTech: 1, maxTech: 1, help: true, perCell: 5 },
+  { level: 1, size: 4, givens: [11, 11], minTech: 1, maxTech: 1, help: true, perCell: 5 },
+  { level: 2, size: 4, givens: [9, 9], minTech: 1, maxTech: 1, help: true, perCell: 5 },
+  { level: 3, size: 4, givens: [7, 8], minTech: 1, maxTech: 1, help: true, perCell: 6 },
+  { level: 4, size: 4, givens: [5, 6], minTech: 1, maxTech: 1, help: true, perCell: 6 },
   { level: 5, size: 6, givens: [19, 21], minTech: 1, maxTech: 1, help: true, perCell: 7 },
   { level: 6, size: 6, givens: [13, 15], minTech: 2, maxTech: 2, help: true, perCell: 9 },
   { level: 7, size: 9, givens: [38, 42], minTech: 1, maxTech: 1, help: true, perCell: 7 },
@@ -360,9 +360,9 @@ export function generate(level: number, rng: Rng = Math.random): Puzzle {
 
 const bandPace: Record<Band, number> = { tiny: 2.5, kid: 1.6, teen: 1.2, adult: 1 };
 
-/** Seconds for an excellent solve: a few seconds per empty cell, more for harder levels and for younger players. */
+/** Seconds for an unhurried solve: a few seconds of looking over the grid plus a few per empty cell, more for harder levels and for younger players. */
 export function parSeconds(cfg: Pick<SudokuLevel, "perCell">, empties: number, band: Band): number {
-  return Math.round(cfg.perCell * empties * bandPace[band]);
+  return Math.round((6 + cfg.perCell * empties) * bandPace[band]);
 }
 
 /** Highest star count a solve with this many hints can reach: one or two hints cap at 2 stars, three or more at 1. */

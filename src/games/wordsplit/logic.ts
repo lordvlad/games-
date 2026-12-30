@@ -38,8 +38,8 @@ export const LEVELS: SheetLevel[] = [
   { level: 6, kind: "pairs", n: 6, extra: 2, cross: 1, swap: 0, fugen: 2, reach: 1, maxPiece: 11 },
   { level: 7, kind: "pairs", n: 7, extra: 2, cross: 2, swap: 0.3, fugen: 2, reach: 2, maxPiece: 12 },
   { level: 8, kind: "pairs", n: 8, extra: 2, cross: 3, swap: 0.5, fugen: 3, reach: 2, maxPiece: 12 },
-  { level: 9, kind: "chains", n: 3, extra: 0, cross: 0, swap: 0, fugen: 0, reach: 1, maxPiece: 8 },
-  { level: 10, kind: "chains", n: 4, extra: 2, cross: 0, swap: 0, fugen: 0, reach: 2, maxPiece: 9 },
+  { level: 9, kind: "chains", n: 4, extra: 0, cross: 0, swap: 0, fugen: 0, reach: 1, maxPiece: 8 },
+  { level: 10, kind: "chains", n: 5, extra: 2, cross: 0, swap: 0, fugen: 0, reach: 2, maxPiece: 9 },
 ];
 export const MAX_LEVEL = LEVELS.length;
 export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 1, teen: 3, adult: 4 };
@@ -377,13 +377,19 @@ export function completable(sheet: Sheet, links: Link[]): boolean {
 
 const bandPace: Record<Band, number> = { tiny: 2, kid: 1.6, teen: 1.2, adult: 1 };
 
-/** Seconds an excellent player needs: a look at the sheet, then about 2.4 s per link (4 s per chain), a little more for extra words. */
-export const parSeconds = (cfg: SheetLevel, band: Band) => (3 + cfg.n * (cfg.kind === "pairs" ? 2.4 : 4) + cfg.extra * 0.6) * bandPace[band];
+/**
+ * Seconds an excellent player needs: a look at the sheet, then about 2.4 s per link in a pair sheet (6 s per chain: two links and the
+ * thinking in between), a little more for extra words and for every look-alike link to weigh up. A competent player takes about 1.5 times this.
+ */
+export const parSeconds = (cfg: SheetLevel, band: Band) => (3 + cfg.n * (cfg.kind === "pairs" ? 2.4 : 6) + cfg.extra * 0.6 + cfg.cross) * bandPace[band];
 
-/** Stars from mistakes (wrong links, and links that left a word stranded; they weigh less on big sheets) and speed against par. */
+/**
+ * Stars from mistakes (wrong links, and links that left a word stranded; one slip is small, and weighs less on big sheets) and speed
+ * against par: at par or better the pace costs nothing, at 3 times par it takes a third (a clean but slow sheet never drops below two stars). One slip at a normal pace keeps three stars.
+ */
 export function starsForSheet(cfg: SheetLevel, band: Band, mistakes: number, seconds: number): Stars {
-  const accuracy = Math.max(0.05, 1 - (0.34 / Math.sqrt(cfg.n / 3)) * mistakes);
-  const speed = Math.min(1, 0.4 + (0.6 * parSeconds(cfg, band)) / Math.max(0.1, seconds));
+  const accuracy = Math.max(0.05, 1 - 0.12 * Math.sqrt(3 / cfg.n) * mistakes);
+  const speed = 0.55 + 0.45 * Math.min(1, parSeconds(cfg, band) / Math.max(0.1, seconds));
   return starsFor(accuracy * speed);
 }
 

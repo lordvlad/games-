@@ -1,5 +1,5 @@
 import { pickSymbols, shuffle } from "../symbols";
-import { starsFor } from "../../core/adaptive";
+import type { Stars } from "../../core/adaptive";
 import type { Band } from "../../core/types";
 
 export interface MemoryLevel {
@@ -44,9 +44,18 @@ export function buildDeck(cfg: MemoryLevel, rng: () => number = Math.random): Ca
   return faces.map((emoji, id) => ({ id, emoji, free: slots % 2 === 1 && id === Math.floor(slots / 2) }));
 }
 
-/** 1.0 = every pair found on the first try; falls as flips are wasted. */
-export const score = (pairs: number, attempts: number) => pairs / Math.max(1, attempts);
-export const starsForRound = (pairs: number, attempts: number) => starsFor(score(pairs, attempts));
+/**
+ * Whether a mismatch was avoidable. Looking for the first time is luck, however many cards that takes, so a miss only counts when
+ * the player already knew better: the second card had been turned before (a fresh one was a free choice), or the first card's
+ * mate had been turned before. Faces shown in the preview do not count as turned.
+ */
+export function avoidableMiss(deck: Card[], turned: ReadonlySet<number>, a: number, b: number): boolean {
+  return turned.has(b) || deck.some(c => c.id !== a && turned.has(c.id) && c.emoji === deck[a].emoji);
+}
+
+/** Avoidable misses a 3-star round may have: about one, a little more on big boards. 2 stars up to two and a half times that. */
+export const missesAllowed = (pairs: number) => 1 + pairs / 8;
+export const starsForRound = (pairs: number, misses: number): Stars => (misses <= missesAllowed(pairs) ? 3 : misses <= 2.5 * missesAllowed(pairs) ? 2 : 1);
 
 /** Younger players get longer previews and more time to look at a mismatch. */
 export const previewFor = (cfg: MemoryLevel, band: Band) => Math.round(cfg.previewMs * (band === "tiny" ? 1.5 : 1));
@@ -75,4 +84,4 @@ export function bestFit(w: number, h: number, cols: number, rows: number, gap: n
 
 export const GAME_ID = "memory";
 export const MAX_LEVEL = LEVELS.length;
-export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 3, teen: 5, adult: 6 };
+export const START_LEVELS: Record<Band, number> = { tiny: 2, kid: 4, teen: 6, adult: 7 };

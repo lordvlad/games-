@@ -21,19 +21,19 @@ export interface ChangeLevel {
 }
 
 export const LEVELS: ChangeLevel[] = [
-  { level: 1, items: 1, step: 100, maxTotal: 500, askTotal: false, keypad: false },
+  { level: 1, items: 1, step: 100, maxTotal: 400, askTotal: false, keypad: false },
   { level: 2, items: 1, step: 100, maxTotal: 1000, askTotal: false, keypad: false },
   { level: 3, items: 2, step: 100, maxTotal: 1000, askTotal: false, keypad: false },
   { level: 4, items: 2, step: 100, maxTotal: 2000, askTotal: false, keypad: true },
-  { level: 5, items: 2, step: 50, maxTotal: 2000, askTotal: true, keypad: true },
-  { level: 6, items: 2, step: 10, maxTotal: 2000, askTotal: true, keypad: true },
-  { level: 7, items: 3, step: 10, maxTotal: 4000, askTotal: true, keypad: true },
-  { level: 8, items: 3, step: 5, maxTotal: 5000, askTotal: true, keypad: true },
-  { level: 9, items: 4, step: 1, maxTotal: 5000, askTotal: true, keypad: true },
+  { level: 5, items: 2, step: 100, maxTotal: 2000, askTotal: true, keypad: true },
+  { level: 6, items: 2, step: 50, maxTotal: 2000, askTotal: true, keypad: true },
+  { level: 7, items: 2, step: 10, maxTotal: 2000, askTotal: true, keypad: true },
+  { level: 8, items: 3, step: 10, maxTotal: 4000, askTotal: true, keypad: true },
+  { level: 9, items: 4, step: 5, maxTotal: 5000, askTotal: true, keypad: true },
   { level: 10, items: 5, step: 1, maxTotal: 10000, askTotal: true, keypad: true },
 ];
 export const MAX_LEVEL = LEVELS.length;
-export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 5, adult: 6 };
+export const START_LEVELS: Record<Band, number> = { tiny: 1, kid: 2, teen: 6, adult: 7 };
 
 /** Notes the customer pays with. */
 export const BILLS = [500, 1000, 2000, 5000, 10000, 20000];
@@ -63,5 +63,9 @@ export function buildQuestion(cfg: ChangeLevel, rng: () => number = Math.random)
   return { items, total, paid, change, options };
 }
 
-/** Stars from how many answers were right first time. */
-export const starsForAnswers = (answers: number, mistakes: number): Stars => starsFor(answers / Math.max(1, answers + mistakes));
+/**
+ * Stars from the answers (a total, a change) that were wrong at least once: `slips` counts an answer once however often it was tried,
+ * so one bad question costs one slip. One slip keeps three stars on any level; two cost one star (both with the five answers of the
+ * early levels), three or more are real struggle.
+ */
+export const starsForAnswers = (answers: number, slips: number): Stars => starsFor(1 - (1.2 * slips) / Math.max(1, answers));

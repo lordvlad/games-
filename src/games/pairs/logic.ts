@@ -36,7 +36,7 @@ export const LEVELS: PairsLevel[] = [
   // Moving tiers: the table is the same, but it no longer holds still.
   { level: 11, tokens: 24, pairs: 7, lookAlike: true, rotate: true, spin: 12 },
   { level: 12, tokens: 24, pairs: 7, lookAlike: true, rotate: true, blink: 3.2 },
-  { level: 13, tokens: 22, pairs: 6, lookAlike: true, rotate: true, drift: 9 },
+  { level: 13, tokens: 24, pairs: 7, lookAlike: true, rotate: true, drift: 9 },
   { level: 14, tokens: 26, pairs: 8, lookAlike: true, rotate: true, spin: 9, blink: 2.8 },
   { level: 15, tokens: 26, pairs: 8, lookAlike: true, rotate: true, spin: 9, blink: 2.6, drift: 8 },
   { level: 16, tokens: 28, pairs: 9, lookAlike: true, rotate: true, spin: 6, blink: 2.2, drift: 6 },
@@ -88,16 +88,20 @@ export function buildTokens(cfg: PairsLevel, rng: () => number = Math.random): T
   }));
 }
 
-const bandPace: Record<Band, number> = { tiny: 2.2, kid: 1.5, teen: 1.15, adult: 1 };
+const bandPace: Record<Band, number> = { tiny: 2.5, kid: 1.6, teen: 1.15, adult: 1 };
 
-/** Time (s) for an excellent run: every pair means scanning the whole table, which costs more with more cards, look-alikes and turned symbols. */
+/**
+ * Time (s) a competent player of the band needs at an unhurried pace: about a second to take in the table, then per pair roughly
+ * 2.6 s plus a little for every card on the table (looking for any matching pair gets easier as pairs multiply, so the cost per
+ * pair stays nearly flat) and two taps. Look-alikes, turned symbols and moving cards slow the search.
+ */
 export function parSeconds(cfg: PairsLevel, band: Band): number {
   const moving = (cfg.spin ? 1.15 : 1) * (cfg.blink ? 1.25 : 1) * (cfg.drift ? 1.3 : 1);
-  const perPair = (2 + 0.15 * cfg.tokens) * (cfg.rotate ? 1.2 : 1) * (cfg.lookAlike ? 1.3 : 1) * moving;
-  return cfg.pairs * perPair * bandPace[band];
+  const perPair = (2.6 + 0.045 * cfg.tokens) * (cfg.rotate ? 1.2 : 1) * (cfg.lookAlike ? 1.3 : 1) * moving;
+  return (1.2 + cfg.pairs * perPair) * bandPace[band];
 }
 
-/** 1 = par pace; 3 stars within roughly 1.5x par, 2 within 2.2x. */
+/** 3 stars within roughly 1.5x par, 2 within 2.2x; a clean but slow solve is never 1 star at realistic times. */
 export function starsForTime(cfg: PairsLevel, band: Band, seconds: number): Stars {
   return starsFor(parSeconds(cfg, band) / Math.max(0.1, seconds));
 }

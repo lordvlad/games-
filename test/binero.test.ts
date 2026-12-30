@@ -266,3 +266,11 @@ test("scoring: par grows with size, level and slower age bands; mistakes weigh m
     last = s;
   }
 });
+
+test("scoring: one slip at a normal pace keeps three stars on every board size, and a clean slow solve never drops to one", () => {
+  for (const [level, open] of [[1, 7], [3, 20], [7, 66], [10, 110]] as const) {
+    const par = parSeconds(level, open, "adult");
+    expect(starsForRun(par, par * 1.2, 1, open, 0), `level ${level}`).toBe(3);
+    expect(starsForRun(par, par * 4, 0, open, 0), `level ${level}`).toBe(2);
+  }
+});

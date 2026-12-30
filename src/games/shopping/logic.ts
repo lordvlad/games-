@@ -23,12 +23,12 @@ export const LEVELS: ShoppingLevel[] = [
   { level: 1, pick: 2, shelf: 4, step: 100, maxPrice: 500 },
   { level: 2, pick: 2, shelf: 5, step: 100, maxPrice: 800 },
   { level: 3, pick: 3, shelf: 6, step: 100, maxPrice: 1000 },
-  { level: 4, pick: 2, shelf: 6, step: 50, maxPrice: 1000 },
-  { level: 5, pick: 3, shelf: 7, step: 50, maxPrice: 1200 },
-  { level: 6, pick: 3, shelf: 8, step: 10, maxPrice: 1000 },
-  { level: 7, pick: 3, shelf: 9, step: 10, maxPrice: 2000 },
+  { level: 4, pick: 3, shelf: 6, step: 50, maxPrice: 1000 },
+  { level: 5, pick: 4, shelf: 7, step: 50, maxPrice: 1200 },
+  { level: 6, pick: 4, shelf: 8, step: 10, maxPrice: 1000 },
+  { level: 7, pick: 4, shelf: 9, step: 10, maxPrice: 2000 },
   { level: 8, pick: 4, shelf: 10, step: 5, maxPrice: 2000 },
-  { level: 9, pick: 4, shelf: 11, step: 1, maxPrice: 1500 },
+  { level: 9, pick: 5, shelf: 10, step: 1, maxPrice: 1500 },
   { level: 10, pick: 5, shelf: 12, step: 1, maxPrice: 2000 },
 ];
 export const MAX_LEVEL = LEVELS.length;
@@ -57,4 +57,11 @@ export function buildPuzzle(cfg: ShoppingLevel, rng: () => number = Math.random)
 
 export const sumOf = (p: Puzzle, picked: Iterable<number>) => [...picked].reduce((n, i) => n + p.shelf[i].price, 0);
 
-export const starsForPuzzles = (puzzles: number, mistakes: number): Stars => starsFor(puzzles / Math.max(1, puzzles + mistakes));
+/**
+ * Stars from the times a basket went over the money. Finding the exact sum is a search, and a search runs into the limit now and then:
+ * one product in eight of the shelf may be tried and overshoot for free, so the same count of overshoots is
+ * a slip on a small shelf and ordinary trying on a big one. One slip beyond that keeps three stars; four are real struggle.
+ */
+export const freeOvershoots = (cfg: ShoppingLevel) => (cfg.shelf * PUZZLES) / 8;
+export const starsForPuzzles = (cfg: ShoppingLevel, puzzles: number, mistakes: number): Stars =>
+  starsFor(puzzles / (puzzles + Math.max(0, mistakes - freeOvershoots(cfg))));

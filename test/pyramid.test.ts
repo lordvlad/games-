@@ -199,18 +199,20 @@ test("deduction: difference bricks need a second look, contradictions are report
   expect(deduce("prod", 2, [12, 3, null])!.map(d => d![0])).toEqual([12, 3, 4]);
 });
 
-test("star calculation: time against a par scaled per age band, each mistake costs a fifth", () => {
+test("star calculation: time against a par scaled per age band, each mistake costs 15 %, slowness alone never drops below two stars", () => {
   const cfg = LEVELS[4];
   const par = parSeconds(cfg, 8, "adult");
   expect(starsForRun(par, par * 0.5, 0)).toBe(3);
   expect(starsForRun(par, par, 0)).toBe(3);
-  expect(starsForRun(par, par, 1)).toBe(3);
-  expect(starsForRun(par, par, 2)).toBe(2);
+  expect(starsForRun(par, par, 2)).toBe(3);
+  expect(starsForRun(par, par * 1.3, 1)).toBe(3);
+  expect(starsForRun(par, par, 3)).toBe(2);
   expect(starsForRun(par, par * 1.5, 1)).toBe(2);
-  expect(starsForRun(par, par * 2.6, 0)).toBe(1);
+  expect(starsForRun(par, par * 1.5, 0)).toBe(3);
+  expect(starsForRun(par, par * 5, 0)).toBe(2);
+  expect(starsForRun(par, par * 3, 2)).toBe(1);
   expect(starsForRun(par, par, 5)).toBe(1);
-  expect(starsForRun(par, par * 5, 0)).toBe(1);
-  expect(runScore(par, par * 3, 0)).toBe(0);
+  expect(runScore(par, par * 3, 0)).toBe(0.5);
   for (let m = 1; m < 6; m++) expect(runScore(par, par, m)).toBeLessThan(runScore(par, par, m - 1));
   // Younger players get more time for the same puzzle.
   const pars = BANDS.map(b => parSeconds(cfg, 8, b));

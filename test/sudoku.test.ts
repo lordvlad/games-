@@ -172,9 +172,9 @@ test("par grows with the work and shrinks with age", () => {
   expect(kid).toBeGreaterThan(teen);
   expect(teen).toBeGreaterThan(adult);
   expect(parSeconds(LEVELS[9], 50, "adult")).toBeGreaterThan(parSeconds(LEVELS[6], 50, "adult"));
-  // A first level for a 4-year-old takes about half a minute at par, a top level for an adult several minutes.
+  // A first level for a 4-year-old takes about a minute and a half at par, a top level for an adult several minutes.
   const first = generate(1, seeded(1));
-  expect(parSeconds(first.cfg, emptyCount(first), "tiny")).toBeLessThan(60);
+  expect(parSeconds(first.cfg, emptyCount(first), "tiny")).toBeLessThan(100);
   const last = generate(10, seeded(1));
   expect(parSeconds(last.cfg, emptyCount(last), "adult")).toBeGreaterThan(120);
 });

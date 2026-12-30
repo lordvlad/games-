@@ -35,11 +35,11 @@ export const LEVELS: MazeLevel[] = [
   { level: 1, cells: 12, bias: 0.3, loops: 0, stars: 0 },
   { level: 2, cells: 20, bias: 0.4, loops: 0, stars: 0 },
   { level: 3, cells: 30, bias: 0.5, loops: 0, stars: 0 },
-  { level: 4, cells: 42, bias: 0.55, loops: 1, stars: 0 },
-  { level: 5, cells: 56, bias: 0.6, loops: 1, stars: 1 },
-  { level: 6, cells: 72, bias: 0.7, loops: 2, stars: 2 },
-  { level: 7, cells: 100, bias: 0.75, loops: 2, stars: 2 },
-  { level: 8, cells: 132, bias: 0.8, loops: 3, stars: 3 },
+  { level: 4, cells: 48, bias: 0.6, loops: 1, stars: 0 },
+  { level: 5, cells: 64, bias: 0.65, loops: 1, stars: 0 },
+  { level: 6, cells: 66, bias: 0.7, loops: 1, stars: 1 },
+  { level: 7, cells: 100, bias: 0.75, loops: 2, stars: 1 },
+  { level: 8, cells: 132, bias: 0.8, loops: 3, stars: 2 },
   { level: 9, cells: 170, bias: 0.85, loops: 3, stars: 3 },
   { level: 10, cells: 220, bias: 0.9, loops: 4, stars: 4 },
 ];
@@ -335,10 +335,12 @@ export function parSeconds(cfg: Pick<MazeLevel, "cells">, optimal: number, band:
   return (1.5 + 0.06 * cfg.cells + 0.45 * optimal) * bandPace[band];
 }
 
-/** Time at par or better scores 1; every step beyond the shortest tour (dead ends, going back) lowers the efficiency factor. */
+/** Steps beyond the shortest tour that cost nothing: the odd dead end or step back is part of finding the way. */
+const FREE_STEPS = 1.3;
+/** Time is a minor factor in a maze: up to twice par scores 1, slower decays. Detours past the free steps lower the efficiency factor. */
 export function runScore(par: number, seconds: number, optimal: number, moves: number): number {
-  const time = Math.min(1, par / Math.max(0.1, seconds));
-  const eff = Math.min(1, optimal / Math.max(optimal, moves));
+  const time = Math.min(1, (2 * par) / Math.max(0.1, seconds));
+  const eff = Math.min(1, (FREE_STEPS * optimal) / Math.max(optimal, moves));
   return time * eff ** 0.7;
 }
 

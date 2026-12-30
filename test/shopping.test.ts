@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { buildQuestion, LEVELS as CHANGE, starsForAnswers } from "../src/games/change/logic";
 import { fmtMoney, parseMoney } from "../src/games/money";
-import { buildPuzzle, LEVELS as SHOP, starsForPuzzles, sumOf } from "../src/games/shopping/logic";
+import { buildPuzzle, freeOvershoots, LEVELS as SHOP, starsForPuzzles, sumOf } from "../src/games/shopping/logic";
 
 test("money formats per language and parses either decimal mark", () => {
   expect(fmtMoney(1340, "en").replace(/\s/g, "")).toBe("$13.40");
@@ -28,7 +28,9 @@ test("change questions are consistent at every level: change = paid - total, pri
         expect(q.options.every(o => o > 0)).toBe(true);
       }
     }
-  expect([starsForAnswers(5, 0), starsForAnswers(5, 3), starsForAnswers(5, 10)]).toEqual([3, 2, 1]);
+  // one bad question is one slip, however often it was tried
+  expect([0, 1, 2, 3].map(slips => starsForAnswers(5, slips))).toEqual([3, 3, 2, 1]);
+  expect([0, 1, 2, 3, 4, 5].map(slips => starsForAnswers(10, slips))).toEqual([3, 3, 3, 2, 2, 1]);
 });
 
 test("every shopping list can be paid exactly with some products, and the sum helper adds up", () => {
@@ -41,5 +43,10 @@ test("every shopping list can be paid exactly with some products, and the sum he
       expect(sumOf(p, p.solution)).toBe(p.budget);
       expect(p.shelf.every(s => s.price % cfg.step === 0 && s.price <= Math.max(cfg.maxPrice, cfg.step))).toBe(true);
     }
-  expect([starsForPuzzles(3, 0), starsForPuzzles(3, 2), starsForPuzzles(3, 8)]).toEqual([3, 2, 1]);
+  for (const cfg of SHOP) {
+    const free = freeOvershoots(cfg);
+    expect([starsForPuzzles(cfg, 3, 0), starsForPuzzles(cfg, 3, free + 1), starsForPuzzles(cfg, 3, free + 2), starsForPuzzles(cfg, 3, free + 6)], `level ${cfg.level}`).toEqual([3, 3, 2, 1]);
+  }
+  // bigger shelves are searched, so they forgive more overshoots; the ladder never gets easier
+  for (let i = 1; i < SHOP.length; i++) expect(freeOvershoots(SHOP[i])).toBeGreaterThanOrEqual(freeOvershoots(SHOP[i - 1]));
 });
