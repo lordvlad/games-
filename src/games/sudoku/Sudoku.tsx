@@ -71,8 +71,9 @@ interface Bad {
 }
 
 /**
- * One sudoku. Tap a cell and then a symbol, or tap a symbol (it stays armed) and then cells. A symbol that is not the one the
- * solution has costs a mistake and is shown for a moment; correct ones stay. Hints fill a cell and cap the stars.
+ * One sudoku. Tap a cell and then a symbol, or tap a symbol (it stays armed) and then cells; a second tap on the selected
+ * cell or the armed symbol lets go, so the other order is available again. A symbol that is not the one the solution has
+ * costs a mistake and is shown for a moment; correct ones stay. Hints fill a cell and cap the stars.
  */
 function Round({ level, band, onDone }: { level: number; band: Band; onDone: (stars: StarRating, detail?: RoundDetail) => void }) {
   const cfg = LEVELS[level - 1];
@@ -133,6 +134,8 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
     setNotes(s.notes.slice());
     clearTimeout(badTimer.current);
     setBad(null);
+    // A symbol with all its places filled cannot stay armed.
+    if (s.grid.filter(x => x === v).length >= n) setArmed(a => (a === v ? 0 : a));
     if (!s.grid.includes(0)) finish();
   };
 
@@ -170,14 +173,21 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
 
   const tapCell = (c: number) => {
     if (g.current.over) return;
-    setSel(c);
-    if (armed && !g.current.grid[c]) put(c, armed);
+    if (armed && !g.current.grid[c]) {
+      setSel(c);
+      put(c, armed);
+    } else setSel(sel === c ? null : c);
   };
   const tapKey = (v: number) => {
     const s = g.current;
-    if (s.over || counts[v] >= n) return;
-    if (sel !== null && !s.grid[sel]) put(sel, v);
-    else setArmed(a => (a === v ? 0 : v));
+    if (s.over) return;
+    if (armed === v) {
+      setArmed(0);
+      setSel(null);
+    } else if (counts[v] < n) {
+      if (!armed && sel !== null && !s.grid[sel]) put(sel, v);
+      else setArmed(v);
+    }
   };
   const tip = () => {
     const s = g.current;
@@ -220,6 +230,7 @@ function Round({ level, band, onDone }: { level: number; band: Band; onDone: (st
         const from = sel ?? 0;
         const r = Math.min(n - 1, Math.max(0, rowOf(spec, from) + m[0])), c = Math.min(n - 1, Math.max(0, colOf(spec, from) + m[1]));
         setSel(sel === null ? 0 : r * n + c);
+        setArmed(0);
       } else if (e.key === "Backspace" || e.key === "Delete") eraseNotes();
     };
     addEventListener("keydown", on);
